@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#111317"/>
+  <ellipse cx="400" cy="450" rx="215" ry="32" fill="#000000" fill-opacity="0.5"/>
+  <rect x="240" y="148" width="320" height="280" rx="54" fill="#1e293b" stroke="#475569" stroke-width="4"/>
+  <circle cx="400" cy="288" r="96" fill="#0f172a" stroke="#f97316" stroke-width="4" stroke-dasharray="10 6"/>
+  <circle cx="400" cy="288" r="64" fill="#1e293b" stroke="#ffad47" stroke-width="2.5"/>
+  <path d="M376 266C392 254 408 254 424 266M364 252C388 234 412 234 436 252" stroke="#ffad47" stroke-width="5" stroke-linecap="round"/>
+  <text x="400" y="305" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="700" font-size="24">NFC 25mm</text>
+  <circle cx="288" cy="196" r="14" fill="#09090b" stroke="#64748b" stroke-width="4"/>
+  <text x="400" y="518" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-weight="600" font-size="18">Tag NFC NTAG215 com Cavidade Calibrada + Tampa</text>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#18181b"/>
+  <path d="M0 440H800M0 480H800M0 520H800M120 380L40 600M280 380L240 600M400 380V600M520 380L560 600M680 380L760 600" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1.5"/>
+  <ellipse cx="400" cy="435" rx="235" ry="38" fill="#000000" fill-opacity="0.45"/>
+  <rect x="165" y="210" width="470" height="178" rx="44" fill="#27272a" stroke="#3f3f46" stroke-width="4"/>
+  <rect x="177" y="222" width="446" height="154" rx="34" fill="#18181b" stroke="#f97316" stroke-width="4"/>
+  <circle cx="222" cy="299" r="24" fill="#18181b" stroke="#52525b" stroke-width="5"/>
+  <circle cx="222" cy="299" r="14" fill="#09090b"/>
+  <text x="435" y="317" text-anchor="middle" fill="#ffad47" font-family="sans-serif" font-weight="800" font-size="68" letter-spacing="6">AM3D</text>
+  <rect x="170" y="128" width="142" height="32" rx="16" fill="#f97316" fill-opacity="0.16" stroke="#f97316" stroke-opacity="0.45"/>
+  <text x="241" y="149" text-anchor="middle" fill="#ffad47" font-family="sans-serif" font-weight="700" font-size="14">PARAMÉTRICO</text>
+  <text x="400" y="518" text-anchor="middle" fill="#a1a1aa" font-family="sans-serif" font-weight="600" font-size="18">Chaveiro Retangular STL + 3MF Multicolorido</text>
+</svg>

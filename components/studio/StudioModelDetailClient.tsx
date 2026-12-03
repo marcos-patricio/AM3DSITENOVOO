@@ -1,0 +1,550 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import {
+  Archive,
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Download,
+  Heart,
+  Layers,
+  Lock,
+  Printer,
+  ShieldCheck,
+  SlidersHorizontal,
+  Thermometer,
+  Weight,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import StoreLayout from '@/components/store/StoreLayout';
+import { useViewport } from '@/hooks/use-viewport';
+import LazyModel3DViewer from './LazyModel3DViewer';
+import ParametricCustomizer from './ParametricCustomizer';
+import StudioAccountBar from './StudioAccountBar';
+import { isSupportedGenerator } from '@/lib/studio/cad/generators/registry';
+import type {
+  DigitalModel,
+  DigitalModelFile,
+  DigitalModelVersion,
+} from '@/lib/types';
+
+interface StudioModelDetailClientProps {
+  model: DigitalModel;
+  files: DigitalModelFile[];
+  versions: DigitalModelVersion[];
+  user: { id: string; email: string } | null;
+}
+
+export default function StudioModelDetailClient({
+  model,
+  files,
+  versions,
+  user,
+}: StudioModelDetailClientProps) {
+  const { isMobile } = useViewport();
+  const dark = isMobile;
+
+  const isFree = model.is_free && Number(model.price || 0) === 0;
+  const entitled = Boolean(model.user_has_entitlement || isFree);
+  const supportsCustomizer =
+    Boolean(model.is_customizable && model.generator_slug) &&
+    isSupportedGenerator(String(model.generator_slug));
+
+  const [tab, setTab] = useState<'preview' | 'customizer'>(
+    supportsCustomizer ? 'customizer' : 'preview'
+  );
+  const [favorited, setFavorited] = useState(Boolean(model.user_is_favorite));
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewFormat, setPreviewFormat] = useState<'stl' | '3mf'>('stl');
+  const [filamentColor, setFilamentColor] = useState('#f97316');
+  const [requestingAccess, setRequestingAccess] = useState(false);
+
+  const handleToggleFavorite = async () => {
+    if (!user) {
+      toast.error('Entre com sua conta Google para favoritar este modelo.');
+      return;
+    }
+    const res = await fetch('/api/studio/favorites', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modelId: model.id }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      toast.error(json.error || 'Erro ao salvar favorito.');
+      return;
+    }
+    setFavorited(json.favorited);
+    toast.success(json.favorited ? 'Adicionado aos Favoritos!' : 'Removido dos Favoritos.');
+  };
+
+  const handleDownloadFile = async (fileId?: string, mode: 'single' | 'bundle' = 'single') => {
+    setDownloadingId(mode === 'bundle' ? 'bundle' : fileId || 'primary');
+    try {
+      const res = await fetch('/api/studio/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ modelId: model.id, fileId, mode }),
+      });
+
+      if (mode === 'bundle') {
+        if (!res.ok) {
+          const json = await res.json();
+          toast.error(json.error || 'Arquivo ZIP indisponível.');
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${model.slug}-am3d.zip`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast.success('Pacote ZIP baixado com sucesso!');
+        return;
+      }
+
+      const json = await res.json();
+      if (!res.ok || !json.signedUrl) {
+        toast.error(json.error || 'Arquivo ainda não disponível para download direto.');
+        return;
+      }
+      window.open(json.signedUrl, '_blank', 'noopener,noreferrer');
+      toast.success(`Iniciando download de ${json.fileName}`);
+    } catch {
+      toast.error('Erro de conexão ao baixar arquivo.');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
+  const handleLoad3DPreview = async (file: DigitalModelFile) => {
+    if (!entitled) {
+      toast.error('Liberação necessária para inspecionar o arquivo pago em 3D.');
+      return;
+    }
+    if (file.format === 'zip') return;
+    try {
+      const res = await fetch('/api/studio/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ modelId: model.id, fileId: file.id, previewOnly: true }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.signedUrl) {
+        toast.error(json.error || 'Preview 3D indisponível.');
+        return;
+      }
+      setPreviewFormat(file.format === '3mf' ? '3mf' : 'stl');
+      setPreviewUrl(json.signedUrl);
+      setTab('preview');
+    } catch {
+      toast.error('Falha ao abrir preview 3D.');
+    }
+  };
+
+  const handleRequestEntitlement = async () => {
+    if (!user) {
+      toast.error('Entre com sua conta Google acima para solicitar liberação deste modelo.');
+      return;
+    }
+    setRequestingAccess(true);
+    try {
+      const res = await fetch('/api/studio/entitlements/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ modelId: model.id }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || 'Não foi possível solicitar acesso.');
+        return;
+      }
+      toast.success(
+        json.alreadyActive
+          ? 'Você já possui acesso liberado a este modelo!'
+          : 'Solicitação registrada! Conclua a liberação pelo WhatsApp da AM3D ou aguarde confirmação.'
+      );
+    } catch {
+      toast.error('Erro de conexão.');
+    } finally {
+      setRequestingAccess(false);
+    }
+  };
+
+  const surfaceCls = dark
+    ? 'rounded-2xl border border-white/10 bg-[#1a1a1f] p-4'
+    : 'rounded-2xl border border-gray-200 bg-white p-5 shadow-2xs';
+
+  return (
+    <StoreLayout>
+      <div className={dark ? 'space-y-4 pb-8' : 'min-h-screen bg-gray-50/60 py-8 pb-20'}>
+        <div className={dark ? 'space-y-4' : 'mx-auto max-w-7xl px-4 sm:px-6 space-y-6'}>
+          {/* Breadcrumb + Account */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href="/modelos-3d"
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                dark ? 'text-white/75 hover:text-[#ffad47]' : 'text-gray-600 hover:text-primary'
+              }`}
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Voltar para Modelos 3D</span>
+            </Link>
+            <StudioAccountBar
+              user={user}
+              dark={dark}
+              redirectPath={`/modelos-3d/${model.slug}`}
+            />
+          </div>
+
+          {/* Mode Tabs if customizable */}
+          {supportsCustomizer && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTab('customizer')}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+                  tab === 'customizer'
+                    ? dark
+                      ? 'bg-[#ffad47] text-[#111114]'
+                      : 'bg-primary text-white'
+                    : dark
+                    ? 'border border-white/10 bg-[#1a1a1f] text-white/75'
+                    : 'border border-gray-200 bg-white text-gray-700'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>Personalizador 3D Paramétrico</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('preview')}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+                  tab === 'preview'
+                    ? dark
+                      ? 'bg-[#ffad47] text-[#111114]'
+                      : 'bg-primary text-white'
+                    : dark
+                    ? 'border border-white/10 bg-[#1a1a1f] text-white/75'
+                    : 'border border-gray-200 bg-white text-gray-700'
+                }`}
+              >
+                <span>Ficha Técnica & Arquivos</span>
+              </button>
+            </div>
+          )}
+
+          {/* Customizer Mode */}
+          {tab === 'customizer' && supportsCustomizer && model.generator_slug ? (
+            <ParametricCustomizer
+              generatorSlug={
+                model.generator_slug as
+                  | 'chaveiro-retangular'
+                  | 'chaveiro-logotipo'
+                  | 'chaveiro-nfc'
+              }
+              modelId={model.id}
+              modelTitle={model.title}
+              dark={dark}
+              isLoggedIn={Boolean(user)}
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Left Gallery / 3D Viewer */}
+              <div className="space-y-4 lg:col-span-7">
+                {previewUrl ? (
+                  <LazyModel3DViewer
+                    modelUrl={previewUrl}
+                    modelFormat={previewFormat}
+                    dark={dark}
+                    activeColor={filamentColor}
+                    onColorChange={setFilamentColor}
+                    boundsLabel={model.dimensions_mm}
+                  />
+                ) : (
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-current/10 bg-zinc-900">
+                    <Image
+                      src={model.cover_image_url}
+                      alt={model.title}
+                      fill
+                      className="object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  </div>
+                )}
+
+                {/* Technical print guide */}
+                <div className={surfaceCls}>
+                  <h2 className={`text-sm font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
+                    Descrição & Orientações de Impressão
+                  </h2>
+                  <p className={`mt-2 text-xs leading-relaxed ${dark ? 'text-white/75' : 'text-gray-600'}`}>
+                    {model.description}
+                  </p>
+                  {model.print_instructions && (
+                    <div
+                      className={`mt-3 rounded-xl border p-3 text-xs ${
+                        dark
+                          ? 'border-[#ffad47]/20 bg-[#121215] text-white/80'
+                          : 'border-orange-100 bg-orange-50/70 text-gray-700'
+                      }`}
+                    >
+                      <strong className={dark ? 'text-[#ffad47]' : 'text-primary'}>
+                        Perfil sugerido:
+                      </strong>{' '}
+                      {model.print_instructions}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Right Details + Download / Access */}
+              <div className="space-y-4 lg:col-span-5">
+                <div className={surfaceCls}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span
+                        className={`inline-block rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                          isFree
+                            ? 'bg-emerald-500/15 text-emerald-500'
+                            : 'bg-[#ffad47]/20 text-amber-500'
+                        }`}
+                      >
+                        {isFree
+                          ? 'Download Gratuito'
+                          : `Premium — R$ ${Number(model.price).toFixed(2).replace('.', ',')}`}
+                      </span>
+                      <h1 className={`mt-2 text-lg font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
+                        {model.title}
+                      </h1>
+                      {model.subtitle && (
+                        <p className={`mt-1 text-xs ${dark ? 'text-white/60' : 'text-gray-500'}`}>
+                          {model.subtitle}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleToggleFavorite}
+                      className={`rounded-xl border p-2.5 ${
+                        favorited
+                          ? 'border-red-500/40 bg-red-500/10 text-red-500'
+                          : dark
+                          ? 'border-white/10 text-white/70 hover:text-white'
+                          : 'border-gray-200 text-gray-500 hover:text-red-500'
+                      }`}
+                      title="Favoritar"
+                    >
+                      <Heart className={`h-4 w-4 ${favorited ? 'fill-current' : ''}`} />
+                    </button>
+                  </div>
+
+                  {/* Specs Grid */}
+                  <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
+                    <div className={`rounded-xl p-2.5 ${dark ? 'bg-[#121215]' : 'bg-gray-50'}`}>
+                      <span className="flex items-center gap-1 text-[10px] uppercase opacity-60">
+                        <Layers className="h-3 w-3" /> Dimensões
+                      </span>
+                      <strong className={`mt-0.5 block ${dark ? 'text-white' : 'text-gray-900'}`}>
+                        {model.dimensions_mm || 'Escala 1:1 mm'}
+                      </strong>
+                    </div>
+                    <div className={`rounded-xl p-2.5 ${dark ? 'bg-[#121215]' : 'bg-gray-50'}`}>
+                      <span className="flex items-center gap-1 text-[10px] uppercase opacity-60">
+                        <Weight className="h-3 w-3" /> Peso / Infill
+                      </span>
+                      <strong className={`mt-0.5 block ${dark ? 'text-white' : 'text-gray-900'}`}>
+                        {model.estimated_weight_g ? `${model.estimated_weight_g}g` : '—'} •{' '}
+                        {model.infill_percent ?? 20}%
+                      </strong>
+                    </div>
+                    <div className={`rounded-xl p-2.5 ${dark ? 'bg-[#121215]' : 'bg-gray-50'}`}>
+                      <span className="flex items-center gap-1 text-[10px] uppercase opacity-60">
+                        <Clock className="h-3 w-3" /> Tempo / Bico
+                      </span>
+                      <strong className={`mt-0.5 block ${dark ? 'text-white' : 'text-gray-900'}`}>
+                        {model.estimated_print_minutes ? `${model.estimated_print_minutes} min` : '—'} •{' '}
+                        {model.nozzle_diameter_mm || 0.4}mm
+                      </strong>
+                    </div>
+                    <div className={`rounded-xl p-2.5 ${dark ? 'bg-[#121215]' : 'bg-gray-50'}`}>
+                      <span className="flex items-center gap-1 text-[10px] uppercase opacity-60">
+                        <Thermometer className="h-3 w-3" /> Material / Suportes
+                      </span>
+                      <strong className={`mt-0.5 block ${dark ? 'text-white' : 'text-gray-900'}`}>
+                        {model.recommended_material || 'PLA'} •{' '}
+                        {model.supports_required ? 'Com suporte' : 'Sem suporte'}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {/* Files / Entitlement Actions */}
+                  <div className="mt-5 space-y-2.5">
+                    {entitled ? (
+                      <>
+                        {files.length > 0 ? (
+                          files.map((f) => (
+                            <div
+                              key={f.id}
+                              className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 ${
+                                dark ? 'border-white/10 bg-[#121215]' : 'border-gray-200 bg-gray-50'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <p className={`truncate text-xs font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
+                                  {f.file_name}
+                                </p>
+                                <span className={`text-[10px] uppercase ${dark ? 'text-white/50' : 'text-gray-500'}`}>
+                                  {f.format} • {f.version_label}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {f.is_previewable && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleLoad3DPreview(f)}
+                                    className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${
+                                      dark
+                                        ? 'border-white/15 text-white hover:bg-white/10'
+                                        : 'border-gray-300 text-gray-700 hover:bg-white'
+                                    }`}
+                                  >
+                                    Ver 3D
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleDownloadFile(f.id, 'single')}
+                                  disabled={downloadingId !== null}
+                                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold ${
+                                    dark
+                                      ? 'bg-[#ffad47] text-[#111114]'
+                                      : 'bg-primary text-white hover:bg-primary/90'
+                                  }`}
+                                >
+                                  <Download className="h-3 w-3" />
+                                  <span>Baixar</span>
+                                </button>
+                              </div>
+                            </div>
+                          ))
+                        ) : supportsCustomizer ? (
+                          <button
+                            type="button"
+                            onClick={() => setTab('customizer')}
+                            className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 text-xs font-bold ${
+                              dark ? 'bg-[#ffad47] text-[#111114]' : 'bg-primary text-white'
+                            }`}
+                          >
+                            <SlidersHorizontal className="h-4 w-4" />
+                            <span>Abrir Customizador e Gerar STL / 3MF</span>
+                          </button>
+                        ) : (
+                          <div className={`rounded-xl border p-3 text-xs ${dark ? 'border-white/10 text-white/60' : 'border-gray-200 text-gray-500'}`}>
+                            Nenhum arquivo estático anexado pelo admin ainda.
+                          </div>
+                        )}
+
+                        {files.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadFile(undefined, 'bundle')}
+                            disabled={downloadingId !== null}
+                            className={`flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-bold ${
+                              dark
+                                ? 'border-white/15 text-white hover:bg-white/5'
+                                : 'border-gray-300 text-gray-800 hover:bg-gray-50'
+                            }`}
+                          >
+                            <Archive className="h-3.5 w-3.5" />
+                            <span>Baixar Todos os Arquivos (.ZIP)</span>
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <div className={`rounded-xl border p-4 space-y-3 ${dark ? 'border-[#ffad47]/30 bg-[#121215]' : 'border-orange-200 bg-orange-50/70'}`}>
+                        <div className="flex items-start gap-2">
+                          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                          <div className="text-xs">
+                            <p className={`font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
+                              Modelo Digital Premium
+                            </p>
+                            <p className={dark ? 'text-white/65' : 'text-gray-600'}>
+                              Solicite a liberação na sua biblioteca AM3D para liberar os downloads STL/3MF ilimitados.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleRequestEntitlement}
+                          disabled={requestingAccess}
+                          className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold ${
+                            dark ? 'bg-[#ffad47] text-[#111114]' : 'bg-primary text-white'
+                          }`}
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          <span>{requestingAccess ? 'Registrando...' : 'Solicitar Liberação na Minha Conta'}</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Bridge to Physical 3D Printing Quote */}
+                    <Link
+                      href={`/orcamento?studioModel=${encodeURIComponent(model.title)}`}
+                      className={`flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-bold ${
+                        dark
+                          ? 'border-[#ffad47]/40 text-[#ffad47] hover:bg-[#ffad47]/10'
+                          : 'border-orange-200 text-primary hover:bg-orange-50'
+                      }`}
+                    >
+                      <Printer className="h-4 w-4" />
+                      <span>Solicitar Peça Impressa pela AM3D</span>
+                    </Link>
+                  </div>
+                </div>
+
+                {/* License Box */}
+                {model.digital_licenses && (
+                  <div className={surfaceCls}>
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className={`h-4 w-4 ${dark ? 'text-[#ffad47]' : 'text-primary'}`} />
+                      <h3 className={`text-xs font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
+                        Licença: {model.digital_licenses.name}
+                      </h3>
+                    </div>
+                    <p className={`mt-1.5 text-[11.5px] leading-relaxed ${dark ? 'text-white/60' : 'text-gray-500'}`}>
+                      {model.digital_licenses.summary}
+                    </p>
+                  </div>
+                )}
+
+                {versions.length > 0 && (
+                  <div className={surfaceCls}>
+                    <h3 className={`text-xs font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
+                      Histórico de Versões
+                    </h3>
+                    <ul className="mt-2 space-y-1.5 text-[11px]">
+                      {versions.map((v) => (
+                        <li key={v.id} className={dark ? 'text-white/70' : 'text-gray-600'}>
+                          <strong className={dark ? 'text-[#ffad47]' : 'text-primary'}>
+                            {v.version_label}
+                          </strong>{' '}
+                          — {v.changelog || 'Atualização do modelo.'}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </StoreLayout>
+  );
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#171717"/>
+  <ellipse cx="400" cy="445" rx="200" ry="30" fill="#000000" fill-opacity="0.45"/>
+  <path d="M270 410L340 165C348 140 374 135 394 152L525 270L490 410H270Z" fill="#262626" stroke="#f97316" stroke-width="4"/>
+  <path d="M350 220L455 315L430 370H310L350 220Z" fill="#171717" stroke="#ffad47" stroke-width="3"/>
+  <rect x="235" y="388" width="105" height="26" rx="8" fill="#404040"/>
+  <text x="400" y="518" text-anchor="middle" fill="#a3a3a3" font-family="sans-serif" font-weight="600" font-size="18">Suporte Articulado de Smartphone — Print-in-Place</text>
+</svg>

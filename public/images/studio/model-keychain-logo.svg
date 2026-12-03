@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#141416"/>
+  <path d="M0 440H800M0 490H800M160 360L60 600M400 360V600M640 360L740 600" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1.5"/>
+  <ellipse cx="400" cy="442" rx="220" ry="34" fill="#000000" fill-opacity="0.5"/>
+  <rect x="210" y="168" width="380" height="236" rx="42" fill="#27272a" stroke="#52525b" stroke-width="4"/>
+  <rect x="224" y="182" width="352" height="208" rx="30" fill="#18181b" stroke="#ffad47" stroke-width="3"/>
+  <circle cx="255" cy="286" r="17" fill="#09090b" stroke="#71717a" stroke-width="4"/>
+  <polygon points="362,226 404,296 320,296" fill="#ffad47"/>
+  <circle cx="362" cy="272" r="14" fill="#18181b"/>
+  <text x="480" y="274" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="800" font-size="36">SUA</text>
+  <text x="480" y="314" text-anchor="middle" fill="#ffad47" font-family="sans-serif" font-weight="800" font-size="36">MARCA</text>
+  <text x="400" y="518" text-anchor="middle" fill="#a1a1aa" font-family="sans-serif" font-weight="600" font-size="18">Chaveiro Logotipo com Upload SVG + Texto 3D</text>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#18181b"/>
+  <ellipse cx="400" cy="450" rx="240" ry="34" fill="#000000" fill-opacity="0.45"/>
+  <path d="M180 260L240 200H560L620 260V410H180V260Z" fill="#27272a" stroke="#52525b" stroke-width="4"/>
+  <rect x="210" y="280" width="120" height="100" rx="12" fill="#18181b" stroke="#f97316" stroke-width="3"/>
+  <rect x="350" y="280" width="120" height="100" rx="12" fill="#18181b" stroke="#ffad47" stroke-width="3"/>
+  <rect x="490" y="230" width="100" height="150" rx="12" fill="#18181b" stroke="#71717a" stroke-width="3"/>
+  <text x="400" y="518" text-anchor="middle" fill="#a1a1aa" font-family="sans-serif" font-weight="600" font-size="18">Organizador Modular de Mesa — Gridfinity Compatible</text>
+</svg>
