@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex",
+  "scope": [
+    "Cabeçalhos do PNG público dos e-mails"
+  ],
+  "evidence": [
+    "PNG e pixels originais verificados em produção; CDN observada convertendo para WebP por Accept",
+    "Teste direcionado confirma Content-Type image/png e no-transform somente no endereço do PNG; CSP e demais regras preservadas"
+  ],
+  "findings": [
+    {
+      "id": "EMAIL-PNG-CDN",
+      "status": "fixed",
+      "resolution": "Origin envia no-transform em Cache-Control e CDN-Cache-Control para o arquivo exato. A resposta da CDN será conferida novamente após a implantação."
+    }
+  ],
+  "files": {
+    "next.config.ts": "e9b244eea27bec041d2b4f9928c0996270c1ac39a495ebeaf2ed937e0618c19b"
+  }
+}

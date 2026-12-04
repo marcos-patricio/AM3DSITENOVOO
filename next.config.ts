@@ -130,6 +130,14 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: '/images/am3d-email-logo.png',
+        headers: [
+          { key: 'Content-Type', value: 'image/png' },
+          { key: 'Cache-Control', value: 'no-cache, no-store, max-age=0, must-revalidate, no-transform' },
+          { key: 'CDN-Cache-Control', value: 'no-store, no-transform' },
+        ],
+      },
     ];
   },
   webpack: (config, { isServer, webpack }) => {
