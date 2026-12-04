@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import {ProjectWorkerClient,fetchProjectBytes} from '@/lib/studio/project/client';
 import {regionFromSurface,setReplacedComponents} from '@/lib/studio/project/region-assistant';
 import {validateRegion} from '@/lib/studio/project/customize';
+import {polaroidTextRegion} from '@/lib/studio/project/polaroid';
 import type {EditableRegion,PrintProject,ProjectEdit,Vec3} from '@/lib/studio/project/types';
 import type {DigitalModel,DigitalModelFile} from '@/lib/types';
 import {STUDIO_FONT_OPTIONS} from '@/lib/studio/constants';
@@ -46,7 +47,9 @@ export default function StudioTemplateWizard(){
   if(!project||!worker.current||!regions.length)return;setBusy(true);setError('');setValidated(false);
   try{
    const edits:ProjectEdit[]=regions.map(r=>{validateRegion(r,project);return {regionId:r.id,mode:r.modes.find(mode=>mode!=='color')||r.modes[0],svgContent:r.allowText===false?'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h4v4H0z"/></svg>':undefined,font:r.fonts[0],color:r.colors.find(c=>c.toLowerCase()==='#000000')||r.colors[0],widthMm:Math.min(r.maxWidthMm,12),heightMm:Math.min(r.maxHeightMm,4),offsetX:0,offsetY:0,rotationDeg:0,reliefMm:r.minReliefMm,letterSpacingMm:0,...r.defaults,text:r.defaults?.text||testText};});
-   const result=await worker.current.edit(regions,edits);await worker.current.export('3mf',regions,edits);setPreview({...project,parts:result.parts});setValidated(true);toast.success('Prévia e exportação 3MF validadas geometricamente. Confira também no fatiador.');
+   const result=await worker.current.edit(regions,edits);await worker.current.export('3mf',regions,edits);
+   if(regions.some(r=>r.textOnly)){const probe=edits.map(e=>({...e,text:'Família Silva'}));await worker.current.edit(regions,probe);await worker.current.export('3mf',regions,probe);}
+   setPreview({...project,parts:result.parts});setValidated(true);toast.success('Prévia e exportação 3MF validadas geometricamente. Confira também no fatiador.');
   }catch(e){setError((e as Error).message);}finally{setBusy(false);}
  }
  async function save(publish:boolean){
@@ -60,6 +63,7 @@ export default function StudioTemplateWizard(){
   {error&&<p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
   <div className="flex flex-wrap gap-2">{templates.map(item=><div key={item.id} className="flex items-center gap-1 rounded-xl border p-2"><Button variant="ghost" disabled={busy} onClick={()=>load('',item)}>{item.title} · {item.active?'Publicado':'Rascunho'}</Button>{item.active&&<Button variant="tertiary" onClick={async()=>{const response=await fetch('/api/admin/studio/templates',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,active:false})});if(response.ok)await overview();else toast.error('Não foi possível despublicar.');}}>Despublicar</Button>}</div>)}</div>
   <Button variant="secondary" disabled={busy} onClick={()=>{worker.current?.dispose();setTemplateId('');setTitle('');setProject(null);setRegions([]);setPreview(null);setValidated(false);setExportFormats(['stl','3mf','zip']);}}>Criar outro template</Button>
+  {project?.parts.some(p=>p.name==='Feliz_Natal_vermelho')&&<Button disabled={busy} onClick={()=>{try{const region=polaroidTextRegion(project);updateRegions([region]);setRegionId(region.id);setTestText('Feliz Natal');}catch(e){setError((e as Error).message);}}}>Preparar Porta Polaroid — somente texto</Button>}
   <section className="grid gap-3 rounded-2xl border bg-white p-5 md:grid-cols-3">
    <label className="space-y-1 text-sm">Modelo<select className={input} value={modelId} disabled={busy} onChange={e=>{setModelId(e.target.value);setFileId('');setTemplateId('');setTitle('');setProject(null);setRegions([]);setPreview(null);setValidated(false);}}><option value="">Selecione</option>{models.map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select></label>
    <label className="space-y-1 text-sm">Origem cadastrada<select className={input} value={fileId} disabled={busy} onChange={e=>setFileId(e.target.value)}><option value="">STL ou 3MF</option>{files.filter(f=>f.model_id===modelId&&['stl','3mf'].includes(f.format)).map(f=><option key={f.id} value={f.id}>{f.file_name}</option>)}</select></label>

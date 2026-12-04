@@ -4,6 +4,7 @@ import { templateAccess } from '@/lib/studio/templates';
 import { isUuid } from '@/lib/studio/server';
 import { readBoundedJson } from '@/lib/request-body';
 import type { ProjectEdit } from '@/lib/studio/project/types';
+import { validateEditPolicy } from '@/lib/studio/project/parameters';
 
 export async function GET(request:Request){
  const auth=await studioUser();if(!auth)return NextResponse.json({error:'Entre para acessar seus projetos.'},{status:401});
@@ -21,8 +22,10 @@ export async function POST(request:Request){
   if(!isUuid(body.templateVersionId||'')||(body.id&&!isUuid(body.id))||typeof body.title!=='string'||!body.title.trim()||body.title.length>120||!Array.isArray(body.edits)||body.edits.length>32)throw new Error('Projeto inválido.');
   const access=await templateAccess(body.templateVersionId);if(!access)return NextResponse.json({error:'Template não disponível.'},{status:404});
   const assetIds:string[]=[];
+  if(new Set(body.edits.map((edit:ProjectEdit)=>edit?.regionId)).size!==body.edits.length)throw new Error('Use uma personalização por região.');
   for(const edit of body.edits as ProjectEdit[]){
    const region=access.version.regions.find(r=>r.id===edit.regionId);
+   if(region)validateEditPolicy(region,edit);
    if(!region||!region.modes.includes(edit.mode)||![edit.widthMm,edit.heightMm,edit.offsetX,edit.offsetY,edit.rotationDeg,edit.reliefMm,edit.letterSpacingMm].every(Number.isFinite)||edit.widthMm<=0||edit.widthMm>region.maxWidthMm||edit.heightMm<=0||edit.heightMm>region.maxHeightMm||edit.reliefMm<region.minReliefMm||edit.reliefMm>region.maxReliefMm||edit.rotationDeg<region.minRotationDeg||edit.rotationDeg>region.maxRotationDeg||Math.abs(edit.letterSpacingMm)>10||!region.fonts.includes(edit.font)||!region.colors.some(c=>c.toLowerCase()===edit.color?.toLowerCase()))throw new Error('Parâmetros fora dos limites do template.');
    if(edit.svgContent)throw new Error('Guarde o SVG como arquivo privado antes de salvar o projeto.');
    if((edit.assetId&&region.allowSvg===false)||(!edit.assetId&&region.allowText===false&&edit.mode!=='color'))throw new Error('Tipo de arte não permitido.');

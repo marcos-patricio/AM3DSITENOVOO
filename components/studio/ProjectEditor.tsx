@@ -11,10 +11,13 @@ import {fetchProjectBytes} from '@/lib/studio/project/client';
 import type {EditableRegion,PrintProject,ProjectEdit,ProjectPart} from '@/lib/studio/project/types';
 import type {ModelConfiguration} from '@/lib/types';
 import LazyModel3DViewer from './LazyModel3DViewer';
+import TextModelWorkspace from './TextModelWorkspace';
+import {useAuth} from '@/components/auth/AuthProvider';
 
 interface Version {id:string;sourceSha256:string;sourceFormat:'stl'|'3mf';revision:number;regions:EditableRegion[];manifest:{exportFormats?:Array<'stl'|'3mf'|'zip'>}}
 function initialEdit(region:EditableRegion):ProjectEdit{return {mode:region.modes.includes('replace')?'replace':region.modes[0],text:'',font:region.fonts[0],widthMm:Math.min(region.maxWidthMm,24),heightMm:Math.min(region.maxHeightMm,8),offsetX:0,offsetY:0,rotationDeg:0,reliefMm:region.minReliefMm,color:region.colors.find(color=>color.toLowerCase()==='#000000')||region.colors[0],letterSpacingMm:0,...region.defaults,regionId:region.id};}
-export default function ProjectEditor({versionId,user,initialProject,title='Meu projeto 3D'}:{versionId:string;user:{id:string;email:string}|null;initialProject?:ModelConfiguration|null;title?:string}){
+export default function ProjectEditor({versionId,initialProject,title='Meu projeto 3D',modelHref='/modelos-3d',coverImage}:{versionId:string;user:{id:string;email:string}|null;initialProject?:ModelConfiguration|null;title?:string;modelHref?:string;coverImage?:string}){
+ const {user}=useAuth();
  const {isMobile:dark}=useViewport(),worker=useRef<ProjectWorkerClient|null>(null),requestVersion=useRef(0),abort=useRef<AbortController|null>(null);
  const [version,setVersion]=useState<Version|null>(null),[project,setProject]=useState<PrintProject|null>(null),[preview,setPreview]=useState<ProjectPart[]>([]);
  const [edits,setEdits]=useState<ProjectEdit[]>([]),[past,setPast]=useState<ProjectEdit[][]>([]),[future,setFuture]=useState<ProjectEdit[][]>([]);
@@ -67,7 +70,9 @@ export default function ProjectEditor({versionId,user,initialProject,title='Meu 
  };
  const download=async(format:'original'|'stl'|'3mf'|'zip')=>{if(!worker.current||!version)return;if(format!=='original'&&!formats.includes(format))return;setBusy(true);setExporting(true);try{
   const {bytes}=await worker.current.export(format,version.regions,edits,plate);const extension=format==='original'?version.sourceFormat:format;
-  const fileName=`${name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,70)||'AM3DBR'}.${extension}`;
+  const textRegion=version.regions.find(r=>r.textOnly),textValue=edits.find(e=>e.regionId===textRegion?.id)?.text||textRegion?.originalText;
+  const baseName=textRegion?`Porta_Polaroid_${(textValue||'personalizado').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'_').slice(0,70)}_AM3DBR`:name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,70)||'AM3DBR';
+  const fileName=`${baseName}.${extension}`;
   const url=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:extension==='stl'?'application/octet-stream':'application/zip'}));setExportFile({url,name:fileName});const anchor=document.createElement('a');anchor.href=url;anchor.download=fileName;anchor.click();
   fetch('/api/studio/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:crypto.randomUUID(),versionId,type:format==='original'?'export_original':`export_${format}`})}).catch(()=>{});
   if(format==='3mf'&&edits.length)toast.info('Projeto gerado. Abra no fatiador e fatie novamente antes de imprimir.');
@@ -75,6 +80,7 @@ export default function ProjectEditor({versionId,user,initialProject,title='Meu 
  const panel=dark?'border-white/10 bg-[var(--am3d-card,#1f1f1f)]':'border-gray-200 bg-white';
  const field=`mt-1 min-h-11 w-full rounded-lg border px-3 py-2 text-sm ${dark?'border-white/15 bg-[#141414] text-white':'border-gray-200 bg-white text-gray-900'}`;
  const number=(label:string,key:keyof ProjectEdit,min:number,max:number,step=.1)=><label className="block text-xs">{label}<input type="number" className={field} value={Number(edit[key])} min={min} max={max} step={step} onChange={event=>change({[key]:Number(event.target.value)})}/></label>;
+ if(project&&version&&region?.textOnly)return <TextModelWorkspace title={name} modelHref={modelHref} coverImage={coverImage} project={displayProject||project} parts={preview} region={region} edit={edit} processing={processing} busy={busy} failure={failure} warnings={warnings} saved={saved} formats={formats} onText={text=>change({text})} onReset={()=>committed([initialEdit(region)])} onSave={save} onExport={download} exportFile={exportFile}/>;
  return <StoreLayout><div className={dark?'space-y-3 pb-6':'mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6'}>
   <header className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 ${panel}`}><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-primary">AM3D Studio</p><h1 className="sr-only">Personalizar {title}</h1><input aria-label="Nome do projeto" value={name} maxLength={120} onChange={event=>{setName(event.target.value);setSaved(false);}} className="w-full bg-transparent text-base font-semibold outline-none"/><span className="text-xs opacity-60">{saved?'Salvo na biblioteca':projectId?'Alterações não salvas':'Projeto local — exporte sem cadastro'}</span></div>
    <Button variant="ghost" size="icon" aria-label="Desfazer" disabled={!past.length||busy} onClick={undo}><Undo2/></Button><Button variant="ghost" size="icon" aria-label="Refazer" disabled={!future.length||busy} onClick={redo}><Redo2/></Button><Button variant="ghost" size="icon" aria-label="Restaurar original" disabled={!edits.length||busy} onClick={()=>{if(window.confirm('Restaurar todos os componentes originais?'))committed([]);}}><RotateCcw/></Button><Button variant="outline" loading={busy} disabled={loading||processing||Boolean(failure)} onClick={save}><Save/><span className="max-sm:sr-only">Salvar</span></Button>

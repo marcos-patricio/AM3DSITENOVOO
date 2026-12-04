@@ -4,6 +4,7 @@ import { vectorizeSvg, vectorizeText } from './vector';
 import { emptyBounds, expandBounds } from './importer';
 import type { ImportedProject } from './importer';
 import type { EditableRegion, PrintProject, ProjectEdit, ProjectPart, Vec3 } from './types';
+import { validateEditPolicy, regionDefaultEdit } from './parameters';
 
 export function regionFrame(region:EditableRegion){
   const n=new Vector3(...region.normal).normalize(),u=new Vector3(...region.tangent).normalize();
@@ -52,6 +53,10 @@ export function validateRegion(region:EditableRegion,project:{parts:Array<{id:st
     if(Math.abs(cross)>1e-8){if(sign&&Math.sign(cross)!==sign)throw new Error('Defina uma região convexa dentro da superfície segura.');sign=Math.sign(cross);}
   }
   if(!sign)throw new Error('Região sem área.');regionFrame(region);
+  if(region.textOnly){
+    if(region.allowText!==true||region.allowSvg!==false||region.modes.length!==1||region.modes[0]!=='replace'||region.replacePartIds.length!==1||region.fonts.length!==1||region.colors.length!==1||!region.defaults||!region.originalText||region.originalText!==region.defaults.text)throw Error('Configure a substituição de um texto original e os parâmetros fixos.');
+    validateEditPolicy(region,regionDefaultEdit(region));
+  }
 }
 export async function customizeProject(source:ImportedProject,regions:EditableRegion[],edits:ProjectEdit[]){
   let parts=[...source.project.parts];const warnings:string[]=[];
@@ -59,7 +64,9 @@ export async function customizeProject(source:ImportedProject,regions:EditableRe
   const edited=new Set<string>();
   for(const edit of edits){
     const region=regions.find(r=>r.id===edit.regionId);if(!region)throw new Error('Região não autorizada.');validateRegion(region,source.project);
+    validateEditPolicy(region,edit);
     if(edited.has(region.id))throw new Error('Use uma personalização por região.');edited.add(region.id);
+    if(region.textOnly&&edit.text===region.originalText)continue;
     if(!region.modes.includes(edit.mode)||![edit.widthMm,edit.heightMm,edit.offsetX,edit.offsetY,edit.rotationDeg,edit.reliefMm,edit.letterSpacingMm].every(Number.isFinite))throw new Error('Parâmetros inválidos.');
     if(edit.widthMm<=0||edit.heightMm<=0||edit.widthMm>region.maxWidthMm||edit.heightMm>region.maxHeightMm||edit.rotationDeg<region.minRotationDeg||edit.rotationDeg>region.maxRotationDeg||edit.reliefMm<region.minReliefMm||edit.reliefMm>region.maxReliefMm||Math.abs(edit.letterSpacingMm)>10)throw new Error('Personalização fora dos limites autorizados.');
     if(!/^#[0-9a-f]{6}$/i.test(edit.color)||!region.colors.some(color=>color.toLowerCase()===edit.color.toLowerCase())||!region.fonts.includes(edit.font))throw new Error('Cor ou fonte não autorizada.');
@@ -133,8 +140,16 @@ export async function customizeProject(source:ImportedProject,regions:EditableRe
         }
       }finally{solid.delete();}
     }
-    if(edit.mode==='replace')parts=parts.filter(p=>!region.replacePartIds.includes(p.id));
-    parts.push(...generated);
+    if(region.textOnly){
+      if(generated.length!==1)throw Error('A substituição deve produzir um único componente de texto.');
+      const original=source.project.parts.find(p=>p.id===region.replacePartIds[0]);
+      if(!original||original.subtype!=='normal_part')throw Error('Componente de texto não encontrado.');
+      const replacement={...original,positions:generated[0].positions,indices:generated[0].indices,normals:generated[0].normals,bounds:generated[0].bounds};
+      parts=parts.map(p=>p.id===original.id?replacement:p);
+    }else{
+      if(edit.mode==='replace')parts=parts.filter(p=>!region.replacePartIds.includes(p.id));
+      parts.push(...generated);
+    }
   }
   for(const region of regions)for(const id of region.protectedPartIds){
     const original=source.project.parts.find(p=>p.id===id),current=parts.find(p=>p.id===id);

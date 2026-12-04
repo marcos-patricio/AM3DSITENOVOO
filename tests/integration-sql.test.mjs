@@ -6,9 +6,26 @@ import { PGlite } from '@electric-sql/pglite';
 const migration = await fs.readFile(new URL('../supabase/migrations/202612030002_integracao_novo_site.sql', import.meta.url), 'utf8');
 const migrationV2 = await fs.readFile(new URL('../supabase/migrations/202612040001_am3d_studio_v2.sql', import.meta.url), 'utf8');
 const migrationMode = await fs.readFile(new URL('../supabase/migrations/202612040002_store_mode_auth.sql', import.meta.url), 'utf8');
+const migrationCustomization = await fs.readFile(new URL('../supabase/migrations/202612040003_model_customization_credits.sql', import.meta.url), 'utf8');
 const id = (n) => `a0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const model = id(1), draft = id(2), file = id(3), image = id(4), product = id(5), cat = id(6), image2 = id(7);
 const hash = 'a'.repeat(64);
+
+test('model customization complement preserves data, denies credits activation and keeps owner/admin RLS',async()=>{
+ const db=new PGlite();try{
+  await fixture(db);await db.exec(migration);
+  await db.exec("CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,raw_user_meta_data jsonb DEFAULT '{}'::jsonb); CREATE TABLE IF NOT EXISTS public.login_logs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),email text,success boolean,ip_address text,user_agent text,created_at timestamptz DEFAULT now());");
+  await db.exec(migrationV2);await db.exec(migrationMode);await db.exec(migrationCustomization);
+  assert.equal((await db.query('SELECT original_download_allowed FROM public.digital_models WHERE id=$1',[model])).rows[0].original_download_allowed,true);
+  assert.equal((await db.query('SELECT credits_enabled FROM public.studio_settings LIMIT 1')).rows[0].credits_enabled,false);
+  await db.query('UPDATE public.digital_models SET original_download_allowed=false WHERE id=$1',[model]);await db.exec(migrationCustomization);
+  assert.equal((await db.query('SELECT original_download_allowed FROM public.digital_models WHERE id=$1',[model])).rows[0].original_download_allowed,false);
+  await assert.rejects(db.exec('UPDATE public.studio_settings SET credits_enabled=true'),/studio_credits_not_available/);
+  await db.exec("SET ROLE anon");await assert.rejects(db.query('UPDATE public.studio_settings SET credits_enabled=false RETURNING id'),/permission denied|row-level security/i);
+  await db.exec('RESET ROLE');assert.equal((await db.query('SELECT store_enabled FROM public.store_settings LIMIT 1')).rows[0].store_enabled,true);
+  await db.exec(await fs.readFile(new URL('../supabase/diagnostics/model_customization_credits_readonly.sql',import.meta.url),'utf8'));
+ }finally{await db.close();}
+});
 
 async function fixture(db) {
   // Isolated approximation of the supported legacy schema, including old NOT NULL

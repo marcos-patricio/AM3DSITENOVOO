@@ -15,6 +15,7 @@ export interface PrintProject {
   settings: { nozzleMm?: number; layerMm?: number; material?: string[]; colors?: string[]; walls?: number; infill?: string; supports?: boolean; pauses: Array<{ plate: string; z: number; command: string }> };
 }
 export interface EditableRegion {
+  textOnly?: boolean; originalText?: string;
   editableTarget?: boolean; allowText?: boolean; allowSvg?: boolean;
   defaults?: Partial<Omit<ProjectEdit,'regionId'|'svgContent'|'assetId'>>;
   id: string; name: string; plateId: string; targetPartId: string; replacePartIds: string[]; protectedPartIds: string[];

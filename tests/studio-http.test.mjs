@@ -49,7 +49,7 @@ try {
   assert.ok(sitemap.includes('/modelos-3d/homologacao-local'));
   assert.ok(!sitemap.includes('/rascunho-local'));
   const titles = new Set(), descriptions = new Set();
-  for (const path of ['/', '/produtos', '/produtos/b0000000-0000-4000-8000-000000000099', '/categorias', '/contato', '/orcamento', '/como-funciona', '/projetos', '/modelos-3d', '/modelos-3d/homologacao-local', '/modelos-3d/personalizar', '/modelos-3d/personalizar/chaveiro-nfc']) {
+  for (const path of ['/', '/produtos', '/produtos/b0000000-0000-4000-8000-000000000099', '/categorias', '/contato', '/orcamento', '/como-funciona', '/projetos', '/modelos-3d', '/modelos-3d/homologacao-local', '/modelos-3d/personalizar/chaveiro-nfc']) {
     const response = await fetch(base + path);
     const document = new JSDOM(await response.text()).window.document;
     assert.equal(document.querySelectorAll('h1').length, 1, `H1 único no HTML SSR: ${path}`);
@@ -63,6 +63,7 @@ try {
     if (path === '/contato') assert.ok(document.body.textContent.includes('5500000000000'), 'Contato real presente sem executar JavaScript');
     if (['/', '/produtos'].includes(path)) assert.ok(document.querySelector('main').textContent.includes('Peça de homologação SSR'), `Produto no conteúdo HTML sem executar JavaScript: ${path}`);
   }
+  const customizableIndex=await fetch(base+'/modelos-3d/personalizar',{redirect:'manual'});assert.ok([200,307].includes(customizableIndex.status));if(customizableIndex.status===307)assert.ok(customizableIndex.headers.get('location').endsWith('/modelos-3d?personalizaveis=1'));else assert.ok((await customizableIndex.text()).includes('/modelos-3d?personalizaveis=1'),'Streamed Next redirect retains the catalog filter');
   const denied = await fetch(base + '/api/quotes', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
   assert.equal(denied.status, 403, 'CSRF antes de processar a solicitação');
   for (const path of ['/', '/produtos', '/catalogo', '/categorias', '/carrinho', '/orcamento', '/contato', '/projetos', '/como-funciona', '/modelos-3d/personalizar', '/modelos-3d/personalizar/chaveiro-nfc', '/admin/login']) assert.equal((await fetch(base + path)).status, 200, path);
@@ -144,6 +145,10 @@ try {
   assert.ok(fixture.requestCounts['/auth/v1/token']>beforeRefresh);
   assert.equal((await admin('/api/auth/session')).status,200);
   const settingsApi=await admin('/api/admin/settings');assert.equal(settingsApi.status,200);
+  const creditsAttempt=await admin('/api/admin/studio/generators',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({kind:'settings',credits_enabled:true})});assert.equal(creditsAttempt.status,409);
+  fixture.tables.digital_models.find(m=>m.id===modelId).original_download_allowed=false;
+  assert.equal((await admin('/api/studio/download',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({modelId,fileId})})).status,403);
+  fixture.tables.digital_models.find(m=>m.id===modelId).original_download_allowed=true;
   const mode=enabled=>admin('/api/admin/settings',{method:'PATCH',headers:{'content-type':'application/json',origin:base},body:JSON.stringify({store_enabled:enabled})});
   const openHome=new JSDOM(await(await fetch(base)).text()).window.document;
   assert.ok(openHome.querySelector('nav[aria-label="Atalhos rápidos"] a[href="/produtos"]'));

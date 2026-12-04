@@ -6,6 +6,7 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   hero_subtitle:
     'Baixe STL e 3MF verificados pela AM3D ou personalize chaveiros, logotipos SVG e tags NFC em milímetros direto no navegador.',
   digital_commerce_enabled: false,
+  credits_enabled: false,
   enable_paid_requests: false,
   enable_customizer: true,
   whatsapp_commercial_text:

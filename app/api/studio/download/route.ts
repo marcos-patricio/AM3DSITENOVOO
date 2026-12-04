@@ -22,6 +22,7 @@ export async function POST(req: NextRequest) {
     const { data: model, error } = await db.from('digital_models').select('*').eq('id', modelId).eq('active', true).eq('archived_demo', false).maybeSingle();
     if (error) return NextResponse.json({ error: 'Catálogo indisponível.' }, { status: 503 });
     if (!model) return NextResponse.json({ error: 'Modelo não encontrado.' }, { status: 404 });
+    if(model.original_download_allowed===false)return NextResponse.json({error:'O original deste modelo não está disponível para download. Use a personalização publicada.'},{status:403});
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!await checkUserEntitlement(model, user?.id, user?.email)) return NextResponse.json({ error: 'Solicite a liberação deste modelo premium.' }, { status: 403 });

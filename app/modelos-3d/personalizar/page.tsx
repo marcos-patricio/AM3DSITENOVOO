@@ -1,19 +1,7 @@
-import React from 'react';
-import { createSupabaseServerClient } from '@/lib/supabase-server';
-import StudioCustomizerPageShell from '@/components/studio/StudioCustomizerPageShell';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PersonalizarIndexPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  return (
-    <StudioCustomizerPageShell
-      generatorSlug="chaveiro-retangular"
-      user={user ? { id: user.id, email: user.email || '' } : null}
-    />
-  );
+  redirect('/modelos-3d?personalizaveis=1');
 }

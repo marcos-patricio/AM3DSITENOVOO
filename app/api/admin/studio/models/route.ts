@@ -2,6 +2,7 @@ import { readBoundedJson } from '@/lib/request-body';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/supabase-server';
 import { isUuid, slugifyStudio } from '@/lib/studio/server';
+import { isSupportedGenerator } from '@/lib/studio/cad/generators/registry';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
   const slug = slugifyStudio(body.slug ? String(body.slug) : title);
   const price = Number(body.price || 0);
   if (!slug || !Number.isFinite(price) || price < 0) return NextResponse.json({ error: 'Endereço ou preço inválido.' }, { status: 400 });
-  const { data: storedModel, error: storedReadError } = body.id ? await auth.supabase.from('digital_models').select('cover_image_url,gallery_images').eq('id', body.id).maybeSingle() : { data: null, error: null };
+  const { data: storedModel, error: storedReadError } = body.id ? await auth.supabase.from('digital_models').select('cover_image_url,gallery_images,original_download_allowed').eq('id', body.id).maybeSingle() : { data: null, error: null };
   if (storedReadError || (body.id && !storedModel)) return NextResponse.json({ error: 'Não foi possível carregar o modelo para edição.' }, { status: 503 });
   const images: string[] = Array.isArray(storedModel?.gallery_images) ? storedModel.gallery_images : [];
   if (body.active === true) {
@@ -30,6 +31,11 @@ export async function POST(req: NextRequest) {
     if (!files?.length && !(body.is_customizable && body.generator_slug)) return NextResponse.json({ error: 'Salve como rascunho e anexe os arquivos antes de publicar.' }, { status: 400 });
   }
   const isFree = Boolean(body.is_free) || price === 0;
+  if(body.is_customizable){
+    const generator=body.generator_slug&&isSupportedGenerator(String(body.generator_slug));
+    const {data:template}=body.id?await auth.supabase.from('digital_templates').select('id,current_version_id').eq('model_id',body.id).eq('active',true).not('current_version_id','is',null).limit(1).maybeSingle():{data:null};
+    if(!generator&&!template)return NextResponse.json({error:'Prepare e publique um template geométrico ou selecione um gerador suportado antes de ativar a personalização.'},{status:400});
+  }
 
   const payload = {
     slug,
@@ -58,6 +64,7 @@ export async function POST(req: NextRequest) {
     is_free: isFree,
     price: isFree ? 0 : price,
     is_customizable: Boolean(body.is_customizable),
+    original_download_allowed: body.original_download_allowed===undefined ? storedModel?.original_download_allowed??true : body.original_download_allowed!==false,
     generator_slug: body.is_customizable && body.generator_slug ? String(body.generator_slug) : null,
     dimensions_mm: body.dimensions_mm ? String(body.dimensions_mm) : null,
     estimated_weight_g: body.estimated_weight_g ? Number(body.estimated_weight_g) : null,
