@@ -9,7 +9,7 @@ const policy=await runtime.load('parameters'),custom=await runtime.load('customi
 test('text-only versions reject changed geometry parameters and preserve the trusted contract',()=>{
  const region={id:'r',modes:['replace'],fonts:['DejaVuSans-Bold'],colors:['#D92332'],maxWidthMm:50,maxHeightMm:7,minReliefMm:.4,textOnly:true,defaults:{text:'Feliz Natal'}};
  const edit=policy.regionDefaultEdit(region);policy.validateEditPolicy(region,{...edit,text:'Família Silva'});
- for(const change of [{offsetX:1},{reliefMm:.6},{widthMm:55},{mode:'raised'},{color:'#ffffff'},{svgContent:'<svg/>'},{text:''},{targetPartId:'forged'}])assert.throws(()=>policy.validateEditPolicy(region,{...edit,...change}));
+ for(const change of [{offsetX:1},{reliefMm:.6},{widthMm:55},{mode:'raised'},{color:'#ffffff'},{svgContent:'<svg/>'},{text:''},{text:'Ana\nPedro'},{targetPartId:'forged'}])assert.throws(()=>policy.validateEditPolicy(region,{...edit,...change}));
 });
 
 test('worker client drops superseded queued generations instead of building every keystroke',async()=>{

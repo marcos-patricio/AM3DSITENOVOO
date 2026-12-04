@@ -77,12 +77,12 @@
     "components/studio/StudioCatalogClient.tsx": "523352fe6fdbe12c23c08801ec253e4027a9ce43d0e1f20d87904ffae2021d2e",
     "components/studio/StudioModelDetailClient.tsx": "7425658b95831d7028054b95a5bbc3ebbc13eac64637e2db11149ab5cdb89641",
     "components/studio/TextModelWorkspace.tsx": "d4df74289a5c36e742e6f242dbd682eae9cd2ac1fd01d8204e7246d6c3f5a0d6",
-    "docs/MODEL_CUSTOMIZATION_POLAROID.md": "627302aedf75e3d46375b232eea679ede103c39ed7dde3c599822e55df150244",
+    "docs/MODEL_CUSTOMIZATION_POLAROID.md": "4cd561c019d5fb699a86f9fc6fc893ab4361d3544d5653be2f9dc01e72de5b61",
     "lib/studio/constants.ts": "7c56962978ec207f863149f7155777649d5a7310697d0439728ad09705cd943b",
     "lib/studio/project/client.ts": "0ddb652adc99f2d22bba4c7e34fbdb98eec287570dd82fae05939946646f1732",
     "lib/studio/project/customize.ts": "039a57eebc053451b07410f07bc5b4776cea8a642f306f883b3a1f54a713c548",
     "lib/studio/project/exporter.ts": "cfe7691025e4007318b73a3627ea1f4287687172dfec4b9880a757f1099d7a1d",
-    "lib/studio/project/parameters.ts": "d1f9a9371beaf64ef580ed0bc0c6ee1be3d9f8f0f3f1473235e7ee9d8bbe38a0",
+    "lib/studio/project/parameters.ts": "ea48e5fb28f858bf9368f29878606396448aef1071c8f53beb601022474b6058",
     "lib/studio/project/polaroid.ts": "6ffe6ccffe1c9dd999575e001bff4de0db23225da00ba8cfda9335d1e01aa610",
     "lib/studio/project/types.ts": "e4223584389a3d49e5447d66935b629f2611ecdf46614727cabc6ec3937b8e9b",
     "lib/studio/project/vector.ts": "20551c7852a338b840e738a6ff5eb3b97b18041267c0f8e54794d8917160a5c4",
@@ -95,7 +95,7 @@
     "supabase/migrations/202612040003_model_customization_credits.sql": "85915c774010cdbc5c3dabeaef8ce792c30598cd280d4ad1fca87fdab09f26be",
     "tests/helpers/project-runtime.mjs": "e5aac8ea70f791453177cb935cb283712c1c88afb775d25b6e707ca7d66d5903",
     "tests/integration-sql.test.mjs": "0a3b1ead4f89bc2d38e9036de353d38acafd73919ec5ba87eb722e68dd6cc753",
-    "tests/model-customization.test.mjs": "e976c1d3849aecec661935b3b2da8f980948994e6e31d36ec88191af57de0d5a",
+    "tests/model-customization.test.mjs": "cc0be5f5cf65f496c7cba039cc65a1995d86969b4273089cbc0d4473a4e11c17",
     "tests/studio-http.test.mjs": "8bb165731f8225b64c62886ff00e46ef8d0fd5e09054b0b85ad82b92076831f0",
     "tests/studio-v2.test.mjs": "d17baf6349725dc39dc6154a4115ea3950c9607809a8b0307356de6d9eaf154b"
   }

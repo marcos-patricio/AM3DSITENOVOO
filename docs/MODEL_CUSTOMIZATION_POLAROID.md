@@ -47,6 +47,8 @@ As revisões continuam imutáveis. Preparar outra revisão não substitui a orig
 
 O contrato text-only é validado tanto no Worker quanto na API de projetos: somente o texto pode variar em relação aos defaults da revisão. O novo texto usa contornos vetoriais com furos, normalização NFC e extrusão Manifold real. O ajuste é uniforme; não há achatamento horizontal. Caracteres ausentes da fonte, texto vazio e letras finas demais são recusados. O limite não depende apenas da quantidade de caracteres.
 
+Esta primeira legenda usa uma única linha: quebras de linha, tabulações e caracteres de controle são recusados, evitando imprimir o símbolo de glifo ausente no lugar deles.
+
 O texto padrão **Feliz Natal** reutiliza a origem exata, incluindo os bytes do ZIP. Para outras frases, o exportador troca a malha no mesmo recurso, ID, transformação e extrusor. As demais malhas e os metadados protegidos permanecem idênticos. Pausa `M400 U1` em Z = 2,20 mm, configurações de filamento, modificadores dos furos/pinos e fechamento dos ímãs são preservados.
 
 Após alteração, caches de fatiamento e miniaturas antigas são invalidados. Não é reutilizado G-code incompatível. O arquivo continua um projeto editável; abra no Bambu Studio e fatie novamente. Miniaturas podem ser reconstruídas pelo fatiador. STL contém geometria em mm e não substitui as configurações Bambu do 3MF.

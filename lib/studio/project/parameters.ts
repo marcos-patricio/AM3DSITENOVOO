@@ -9,6 +9,7 @@ export function validateEditPolicy(region: EditableRegion, edit: ProjectEdit) {
   if (!region.textOnly) return;
   const expected=regionDefaultEdit(region);
   if(typeof edit.text!=='string'||!edit.text.trim()||edit.text.length>80)throw Error('Digite uma frase de 1 a 80 caracteres.');
+  if(/[\u0000-\u001f\u007f]/.test(edit.text))throw Error('Use uma única linha de texto, sem tabulações ou caracteres de controle.');
   if(edit.svgContent||edit.assetId||Object.keys(edit).some(key=>edit[key as keyof ProjectEdit]!==undefined&&!Object.hasOwn(expected,key)))throw Error('Este modelo permite alterar somente o texto.');
   for(const key of Object.keys(expected) as Array<keyof ProjectEdit>)if(key!=='text'&&edit[key]!==expected[key])throw Error('Posição, relevo, fonte e dimensões deste modelo são protegidos.');
 }
