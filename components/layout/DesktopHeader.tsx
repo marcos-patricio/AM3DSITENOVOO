@@ -9,6 +9,7 @@ import { useCart } from '@/hooks/use-cart';
 import { motion, AnimatePresence } from 'motion/react';
 import { Category, StoreSettings } from '@/lib/types';
 import { BRAND_LOGO_URL } from '@/lib/constants';
+import { normalizeCategoryName, resolveCategoryReference } from '@/lib/categories';
 
 interface DesktopHeaderProps {
   onCartOpen: () => void;
@@ -25,6 +26,20 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const catalogPage = pathname === '/produtos' || pathname === '/catalogo';
+  const activeCategory = resolveCategoryReference(categories, searchParams.get('categoria'));
+  const keychainsCategory = resolveCategoryReference(categories, 'chaveiros');
+  const decorationsCategory = resolveCategoryReference(categories, 'decoracoes');
+  const categoryHref = (category: Category | null, search: string) => category
+    ? `/produtos?categoria=${encodeURIComponent(category.slug || category.id)}`
+    : `/produtos?busca=${encodeURIComponent(search)}`;
+  const search = normalizeCategoryName(searchParams.get('busca') ?? searchParams.get('q') ?? '');
+  const keychainsActive = catalogPage && (keychainsCategory
+    ? activeCategory?.id === keychainsCategory.id
+    : !activeCategory && search === 'chaveiro');
+  const decorationsActive = catalogPage && (decorationsCategory
+    ? activeCategory?.id === decorationsCategory.id
+    : !activeCategory && search === 'decora');
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 10);
@@ -43,7 +58,7 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
   };
 
   const bannerText =
-    settings?.banner_text || 'Cupom de primeira compra: BEMVINDO — 10% OFF';
+    settings?.banner_text || 'Impressão 3D personalizada pela AM3DBR';
 
   return (
     <>
@@ -83,7 +98,7 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
               <Link
                 href="/produtos"
                 className={`px-4 py-2 text-[15px] font-extrabold rounded-xl transition-all duration-200 shadow-sm ${
-                  (pathname === '/produtos' || pathname === '/catalogo') && !searchParams.get('categoria')
+                  catalogPage && !activeCategory && !keychainsActive && !decorationsActive
                     ? 'text-white bg-primary shadow-orange-500/20 ring-2 ring-primary/20'
                     : 'text-gray-900 bg-gray-50/80 border border-gray-200/80 hover:text-primary hover:bg-orange-50 hover:border-orange-200'
                 }`}
@@ -91,9 +106,9 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
                 Produtos
               </Link>
               <Link
-                href="/produtos?categoria=chaveiros"
+                href={categoryHref(keychainsCategory, 'chaveiro')}
                 className={`px-4 py-2 text-[15px] font-extrabold rounded-xl transition-all duration-200 shadow-sm ${
-                  searchParams.get('categoria')?.toLowerCase() === 'chaveiros'
+                  keychainsActive
                     ? 'text-white bg-primary shadow-orange-500/20 ring-2 ring-primary/20'
                     : 'text-gray-900 bg-gray-50/80 border border-gray-200/80 hover:text-primary hover:bg-orange-50 hover:border-orange-200'
                 }`}
@@ -101,10 +116,9 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
                 Chaveiros
               </Link>
               <Link
-                href="/produtos?categoria=decoracoes"
+                href={categoryHref(decorationsCategory, 'decora')}
                 className={`px-4 py-2 text-[15px] font-extrabold rounded-xl transition-all duration-200 shadow-sm ${
-                  searchParams.get('categoria')?.toLowerCase() === 'decoracoes' ||
-                  searchParams.get('categoria')?.toLowerCase() === 'decorações'
+                  decorationsActive
                     ? 'text-white bg-primary shadow-orange-500/20 ring-2 ring-primary/20'
                     : 'text-gray-900 bg-gray-50/80 border border-gray-200/80 hover:text-primary hover:bg-orange-50 hover:border-orange-200'
                 }`}
@@ -204,11 +218,11 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="flex items-center gap-1.5 h-12 overflow-x-auto no-scrollbar py-1">
               {categories.slice(0, 10).map((cat) => {
-                const isActive = searchParams.get('categoria') === (cat.slug || cat.id);
+                const isActive = catalogPage && activeCategory?.id === cat.id;
                 return (
                   <Link
                     key={cat.id}
-                    href={`/produtos?categoria=${cat.slug || cat.id}`}
+                    href={`/produtos?categoria=${encodeURIComponent(cat.slug || cat.id)}`}
                     className={`px-4 py-1.5 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap shadow-xs ${
                       isActive
                         ? 'text-white bg-primary shadow-orange-500/20 ring-1 ring-primary'

@@ -15,6 +15,8 @@ import {
   Printer,
   ShieldCheck,
   SlidersHorizontal,
+  Share2,
+  Instagram,
   Thermometer,
   Weight,
 } from 'lucide-react';
@@ -24,6 +26,7 @@ import { useViewport } from '@/hooks/use-viewport';
 import LazyModel3DViewer from './LazyModel3DViewer';
 import ParametricCustomizer from './ParametricCustomizer';
 import StudioAccountBar from './StudioAccountBar';
+import DigitalModelCard from './DigitalModelCard';
 import { isSupportedGenerator } from '@/lib/studio/cad/generators/registry';
 import type {
   DigitalModel,
@@ -32,6 +35,8 @@ import type {
 } from '@/lib/types';
 
 interface StudioModelDetailClientProps {
+  adminPreview?: boolean;
+  related?: DigitalModel[];
   model: DigitalModel;
   files: DigitalModelFile[];
   versions: DigitalModelVersion[];
@@ -40,6 +45,8 @@ interface StudioModelDetailClientProps {
 
 export default function StudioModelDetailClient({
   model,
+  adminPreview = false,
+  related = [],
   files,
   versions,
   user,
@@ -61,6 +68,7 @@ export default function StudioModelDetailClient({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewFormat, setPreviewFormat] = useState<'stl' | '3mf'>('stl');
   const [filamentColor, setFilamentColor] = useState('#f97316');
+  const [selectedImage, setSelectedImage] = useState(model.cover_image_url || '/images/cat-default.svg');
   const [requestingAccess, setRequestingAccess] = useState(false);
 
   const handleToggleFavorite = async () => {
@@ -91,29 +99,12 @@ export default function StudioModelDetailClient({
         body: JSON.stringify({ modelId: model.id, fileId, mode }),
       });
 
-      if (mode === 'bundle') {
-        if (!res.ok) {
-          const json = await res.json();
-          toast.error(json.error || 'Arquivo ZIP indisponível.');
-          return;
-        }
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${model.slug}-am3d.zip`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        toast.success('Pacote ZIP baixado com sucesso!');
-        return;
-      }
-
       const json = await res.json();
       if (!res.ok || !json.signedUrl) {
         toast.error(json.error || 'Arquivo ainda não disponível para download direto.');
         return;
       }
-      window.open(json.signedUrl, '_blank', 'noopener,noreferrer');
+      window.location.assign(json.signedUrl);
       toast.success(`Iniciando download de ${json.fileName}`);
     } catch {
       toast.error('Erro de conexão ao baixar arquivo.');
@@ -202,6 +193,13 @@ export default function StudioModelDetailClient({
             />
           </div>
 
+          {!adminPreview && isMobile && entitled && files.length > 0 && <div className="rounded-2xl border border-white/10 bg-[#1a1a1f] p-4">
+            <h1 className="text-base font-bold text-white">{model.title}</h1>
+            <p className="mt-1 text-xs text-white/60">{isFree ? 'Download gratuito, sem cadastro' : 'Arquivos liberados para sua conta'}</p>
+            <button type="button" disabled={adminPreview || downloadingId !== null} onClick={() => handleDownloadFile(files.find(file => file.is_primary)?.id || files[0].id)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#ffad47] px-4 py-3 text-sm font-bold text-[#111114] disabled:opacity-50"><Download className="h-4 w-4" />{downloadingId ? 'Preparando arquivo...' : 'Baixar modelo'}</button>
+          </div>}
+
+          {adminPreview && <aside className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">Prévia administrativa. Publique o modelo para liberar os downloads aos visitantes. <Link href="/admin/studio" className="ml-2 font-bold underline">Voltar ao painel</Link></aside>}
           {/* Mode Tabs if customizable */}
           {supportsCustomizer && (
             <div className="flex items-center gap-2">
@@ -269,7 +267,8 @@ export default function StudioModelDetailClient({
                 ) : (
                   <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-current/10 bg-zinc-900">
                     <Image
-                      src={model.cover_image_url}
+                      src={selectedImage}
+                      unoptimized={selectedImage.startsWith('/api/')}
                       alt={model.title}
                       fill
                       className="object-cover"
@@ -277,6 +276,11 @@ export default function StudioModelDetailClient({
                     />
                   </div>
                 )}
+
+
+                {model.gallery_images.length > 0 && <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Galeria do modelo">
+                  {model.gallery_images.map((url, index) => <button key={url} type="button" onClick={() => { setSelectedImage(url); setPreviewUrl(null); }} aria-label={`Ver foto ${index + 1}`} aria-pressed={selectedImage === url} className={`relative h-20 w-24 shrink-0 overflow-hidden rounded-xl border-2 ${selectedImage === url ? 'border-primary' : 'border-transparent'}`}><Image src={url} alt={`${model.title} — foto ${index + 1}`} fill sizes="96px" unoptimized={url.startsWith('/api/')} className="object-cover" /></button>)}
+                </div>}
 
                 {/* Technical print guide */}
                 <div className={surfaceCls}>
@@ -330,6 +334,7 @@ export default function StudioModelDetailClient({
                     </div>
                     <button
                       type="button"
+                      disabled={adminPreview}
                       onClick={handleToggleFavorite}
                       className={`rounded-xl border p-2.5 ${
                         favorited
@@ -344,6 +349,11 @@ export default function StudioModelDetailClient({
                     </button>
                   </div>
 
+                  <p className="mt-3 text-xs opacity-70">{Number(model.downloads_count || 0).toLocaleString('pt-BR')} downloads · Camada: {model.layer_height_text || `${model.layer_height_mm || 0.2} mm`}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" onClick={async () => { try { const url = new URL(`/modelos-3d/${model.slug}`, window.location.origin).href; if (navigator.share) await navigator.share({ title: model.title, url }); else { await navigator.clipboard.writeText(url); toast.success('Link copiado!'); } } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) toast.error('Não foi possível compartilhar. Copie o endereço do navegador.'); } }} className="inline-flex items-center gap-2 rounded-xl border border-current/20 px-3 py-2 text-xs"><Share2 className="h-4 w-4" /> Compartilhar</button>
+                    <a href="https://www.instagram.com/am3dbr/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-current/20 px-3 py-2 text-xs"><Instagram className="h-4 w-4" /> Seguir @am3dbr</a>
+                  </div>
                   {/* Specs Grid */}
                   <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
                     <div className={`rounded-xl p-2.5 ${dark ? 'bg-[#121215]' : 'bg-gray-50'}`}>
@@ -369,7 +379,7 @@ export default function StudioModelDetailClient({
                       </span>
                       <strong className={`mt-0.5 block ${dark ? 'text-white' : 'text-gray-900'}`}>
                         {model.estimated_print_minutes ? `${model.estimated_print_minutes} min` : '—'} •{' '}
-                        {model.nozzle_diameter_mm || 0.4}mm
+                        {model.nozzle_text || `${model.nozzle_diameter_mm || 0.4}mm`}
                       </strong>
                     </div>
                     <div className={`rounded-xl p-2.5 ${dark ? 'bg-[#121215]' : 'bg-gray-50'}`}>
@@ -378,7 +388,7 @@ export default function StudioModelDetailClient({
                       </span>
                       <strong className={`mt-0.5 block ${dark ? 'text-white' : 'text-gray-900'}`}>
                         {model.recommended_material || 'PLA'} •{' '}
-                        {model.supports_required ? 'Com suporte' : 'Sem suporte'}
+                        {model.supports_text || (model.supports_required ? 'Com suporte' : 'Sem suporte')}
                       </strong>
                     </div>
                   </div>
@@ -407,6 +417,7 @@ export default function StudioModelDetailClient({
                                 {f.is_previewable && (
                                   <button
                                     type="button"
+                                    disabled={adminPreview}
                                     onClick={() => handleLoad3DPreview(f)}
                                     className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${
                                       dark
@@ -420,7 +431,7 @@ export default function StudioModelDetailClient({
                                 <button
                                   type="button"
                                   onClick={() => handleDownloadFile(f.id, 'single')}
-                                  disabled={downloadingId !== null}
+                                  disabled={adminPreview || downloadingId !== null}
                                   className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold ${
                                     dark
                                       ? 'bg-[#ffad47] text-[#111114]'
@@ -450,11 +461,11 @@ export default function StudioModelDetailClient({
                           </div>
                         )}
 
-                        {files.length > 1 && (
+                        {files.some(f => f.format === 'zip') && (
                           <button
                             type="button"
                             onClick={() => handleDownloadFile(undefined, 'bundle')}
-                            disabled={downloadingId !== null}
+                            disabled={adminPreview || downloadingId !== null}
                             className={`flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-bold ${
                               dark
                                 ? 'border-white/15 text-white hover:bg-white/5'
@@ -508,6 +519,13 @@ export default function StudioModelDetailClient({
                   </div>
                 </div>
 
+                {(model.author || model.credits || model.license_text || model.license_url) && <div className={surfaceCls}>
+                  <h3 className="text-xs font-bold">Autoria e créditos</h3>
+                  {model.author && <p className="mt-2 text-xs">Autor: {model.author}</p>}
+                  {model.credits && <p className="mt-2 whitespace-pre-line text-xs opacity-70">{model.credits}</p>}
+                  {model.license_text && <p className="mt-2 text-xs">Licença: {model.license_text}</p>}
+                  {model.license_url && /^https?:\/\//i.test(model.license_url) && <a href={model.license_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-primary underline">Consultar licença</a>}
+                </div>}
                 {/* License Box */}
                 {model.digital_licenses && (
                   <div className={surfaceCls}>
@@ -543,6 +561,7 @@ export default function StudioModelDetailClient({
               </div>
             </div>
           )}
+          {related.length > 0 && <section className="space-y-4 pt-6"><h2 className="text-lg font-bold">Outros modelos disponíveis</h2><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{related.map(item => <DigitalModelCard key={item.id} model={item} dark={dark} />)}</div></section>}
         </div>
       </div>
     </StoreLayout>

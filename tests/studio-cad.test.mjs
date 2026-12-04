@@ -1,11 +1,14 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
 import JSZip from 'jszip';
 
 const ROOT = process.cwd();
-const TMP_DIR = '/tmp/am3d-cad-test';
+const TEST_ROOT = path.resolve(ROOT, '.local-tests');
+await fs.mkdir(TEST_ROOT, { recursive: true });
+const TMP_DIR = await fs.mkdtemp(path.join(TEST_ROOT, 'cad-'));
 
 async function collectTsFiles(dir) {
   const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -22,7 +25,7 @@ async function collectTsFiles(dir) {
 }
 
 async function compileCadModules() {
-  await fs.rm(TMP_DIR, { recursive: true, force: true });
+
   const srcBase = path.join(ROOT, 'lib/studio/cad');
   const files = await collectTsFiles(srcBase);
 
@@ -54,7 +57,7 @@ async function compileCadModules() {
     JSON.stringify({ type: 'module' }),
     'utf8'
   );
-  await fs.symlink(path.join(ROOT, 'node_modules'), path.join(TMP_DIR, 'node_modules'), 'dir');
+
 }
 
 console.log('--- [AM3D Studio Parametric CAD & Exporters Test Suite] ---');
@@ -75,10 +78,10 @@ async function runTest(name, fn) {
 
 await compileCadModules();
 
-const { GENERATOR_REGISTRY, runGenerator } = await import(`${TMP_DIR}/generators/registry.mjs`);
-const { textToPolygonContours } = await import(`${TMP_DIR}/fontVector.mjs`);
-const { svgToPolygonContours } = await import(`${TMP_DIR}/svgVector.mjs`);
-const { exportPartsToBinaryStl, exportPartsTo3mf } = await import(`${TMP_DIR}/exporters.mjs`);
+const { GENERATOR_REGISTRY, runGenerator } = await import(pathToFileURL(path.join(TMP_DIR, 'generators/registry.mjs')).href);
+const { textToPolygonContours } = await import(pathToFileURL(path.join(TMP_DIR, 'fontVector.mjs')).href);
+const { svgToPolygonContours } = await import(pathToFileURL(path.join(TMP_DIR, 'svgVector.mjs')).href);
+const { exportPartsToBinaryStl, exportPartsTo3mf } = await import(pathToFileURL(path.join(TMP_DIR, 'exporters.mjs')).href);
 
 await runTest('Registry exposes all 3 built-in parametric generators', async () => {
   assert.ok(GENERATOR_REGISTRY['chaveiro-retangular']);
@@ -144,6 +147,8 @@ await runTest('chaveiro-nfc generates calibrated NTAG215 cavity + lid and flags 
 });
 
 console.log(`\nTotal: ${passed + failed} | Passed: ${passed} | Failed: ${failed}`);
+if (!TMP_DIR.startsWith(TEST_ROOT + path.sep)) throw new Error('Invalid test directory');
+await fs.rm(TMP_DIR, { recursive: true, force: true });
 if (failed > 0) {
   console.error('RESULT: CAD TEST SUITE FAILED');
   process.exit(1);

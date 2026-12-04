@@ -21,7 +21,7 @@ function ContatoContent() {
       const { data, error } = await supabase
         .from('store_settings')
         .select(STORE_SETTINGS_PUBLIC_COLUMNS)
-        .maybeSingle();
+        .order('id', { ascending: true }).limit(1).maybeSingle();
       if (error || !data) return DEFAULT_SITE_SETTINGS;
       return { ...DEFAULT_SITE_SETTINGS, ...(data as Partial<StoreSettings>) };
     },
@@ -32,9 +32,9 @@ function ContatoContent() {
     config.whatsapp,
     config.support_message || 'Olá! Vim pelo site da AM3D Impressões e gostaria de atendimento.'
   );
-  const email = config.contact_email || 'am3dimpressoesofc@gmail.com';
-  const instagramUrl = config.instagram_url || 'https://www.instagram.com/am3dimpressoes/';
-  const instagramHandle = config.instagram_handle || '@am3dimpressoes';
+  const email = config.contact_email || '';
+  const instagramUrl = config.instagram_url || 'https://www.instagram.com/am3dbr/';
+  const instagramHandle = config.instagram_handle || '@am3dbr';
 
   return (
     <div className={dark ? 'space-y-4' : 'min-h-screen bg-gray-50/60 pb-20'}>
@@ -55,7 +55,7 @@ function ContatoContent() {
       )}
 
       <div className={dark ? 'space-y-2.5' : 'max-w-4xl mx-auto px-4 sm:px-6 py-8 grid md:grid-cols-2 gap-4'}>
-        <a
+        {whatsappUrl && <a
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -71,11 +71,11 @@ function ContatoContent() {
           <div className="flex-1 min-w-0">
             <p className={`text-xs font-semibold uppercase tracking-wider ${dark ? 'text-white/45' : 'text-gray-400'}`}>WhatsApp</p>
             <p className={`font-bold truncate ${dark ? 'text-sm text-white' : 'text-base text-gray-900'}`}>
-              {config.whatsapp || '47 93385-1551'}
+              {config.whatsapp || 'Consulte os canais disponíveis'}
             </p>
           </div>
           <ChevronRight className={`h-4 w-4 ${dark ? 'text-white/35' : 'text-gray-400'}`} />
-        </a>
+        </a>}
 
         <a
           href={instagramUrl}
@@ -99,7 +99,7 @@ function ContatoContent() {
           <ChevronRight className={`h-4 w-4 ${dark ? 'text-white/35' : 'text-gray-400'}`} />
         </a>
 
-        <a
+        {email && <a
           href={`mailto:${email}`}
           className={
             dark
@@ -115,7 +115,7 @@ function ContatoContent() {
             <p className={`font-bold truncate ${dark ? 'text-sm text-white' : 'text-base text-gray-900'}`}>{email}</p>
           </div>
           <ChevronRight className={`h-4 w-4 ${dark ? 'text-white/35' : 'text-gray-400'}`} />
-        </a>
+        </a>}
 
         <div
           className={
@@ -130,7 +130,7 @@ function ContatoContent() {
           <div className="flex-1 min-w-0">
             <p className={`text-xs font-semibold uppercase tracking-wider ${dark ? 'text-white/45' : 'text-gray-400'}`}>Localização / Retirada</p>
             <p className={`font-bold ${dark ? 'text-xs text-white' : 'text-sm text-gray-900'}`}>
-              {config.pickup_address || config.address || 'Joinville, SC'}
+              {config.pickup_address || config.address || 'a combinar'}
             </p>
           </div>
         </div>

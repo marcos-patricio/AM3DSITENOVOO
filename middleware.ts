@@ -7,6 +7,15 @@ export async function middleware(request: NextRequest) {
       headers: request.headers,
     },
   });
+  const recreateResponse = () => {
+    const pendingCookies = response.cookies.getAll();
+    response = NextResponse.next({ request: { headers: request.headers } });
+    pendingCookies.forEach(cookie => response.cookies.set(cookie));
+  };
+  const withSessionCookies = (result: NextResponse) => {
+    response.cookies.getAll().forEach(cookie => result.cookies.set(cookie));
+    return result;
+  };
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -22,11 +31,7 @@ export async function middleware(request: NextRequest) {
             value,
             ...options,
           });
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
-          });
+          recreateResponse();
           response.cookies.set({
             name,
             value,
@@ -35,11 +40,7 @@ export async function middleware(request: NextRequest) {
         },
         remove(name: string, options: CookieOptions) {
           request.cookies.delete(name);
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
-          });
+          recreateResponse();
           response.cookies.delete({
             name,
             ...options,
@@ -56,19 +57,19 @@ export async function middleware(request: NextRequest) {
   const isAdminApiPath = request.nextUrl.pathname.startsWith('/api/admin');
   const isLoginPath = request.nextUrl.pathname === '/admin/login';
   const isPublicAdminApi = request.nextUrl.pathname === '/api/admin/log-login';
-  const adminEmail = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'marcos.patricio1998@gmail.com').toLowerCase().trim();
+  const adminEmail = (process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'marcos.patricio1998@gmail.com').toLowerCase().trim();
 
   // Protect Admin API routes (except public log endpoint)
   if (isAdminApiPath && !isPublicAdminApi) {
     if (!session || session.user.email?.toLowerCase().trim() !== adminEmail) {
-      return NextResponse.json({ error: 'Acesso não autorizado' }, { status: 401 });
+      return withSessionCookies(NextResponse.json({ error: 'Acesso não autorizado' }, { status: 401 }));
     }
   }
 
   // Protect Admin UI Pages
   if (isAdminPath && !isLoginPath) {
     if (!session) {
-      return NextResponse.redirect(new URL('/admin/login', request.url));
+      return withSessionCookies(NextResponse.redirect(new URL('/admin/login', request.url)));
     }
 
     if (session.user.email?.toLowerCase().trim() !== adminEmail) {
@@ -90,7 +91,7 @@ export async function middleware(request: NextRequest) {
         }
       );
       await supabaseSignOut.auth.signOut();
-      return NextResponse.redirect(new URL('/admin/login?error=unauthorized', request.url));
+      return withSessionCookies(NextResponse.redirect(new URL('/admin/login?error=unauthorized', request.url)));
     }
   }
 

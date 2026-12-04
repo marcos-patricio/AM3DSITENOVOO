@@ -47,21 +47,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           const authorizedEmail = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'marcos.patricio1998@gmail.com').toLowerCase().trim();
           
           if (user.email?.toLowerCase().trim() !== authorizedEmail) {
-            // Tenta pegar o IP local antes de logar
-            let clientIp = null;
-            try {
-              const ipRes = await fetch('https://api4.ipify.org?format=json');
-              const ipData = await ipRes.json();
-              clientIp = ipData.ip;
-            } catch (e) {
-              console.error('Could not fetch IP from client side');
-            }
-
-            // Log unauthorized access attempt
+            // Record the failed attempt without contacting an IP lookup service.
             await fetch('/api/admin/log-login', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: user.email, success: false, clientIp }),
+              body: JSON.stringify({ email: user.email, success: false }),
             });
             
             toast.error('Acesso não autorizado para este e-mail.');

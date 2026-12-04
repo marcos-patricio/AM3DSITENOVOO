@@ -34,7 +34,7 @@ function ShortcutContent({
 
 export default function QuickLinks({ config }: { config: StoreSettings }) {
   const accentColor = config.mobile_primary_color || '#ffad47';
-  const instagramUrl = config.instagram_url || 'https://www.instagram.com/am3dimpressoes/';
+  const instagramUrl = config.instagram_url || 'https://www.instagram.com/am3dbr/';
   const whatsappUrl = buildWhatsAppLink(
     config.whatsapp,
     config.support_message || 'Olá! Vi o site da AM3D e gostaria de saber mais.'

@@ -1,18 +1,20 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import {
   AlertTriangle,
   CheckCircle2,
-  FolderPlus,
   Loader2,
   Plus,
   Sparkles,
   Trash2,
-  Upload,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import StudioAssetsManager, { type StudioImage } from '@/components/admin/StudioAssetsManager';
+import StudioModelFields from '@/components/admin/StudioModelFields';
+import StudioTaxonomiesManager from '@/components/admin/StudioTaxonomiesManager';
+import StudioStatistics, { defaultStudioPeriod, type StudioStats } from '@/components/admin/StudioStatistics';
 import type {
   DigitalCategory,
   DigitalCollection,
@@ -43,21 +45,34 @@ export default function AdminStudioPage() {
   const [settings, setSettings] = useState<StudioSettings | null>(null);
 
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [images, setImages] = useState<StudioImage[]>([]);
+  const [stats, setStats] = useState<StudioStats | null>(null);
+  const [period, setPeriod] = useState<{ from: string; to: string }>(defaultStudioPeriod);
   const [editingModel, setEditingModel] = useState<Partial<DigitalModel> | null>(null);
-  const [newTaxName, setNewTaxName] = useState('');
-  const [newTaxType, setNewTaxType] = useState<'category' | 'collection'>('category');
+  const beginEdit = (model: Partial<DigitalModel>) => {
+    setActiveTab('modelos');
+    setEditingModel(model);
+    window.setTimeout(() => document.getElementById('studio-model-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+  };
 
-  const fetchOverview = async () => {
-    setLoading(true);
+  const fetchOverview = useCallback(async (range?: { from: string; to: string }) => {
     try {
-      const res = await fetch('/api/admin/studio/overview');
+      const query = range ? `?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}` : '';
+      const res = await fetch(`/api/admin/studio/overview${query}`, { cache: 'no-store' });
       const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error || 'Erro ao carregar AM3D Studio.');
-        return;
-      }
       setMigrationNeeded(Boolean(json.migrationNeeded));
+      if (!res.ok) throw new Error(json.error || 'Erro ao carregar AM3D Studio.');
+      setLoadError('');
+      setImages(json.images || []);
+      setStats(json.stats || null);
       setModels(json.models || []);
+      setEditingModel((current) => {
+        if (!current?.id) return current;
+        const fresh = (json.models as DigitalModel[] | undefined)?.find((model) => model.id === current.id);
+        return fresh ? { ...current, cover_image_url: fresh.cover_image_url, gallery_images: fresh.gallery_images } : current;
+      });
       setCategories(json.categories || []);
       setCollections(json.collections || []);
       setLicenses(json.licenses || []);
@@ -66,20 +81,24 @@ export default function AdminStudioPage() {
       setDownloads(json.downloads || []);
       setGenerators(json.generators || []);
       setSettings(json.settings || null);
-    } catch {
-      toast.error('Erro de conexão com o servidor.');
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Erro de conexão com o servidor.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchOverview();
-  }, []);
+    void fetchOverview(defaultStudioPeriod());
+  }, [fetchOverview]);
 
   const handleSaveModel = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingModel?.title) return;
+    if (!editingModel?.title || uploading) return;
+    if (editingModel.active && (!editingModel.id || !files.some((file) => file.model_id === editingModel.id) || !editingModel.cover_image_url)) {
+      toast.error('Salve como rascunho e adicione uma capa e pelo menos um arquivo antes de publicar.');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch('/api/admin/studio/models', {
@@ -93,8 +112,8 @@ export default function AdminStudioPage() {
         return;
       }
       toast.success('Modelo digital salvo com sucesso!');
-      setEditingModel(null);
-      fetchOverview();
+      setEditingModel(json.model);
+      await fetchOverview(period);
     } catch {
       toast.error('Erro ao salvar.');
     } finally {
@@ -102,94 +121,61 @@ export default function AdminStudioPage() {
     }
   };
 
-  const handleUploadCover = async (file: File) => {
-    const fd = new FormData();
-    fd.append('kind', 'cover_image');
-    fd.append('file', file);
-    const res = await fetch('/api/admin/studio/files', { method: 'POST', body: fd });
-    const json = await res.json();
-    if (!res.ok) {
-      toast.error(json.error || 'Erro ao subir imagem.');
+  const handleDeleteModel = async (model: DigitalModel) => {
+    if (!window.confirm(`Excluir “${model.title}” e seus arquivos? Esta ação não pode ser desfeita.`)) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/studio/models?id=${encodeURIComponent(model.id)}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Erro ao excluir modelo.');
+      if (editingModel?.id === model.id) setEditingModel(null);
+      toast.success('Modelo excluído.');
+      await fetchOverview(period);
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Erro de conexão.'); }
+    finally { setSaving(false); }
+  };
+
+  const handlePublish = async (model: DigitalModel) => {
+    if (!model.active && (!model.cover_image_url || !files.some((file) => file.model_id === model.id))) {
+      toast.error('Adicione uma capa e pelo menos um arquivo antes de publicar.');
       return;
     }
-    setEditingModel((prev) => ({ ...(prev || {}), cover_image_url: json.url }));
-    toast.success('Capa enviada para o bucket público studio-images!');
+    setSaving(true);
+    try {
+      const res = await fetch('/api/admin/studio/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...model, active: !model.active }) });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Erro ao publicar modelo.');
+      if (editingModel?.id === model.id) setEditingModel(json.model);
+      toast.success(model.active ? 'Modelo despublicado.' : 'Modelo publicado.');
+      await fetchOverview(period);
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Erro de conexão.'); }
+    finally { setSaving(false); }
   };
 
-  const handleUploadDigitalFile = async (modelId: string, file: File) => {
-    const fd = new FormData();
-    fd.append('kind', 'digital_file');
-    fd.append('modelId', modelId);
-    fd.append('isPrimary', 'true');
-    fd.append('file', file);
-    const res = await fetch('/api/admin/studio/files', { method: 'POST', body: fd });
-    const json = await res.json();
-    if (!res.ok) {
-      toast.error(json.error || 'Erro ao anexar STL/3MF/ZIP.');
-      return;
-    }
-    toast.success(`Arquivo ${file.name} salvo no bucket privado digital-files!`);
-    fetchOverview();
+  const handleCopyLink = async (model: DigitalModel) => {
+    try { await navigator.clipboard.writeText(`${window.location.origin}/modelos-3d/${encodeURIComponent(model.slug)}`); toast.success('Link individual copiado.'); }
+    catch { toast.error('Abra a página pública e copie o endereço do navegador.'); }
   };
 
-  const handleDeleteModel = async (id: string) => {
-    const res = await fetch(`/api/admin/studio/models?id=${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    if (res.ok) {
-      toast.success('Modelo removido.');
-      fetchOverview();
-    }
+  const updateStudio = async (url: string, body: unknown, message: string) => {
+    setSaving(true);
+    try {
+      const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Não foi possível salvar as alterações.');
+      toast.success(message);
+      await fetchOverview(period);
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Erro de conexão.'); }
+    finally { setSaving(false); }
   };
 
-  const handleCreateTaxonomy = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTaxName.trim()) return;
-    const res = await fetch('/api/admin/studio/taxonomies', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: newTaxType, name: newTaxName.trim() }),
-    });
-    if (res.ok) {
-      toast.success('Registro salvo!');
-      setNewTaxName('');
-      fetchOverview();
-    }
-  };
-
-  const handleEntitlementStatus = async (id: string, status: 'active' | 'revoked') => {
-    const res = await fetch('/api/admin/studio/entitlements', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, status }),
-    });
-    if (res.ok) {
-      toast.success(`Acesso atualizado para ${status}.`);
-      fetchOverview();
-    }
-  };
-
-  const handleToggleGenerator = async (gen: ModelGeneratorRecord) => {
-    const res = await fetch('/api/admin/studio/generators', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: gen.id, active: !gen.active }),
-    });
-    if (res.ok) {
-      toast.success('Status do gerador atualizado.');
-      fetchOverview();
-    }
-  };
+  const handleEntitlementStatus = (id: string, status: 'active' | 'revoked') => updateStudio('/api/admin/studio/entitlements', { id, status }, `Acesso atualizado para ${status}.`);
+  const handleToggleGenerator = (gen: ModelGeneratorRecord) => updateStudio('/api/admin/studio/generators', { id: gen.id, active: !gen.active }, 'Status do gerador atualizado.');
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!settings) return;
-    const res = await fetch('/api/admin/studio/generators', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: 'settings', ...settings }),
-    });
-    if (res.ok) toast.success('Configurações do AM3D Studio salvas!');
+    await updateStudio('/api/admin/studio/generators', { kind: 'settings', ...settings }, 'Configurações do AM3D Studio salvas!');
   };
 
   return (
@@ -207,8 +193,9 @@ export default function AdminStudioPage() {
           </div>
           <button
             type="button"
+            disabled={uploading || saving || migrationNeeded}
             onClick={() =>
-              setEditingModel({
+              beginEdit({
                 title: '',
                 description: '',
                 is_free: true,
@@ -219,8 +206,9 @@ export default function AdminStudioPage() {
                 layer_height_mm: 0.2,
                 infill_percent: 20,
                 supports_required: false,
-                active: true,
-                cover_image_url: '/images/studio/model-desk-organizer.svg',
+                active: false,
+                cover_image_url: '',
+                gallery_images: [],
               })
             }
             className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-primary/90"
@@ -235,11 +223,13 @@ export default function AdminStudioPage() {
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
             <div>
               <strong>Migração SQL Pendente:</strong> Execute o arquivo{' '}
-              <code>supabase_migration_am3d_studio.sql</code> no SQL Editor do Supabase para ativar a persistência completa do catálogo, storage privado e liberações. Enquanto isso, dados demonstrativos estão sendo exibidos.
+              <code>202612030002_integracao_novo_site.sql</code> no SQL Editor do Supabase para ativar a persistência completa do catálogo, storage privado e liberações. Nenhum modelo demonstrativo será exibido.
             </div>
           </div>
         )}
 
+        {loadError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><span>{loadError}</span><button type="button" onClick={() => void fetchOverview(period)} className="rounded-xl border border-red-200 px-3 py-2 text-xs font-bold">Tentar novamente</button></div>}
+        {stats && <StudioStatistics stats={stats} onPeriodChange={async (range) => { setPeriod(range); await fetchOverview(range); }} />}
         {/* Tabs */}
         <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3">
           {[
@@ -273,6 +263,7 @@ export default function AdminStudioPage() {
               <div className="space-y-4">
                 {editingModel && (
                   <form
+                    id="studio-model-editor"
                     onSubmit={handleSaveModel}
                     className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4 shadow-xs"
                   >
@@ -282,6 +273,7 @@ export default function AdminStudioPage() {
                       </h2>
                       <button
                         type="button"
+                        disabled={saving || uploading}
                         onClick={() => setEditingModel(null)}
                         className="text-xs text-gray-500 hover:text-gray-900"
                       >
@@ -363,35 +355,6 @@ export default function AdminStudioPage() {
                           className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
                         />
                       </div>
-                      <div>
-                        <label className="mb-1 block text-xs font-bold text-gray-600">
-                          Capa (URL ou Upload)
-                        </label>
-                        <div className="flex gap-2">
-                          <input
-                            value={editingModel.cover_image_url || ''}
-                            onChange={(e) =>
-                              setEditingModel((p) => ({
-                                ...(p || {}),
-                                cover_image_url: e.target.value,
-                              }))
-                            }
-                            className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm"
-                          />
-                          <label className="cursor-pointer rounded-xl border border-gray-200 px-3 py-2 text-xs font-bold hover:bg-gray-50">
-                            <Upload className="h-4 w-4" />
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="sr-only"
-                              onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                if (f) handleUploadCover(f);
-                              }}
-                            />
-                          </label>
-                        </div>
-                      </div>
                     </div>
 
                     <div>
@@ -406,16 +369,20 @@ export default function AdminStudioPage() {
                       />
                     </div>
 
+                    <StudioModelFields model={editingModel} collections={collections} generators={generators} onChange={(patch) => setEditingModel((current) => ({ ...current, ...patch }))} />
+                    {editingModel.id ? <StudioAssetsManager key={editingModel.id} modelId={editingModel.id} coverUrl={editingModel.cover_image_url} images={images.filter((image) => image.model_id === editingModel.id)} files={files.filter((file) => file.model_id === editingModel.id)} onRefresh={() => fetchOverview(period)} onCoverChanged={(url) => setEditingModel((current) => ({ ...current, cover_image_url: url }))} onBusyChange={setUploading} /> : <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">Salve o rascunho para enviar fotos e arquivos. Depois, revise e publique.</p>}
+                    <label className="block text-xs font-bold text-gray-600">Visibilidade<select disabled={!editingModel.id || uploading} value={editingModel.active ? 'published' : 'draft'} onChange={(event) => setEditingModel((current) => ({ ...current, active: event.target.value === 'published' }))} className="mt-1 block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"><option value="draft">Rascunho — privado</option><option value="published">Publicado — visível no catálogo</option></select></label>
                     <button
                       type="submit"
-                      disabled={saving}
+                      disabled={saving || uploading || migrationNeeded}
                       className="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white"
                     >
-                      {saving ? 'Salvando...' : 'Salvar Modelo'}
+                      {saving ? 'Salvando...' : editingModel.active ? 'Salvar e publicar' : 'Salvar rascunho'}
                     </button>
                   </form>
                 )}
 
+                {!models.length && !loadError && <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-8 text-center text-sm text-gray-500">Nenhum modelo cadastrado. Crie um rascunho, envie fotos e arquivos e publique para compartilhar o link.</div>}
                 <div className="grid grid-cols-1 gap-3">
                   {models.map((m) => {
                     const modelFiles = files.filter((f) => f.model_id === m.id);
@@ -424,9 +391,9 @@ export default function AdminStudioPage() {
                         key={m.id}
                         className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 md:flex-row md:items-center md:justify-between"
                       >
-                        <div className="space-y-1">
+                        <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <strong className="text-sm text-gray-900">{m.title}</strong>
+                            <strong className="break-words text-sm text-gray-900">{m.title}</strong>
                             <span
                               className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
                                 m.is_free
@@ -436,41 +403,34 @@ export default function AdminStudioPage() {
                             >
                               {m.is_free ? 'Grátis' : `R$ ${Number(m.price).toFixed(2)}`}
                             </span>
+                            <span className="rounded-lg bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-600">{m.active ? 'Publicado' : 'Rascunho'}</span>
                             {m.is_customizable && (
                               <span className="rounded-lg bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-primary">
                                 Paramétrico ({m.generator_slug})
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-500">
+                          <p className="break-all text-xs text-gray-500">
                             Slug: <code>/modelos-3d/{m.slug}</code> • Arquivos anexados: {modelFiles.length} • Downloads: {m.downloads_count}
                           </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                          <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100">
-                            <Upload className="h-3.5 w-3.5 text-primary" />
-                            <span>Subir STL / 3MF / ZIP</span>
-                            <input
-                              type="file"
-                              accept=".stl,.3mf,.zip"
-                              className="sr-only"
-                              onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                if (f) handleUploadDigitalFile(m.id, f);
-                              }}
-                            />
-                          </label>
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                          <button type="button" disabled={saving || uploading} onClick={() => void handlePublish(m)} className="rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40">{m.active ? 'Despublicar' : 'Publicar'}</button>
+                          <button type="button" onClick={() => void handleCopyLink(m)} className="rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">Copiar link</button>
+                          <a href={m.active ? `/modelos-3d/${encodeURIComponent(m.slug)}` : `/admin/studio/${m.id}/preview`} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">{m.active ? 'Visualizar' : 'Prévia privada'}</a>
                           <button
                             type="button"
-                            onClick={() => setEditingModel(m)}
+                            disabled={saving || uploading}
+                            onClick={() => beginEdit(m)}
                             className="rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
                           >
                             Editar
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeleteModel(m.id)}
+                            disabled={saving || uploading}
+                            onClick={() => void handleDeleteModel(m)}
                             className="rounded-xl p-1.5 text-red-500 hover:bg-red-50"
                             title="Excluir"
                           >
@@ -484,57 +444,7 @@ export default function AdminStudioPage() {
               </div>
             )}
 
-            {activeTab === 'taxonomias' && (
-              <div className="space-y-5">
-                <form
-                  onSubmit={handleCreateTaxonomy}
-                  className="flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4"
-                >
-                  <select
-                    value={newTaxType}
-                    onChange={(e) => setNewTaxType(e.target.value as 'category' | 'collection')}
-                    className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
-                  >
-                    <option value="category">Nova Categoria Digital</option>
-                    <option value="collection">Nova Coleção</option>
-                  </select>
-                  <input
-                    value={newTaxName}
-                    onChange={(e) => setNewTaxName(e.target.value)}
-                    placeholder="Nome da categoria ou coleção"
-                    className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm"
-                  />
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white"
-                  >
-                    <FolderPlus className="h-4 w-4" />
-                    <span>Adicionar</span>
-                  </button>
-                </form>
-
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="rounded-2xl border border-gray-200 bg-white p-4 space-y-2">
-                    <h3 className="text-sm font-bold text-gray-900">Categorias Digitais</h3>
-                    {categories.map((c) => (
-                      <div key={c.id} className="flex justify-between text-xs py-1 border-b border-gray-100">
-                        <span className="font-semibold text-gray-800">{c.name}</span>
-                        <code className="text-gray-400">{c.slug}</code>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="rounded-2xl border border-gray-200 bg-white p-4 space-y-2">
-                    <h3 className="text-sm font-bold text-gray-900">Coleções</h3>
-                    {collections.map((c) => (
-                      <div key={c.id} className="flex justify-between text-xs py-1 border-b border-gray-100">
-                        <span className="font-semibold text-gray-800">{c.name}</span>
-                        <code className="text-gray-400">{c.slug}</code>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
+            {activeTab === 'taxonomias' && <StudioTaxonomiesManager categories={categories} collections={collections} licenses={licenses} onRefresh={() => fetchOverview(period)} />}
 
             {activeTab === 'liberacoes' && (
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -546,7 +456,7 @@ export default function AdminStudioPage() {
                       className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 p-3 text-xs"
                     >
                       <div>
-                        <p className="font-bold text-gray-900">{ent.user_email || ent.user_id}</p>
+                        <p className="break-all font-bold text-gray-900">{ent.user_email || ent.user_id}</p>
                         <p className="text-gray-500">
                           {ent.digital_models?.title || ent.model_id} • <strong>{ent.status}</strong>
                         </p>
@@ -554,6 +464,7 @@ export default function AdminStudioPage() {
                       <div className="flex gap-1.5">
                         <button
                           type="button"
+                          disabled={saving}
                           onClick={() => handleEntitlementStatus(ent.id, 'active')}
                           className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white"
                         >
@@ -561,6 +472,7 @@ export default function AdminStudioPage() {
                         </button>
                         <button
                           type="button"
+                          disabled={saving}
                           onClick={() => handleEntitlementStatus(ent.id, 'revoked')}
                           className="rounded-lg border border-gray-200 px-2.5 py-1 text-[11px] font-semibold text-gray-600"
                         >
@@ -606,6 +518,7 @@ export default function AdminStudioPage() {
                       </div>
                       <button
                         type="button"
+                        disabled={saving}
                         onClick={() => handleToggleGenerator(g)}
                         className={`rounded-xl px-3 py-1.5 font-bold ${
                           g.active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
@@ -623,6 +536,7 @@ export default function AdminStudioPage() {
                     className="rounded-2xl border border-gray-200 bg-white p-4 space-y-3"
                   >
                     <h3 className="text-sm font-bold text-gray-900">Configurações Gerais do Studio</h3>
+                    <label className="block text-xs font-bold text-gray-600">Nome do Studio<input value={settings.studio_name} onChange={(event) => setSettings({ ...settings, studio_name: event.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" /></label>
                     <div>
                       <label className="mb-1 block text-xs font-bold text-gray-600">Título da Home Studio</label>
                       <input
@@ -640,12 +554,12 @@ export default function AdminStudioPage() {
                         className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
                       />
                     </div>
-                    <button
-                      type="submit"
-                      className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white"
-                    >
-                      Salvar Configurações
-                    </button>
+                    <label className="block text-xs font-bold text-gray-600">Mensagem para solicitações comerciais<textarea rows={2} value={settings.whatsapp_commercial_text || ''} onChange={(event) => setSettings({ ...settings, whatsapp_commercial_text: event.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" /></label>
+                    <div className="flex flex-wrap gap-4 text-xs text-gray-600">
+                      <label className="flex items-center gap-2"><input type="checkbox" checked={settings.enable_customizer} onChange={(event) => setSettings({ ...settings, enable_customizer: event.target.checked })} className="accent-primary" />Personalizador ativo</label>
+                      <label className="flex items-center gap-2"><input type="checkbox" checked={settings.enable_paid_requests} onChange={(event) => setSettings({ ...settings, enable_paid_requests: event.target.checked })} className="accent-primary" />Solicitações premium ativas</label>
+                    </div>
+                    <button type="submit" disabled={saving} className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white disabled:opacity-40">Salvar Configurações</button>
                   </form>
                 )}
               </div>

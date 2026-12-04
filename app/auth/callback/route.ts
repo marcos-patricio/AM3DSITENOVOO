@@ -1,17 +1,26 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { createSupabaseAdminClient } from '@/lib/supabase-server';
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
   const rawNext = requestUrl.searchParams.get('next') ?? '/admin';
   const safeNext =
-    rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/modelos-3d';
+    rawNext.startsWith('/') && !rawNext.startsWith('//') && !/[\\\u0000-\u0020]/.test(rawNext) ? rawNext : '/modelos-3d';
 
-  const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
-  const protocol = request.headers.get('x-forwarded-proto') || 'https';
-  const origin = host ? `${protocol}://${host}` : requestUrl.origin;
+  let origin: string;
+  try {
+    const configured = process.env.SITE_URL || (process.env.NODE_ENV !== 'production' ? requestUrl.origin : '');
+    const site = new URL(configured);
+    // Production-build previews may run on loopback; network deployments require HTTPS.
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(site.hostname);
+    if (site.username || site.password || (site.protocol !== 'https:' && !(loopback && site.protocol === 'http:'))) throw new Error('Invalid site URL');
+    origin = site.origin;
+  } catch {
+    return NextResponse.json({ error: 'Origem do site não configurada.' }, { status: 503 });
+  }
 
   if (code) {
     const cookieStore = await cookies();
@@ -47,12 +56,6 @@ export async function GET(request: Request) {
         .toLowerCase()
         .trim();
 
-      const xForwardedFor = request.headers.get('x-forwarded-for');
-      const xRealIp = request.headers.get('x-real-ip');
-      const xClientIp = request.headers.get('x-client-ip');
-      const ip = xRealIp || xClientIp || (xForwardedFor ? xForwardedFor.split(',')[0] : 'Unknown');
-      const userAgent = request.headers.get('user-agent') || 'Unknown';
-
       const isAdminArea = safeNext.startsWith('/admin');
       const isAuthorizedAdmin = session?.user.email?.toLowerCase().trim() === adminEmail;
 
@@ -61,35 +64,31 @@ export async function GET(request: Request) {
       }
 
       if (isAuthorizedAdmin) {
-        await supabase.from('login_logs').insert({
+        await createSupabaseAdminClient()?.from('login_logs').insert({
           email: session!.user.email,
           success: true,
-          ip_address: ip.trim(),
-          user_agent: userAgent,
+          ip_address: 'redacted',
+          user_agent: 'OAuth callback',
         });
         return NextResponse.redirect(`${origin}${safeNext}`);
       } else {
         if (session?.user.email) {
-          await supabase.from('login_logs').insert({
+          await createSupabaseAdminClient()?.from('login_logs').insert({
             email: session.user.email,
             success: false,
-            ip_address: ip.trim(),
-            user_agent: userAgent,
+            ip_address: 'redacted',
+            user_agent: 'OAuth callback',
           });
         }
         await supabase.auth.signOut();
         return NextResponse.redirect(`${origin}/admin/login?error=unauthorized`);
       }
     } else {
-      const xForwardedFor = request.headers.get('x-forwarded-for');
-      const xRealIp = request.headers.get('x-real-ip');
-      const ip = xRealIp || (xForwardedFor ? xForwardedFor.split(',')[0] : 'Unknown');
-      const userAgent = request.headers.get('user-agent') || 'Unknown';
-      await supabase.from('login_logs').insert({
+      await createSupabaseAdminClient()?.from('login_logs').insert({
         email: 'Auth Error',
         success: false,
-        ip_address: ip.trim(),
-        user_agent: userAgent,
+        ip_address: 'redacted',
+        user_agent: 'OAuth callback',
       });
     }
   }

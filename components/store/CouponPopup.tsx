@@ -27,10 +27,10 @@ export default function CouponPopup({ settings }: CouponPopupProps) {
     }
   }, [settings]);
 
-  if (!settings?.welcome_coupon_enabled) return null;
+  if (!settings?.welcome_coupon_enabled || !settings.welcome_coupon_code || !settings.welcome_coupon_discount) return null;
 
-  const code = settings.welcome_coupon_code || 'BEMVINDO';
-  const discount = settings.welcome_coupon_discount || 10;
+  const code = settings.welcome_coupon_code;
+  const discount = settings.welcome_coupon_discount;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(code);

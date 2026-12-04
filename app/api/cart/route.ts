@@ -1,7 +1,8 @@
+import { readBoundedJson } from '@/lib/request-body';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createSupabaseAdminClient } from '@/lib/supabase-server';
-import { isValidUUID, sanitizeInput } from '@/lib/security';
+import { checkRateLimit, getClientIp, isValidUUID, sanitizeInput } from '@/lib/security';
 
 const COOKIE_NAME = 'am3d_cart_sid';
 
@@ -15,30 +16,33 @@ export async function GET() {
 
     const adminClient = createSupabaseAdminClient();
     if (!adminClient) {
-      return NextResponse.json({ items: [] });
+      return NextResponse.json({ error: 'Carrinho indisponível.' }, { status: 503 });
     }
 
-    const { data } = await adminClient
+    const { data, error } = await adminClient
       .from('carts')
       .select('items')
       .eq('session_id', sid)
       .maybeSingle();
+    if (error) return NextResponse.json({ error: 'Não foi possível carregar o carrinho.' }, { status: 503 });
 
     return NextResponse.json({ items: Array.isArray(data?.items) ? data.items : [] });
   } catch {
-    return NextResponse.json({ items: [] });
+    return NextResponse.json({ error: 'Não foi possível carregar o carrinho.' }, { status: 500 });
   }
 }
 
 export async function PUT(request: Request) {
   try {
+    if (!checkRateLimit(`cart:${getClientIp(request)}`, 60, 60000).allowed) return NextResponse.json({ error: 'Aguarde para atualizar o carrinho.' }, { status: 429 });
     const cookieStore = await cookies();
     let sid = cookieStore.get(COOKIE_NAME)?.value;
     if (!sid || !isValidUUID(sid)) {
       sid = crypto.randomUUID();
     }
 
-    const body = await request.json().catch(() => null);
+    const body = await readBoundedJson(request, 262144).catch(() => null);
+    if (!body || !Array.isArray(body.items) || body.items.length > 50) return NextResponse.json({ error: 'Carrinho inválido.' }, { status: 400 });
     const items = Array.isArray(body?.items)
       ? body.items.slice(0, 50).map((item: any) => ({
           id: sanitizeInput(item?.id, 64),
@@ -65,8 +69,9 @@ export async function PUT(request: Request) {
       : [];
 
     const adminClient = createSupabaseAdminClient();
-    if (adminClient) {
-      await adminClient
+    if (!adminClient) return NextResponse.json({ error: 'Carrinho indisponível.' }, { status: 503 });
+    {
+      const { error } = await adminClient
         .from('carts')
         .upsert(
           {
@@ -76,17 +81,19 @@ export async function PUT(request: Request) {
           },
           { onConflict: 'session_id' }
         );
+      if (error) return NextResponse.json({ error: 'Não foi possível salvar o carrinho.' }, { status: 503 });
     }
 
     const response = NextResponse.json({ ok: true });
     response.cookies.set(COOKIE_NAME, sid, {
       httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
       maxAge: 60 * 60 * 24 * 30,
     });
     return response;
   } catch {
-    return NextResponse.json({ ok: false }, { status: 200 });
+    return NextResponse.json({ ok: false, error: 'Não foi possível salvar o carrinho.' }, { status: 500 });
   }
 }

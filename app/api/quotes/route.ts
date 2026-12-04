@@ -1,5 +1,7 @@
+import { readBoundedJson, readBoundedForm, PayloadTooLargeError } from '@/lib/request-body';
+import { validateUpload } from '@/lib/studio/upload-validation';
 import { NextResponse } from 'next/server';
-import { createSupabaseAdminClient, createSupabaseServerClient } from '@/lib/supabase-server';
+import { createSupabaseAdminClient } from '@/lib/supabase-server';
 import { checkRateLimit, getClientIp, isValidEmail, sanitizeInput } from '@/lib/security';
 
 const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15MB
@@ -27,7 +29,7 @@ export async function POST(request: Request) {
     let uploadedFile: File | null = null;
 
     if (contentType.includes('multipart/form-data')) {
-      const formData = await request.formData();
+      const formData = await readBoundedForm(request, 16 * 1024 * 1024);
       name = sanitizeInput(formData.get('name'), 120);
       whatsapp = sanitizeInput(formData.get('whatsapp'), 30);
       email = sanitizeInput(formData.get('email'), 120);
@@ -40,7 +42,7 @@ export async function POST(request: Request) {
         uploadedFile = fileEntry;
       }
     } else {
-      const body = await request.json().catch(() => null);
+      const body = await readBoundedJson(request, 8192).catch(() => null);
       if (!body) {
         return NextResponse.json({ error: 'Dados inválidos.' }, { status: 400 });
       }
@@ -75,7 +77,7 @@ export async function POST(request: Request) {
       .toUpperCase()}`;
 
     const adminClient = createSupabaseAdminClient();
-    const publicClient = await createSupabaseServerClient();
+    if (!adminClient) return NextResponse.json({ error: 'Registro de orçamentos indisponível.' }, { status: 503 });
 
     let filePath: string | null = null;
     let fileName: string | null = null;
@@ -97,14 +99,17 @@ export async function POST(request: Request) {
         );
       }
 
+      try {
+        if (['png', 'jpg', 'jpeg', 'webp', 'stl', '3mf'].includes(ext)) await validateUpload(uploadedFile, ['png','jpg','jpeg','webp'].includes(ext), 15);
+        if (ext === 'pdf' && !(await uploadedFile.slice(0, 5).text()).startsWith('%PDF-')) throw new Error('PDF inválido.');
+      } catch { return NextResponse.json({ error: 'O conteúdo do arquivo não corresponde ao formato informado.' }, { status: 400 }); }
       if (adminClient) {
-        await adminClient.storage.createBucket('quote-files', { public: false }).catch(() => {});
         const storagePath = `${new Date().toISOString().slice(0, 10)}/${referenceCode}.${ext}`;
         const arrayBuffer = await uploadedFile.arrayBuffer();
         const { error: uploadError } = await adminClient.storage
           .from('quote-files')
           .upload(storagePath, arrayBuffer, {
-            contentType: uploadedFile.type || 'application/octet-stream',
+            contentType: ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', pdf: 'application/pdf', '3mf': 'application/zip' } as Record<string, string>)[ext] || 'application/octet-stream',
             upsert: false,
           });
 
@@ -112,10 +117,11 @@ export async function POST(request: Request) {
           filePath = storagePath;
           fileName = rawName;
         }
+        else return NextResponse.json({ error: 'Não foi possível enviar o arquivo. Tente novamente.' }, { status: 503 });
       }
     }
 
-    const dbClient = adminClient || publicClient;
+    const dbClient = adminClient;
     const { data, error } = await dbClient
       .from('quotes')
       .insert({
@@ -134,8 +140,8 @@ export async function POST(request: Request) {
       .select('id, reference_code')
       .maybeSingle();
 
-    if (error) {
-      console.error('Quote insert error:', error.message);
+    if (error || !data?.id) {
+      if (filePath) await adminClient.storage.from('quote-files').remove([filePath]);
       return NextResponse.json(
         { error: 'Não foi possível salvar seu orçamento no banco de dados.' },
         { status: 500 }

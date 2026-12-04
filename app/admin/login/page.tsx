@@ -54,21 +54,11 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Tenta pegar o IPv4 real do cliente via serviço externo para maior precisão
-      let clientIp = null;
-      try {
-        const ipRes = await fetch('https://api4.ipify.org?format=json');
-        const ipData = await ipRes.json();
-        clientIp = ipData.ip;
-      } catch (e) {
-        console.error('Could not fetch client IPv4 from external service');
-      }
-
-      // Log the failed attempt
+      // The server records failed attempts without collecting the visitor's IP.
       await fetch('/api/admin/log-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, success: false, clientIp }),
+        body: JSON.stringify({ email, success: false }),
       });
     } catch (error) {
       console.error('Error logging failed login attempt:', error);

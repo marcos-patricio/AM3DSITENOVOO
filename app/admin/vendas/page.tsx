@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 
 import { Order, OrderStatus } from '@/lib/types';
 import { buildWhatsAppLink } from '@/lib/whatsapp';
+import { buildLegacySaleFields, getSaleStatusLabel } from '@/lib/erp-status';
 
 interface Filament { id: number; color: string; pricePerKg: number; grams: number; }
 interface Energy { watts: number; minutes: number; pricePerKwh: number; }
@@ -85,7 +86,7 @@ export default function VendasPage() {
 
   async function fetchSettings() {
     try {
-      const { data, error } = await supabase.from('store_settings').select('*').maybeSingle();
+      const { data, error } = await supabase.from('store_settings').select('*').order('id', { ascending: true }).limit(1).maybeSingle();
       
       if (data) {
         setStoreSettings(data);
@@ -226,7 +227,7 @@ export default function VendasPage() {
       
       setProduct({
         id: sale.product_id || '',
-        name: sale.product_name_snapshot || '',
+        name: sale.product_name_snapshot || sale.product_name || '',
         type: sale.products?.product_type || 'custom',
         description: sale.product_description_snapshot || ''
       });
@@ -245,7 +246,7 @@ export default function VendasPage() {
         profitMode: sale.profit_mode || 'percent',
         profitValue: sale.profit_value || 100,
         // Reconstruímos o preço original somando o desconto ao valor final salvo
-        finalPrice: (sale.final_sale_price || 0) + (sale.discount_amount || 0)
+        finalPrice: Number(sale.final_sale_price ?? sale.total_price ?? 0) + Number(sale.discount_amount || 0)
       });
 
       // Fetch related costs
@@ -301,6 +302,7 @@ export default function VendasPage() {
 
     try {
       setSaving(true);
+      const legacySaleFields = buildLegacySaleFields(product.name, finalPriceAfterDiscount);
       
       // 1. Upsert Customer
       let customerId = customer.id;
@@ -391,6 +393,7 @@ export default function VendasPage() {
         const { data: updatedSale, error: saleErr } = await supabase
           .from('sales')
           .update({
+            ...legacySaleFields,
             customer_id: customerId,
             product_id: productId,
             product_name_snapshot: product.name,
@@ -432,6 +435,8 @@ export default function VendasPage() {
         const { data: newSale, error: saleErr } = await supabase
           .from('sales')
           .insert({
+            ...legacySaleFields,
+            quantity: 1,
             sale_number: `PED-${Date.now().toString().slice(-6)}`,
             customer_id: customerId,
             product_id: productId,
@@ -579,44 +584,17 @@ export default function VendasPage() {
       return;
     }
 
-    const normalizedCode = code.toUpperCase().trim();
-    
-    if (normalizedCode === 'BEMVINDO') {
-      if (!customer.cpf) {
-        toast.error('Informe o CPF do cliente para validar este cupom.');
-        setCouponCode('');
-        return;
-      }
-
-      try {
-        // Check if this CPF already has any sale
-        const { data: existingSales, error } = await supabase
-          .from('sales')
-          .select('id, customers!inner(cpf)')
-          .eq('customers.cpf', customer.cpf)
-          .limit(1);
-
-        if (error) throw error;
-
-        if (existingSales && existingSales.length > 0) {
-          toast.error('Este cupom é válido apenas para a primeira compra deste CPF.');
-          setCouponCode('');
-          setDiscountAmount(0);
-          return;
-        }
-
-        // Apply 10% discount for BEMVINDO
-        const discount = pricing.finalPrice * 0.1;
-        setDiscountAmount(discount);
-        toast.success('Cupom BEMVINDO aplicado! 10% de desconto.');
-      } catch (error) {
-        console.error('Erro ao validar cupom:', error);
-        toast.error('Erro ao validar cupom.');
-      }
-    } else {
-      toast.error('Cupom inválido.');
-      setCouponCode('');
-      setDiscountAmount(0);
+    try {
+      const res = await fetch('/api/coupons/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, cartTotal: pricing.finalPrice }) });
+      const result = await res.json();
+      if (!res.ok || !result.valid) throw new Error(result.message || 'Cupom indisponível.');
+      const coupon = result.coupon;
+      const discount = coupon.discount_type === 'percentage' ? pricing.finalPrice * Number(coupon.discount_value) / 100 : Number(coupon.discount_value);
+      setDiscountAmount(Math.min(pricing.finalPrice, Math.max(0, discount)));
+      toast.success('Cupom aplicado.');
+    } catch (error) {
+      setCouponCode(''); setDiscountAmount(0);
+      toast.error(error instanceof Error ? error.message : 'Não foi possível validar o cupom.');
     }
   };
 
@@ -724,7 +702,7 @@ export default function VendasPage() {
                                   sale.sale_status === 'in_production' ? 'text-orange-600 bg-orange-50' : 
                                   'text-gray-600 bg-gray-50'
                                 }`}>
-                                  {sale.sale_status}
+                                  {getSaleStatusLabel(sale.sale_status)}
                                 </span>
                                 {sale.production_status && sale.production_status !== 'novo' && (
                                   <span className="text-[9px] font-bold text-orange-500 uppercase flex items-center gap-1">
@@ -942,10 +920,13 @@ export default function VendasPage() {
                       <label className="block text-sm font-medium text-gray-700 mb-1">Status da Venda</label>
                       <select value={saleStatus} onChange={e => setSaleStatus(e.target.value)} className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white">
                         <option value="draft">Rascunho / Orçamento</option>
+                        <option value="quoted">Orçamento enviado</option>
                         <option value="awaiting_payment">Aguardando Pagamento</option>
                         <option value="paid">Pago (Em fila)</option>
                         <option value="in_production">Em Produção</option>
+                        <option value="shipped">Enviado</option>
                         <option value="completed">Concluído</option>
+                        <option value="cancelled">Cancelado</option>
                       </select>
                     </div>
                     <div>

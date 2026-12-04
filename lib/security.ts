@@ -13,10 +13,11 @@ interface RateLimitRecord {
 }
 
 const rateLimitMap = new Map<string, RateLimitRecord>();
+const MAX_RATE_LIMIT_KEYS = 10000;
 
 // Clean up stale rate limit entries every 5 minutes
 if (typeof setInterval !== 'undefined') {
-  setInterval(() => {
+  const cleanupTimer = setInterval(() => {
     const now = Date.now();
     for (const [key, record] of rateLimitMap.entries()) {
       // Remove timestamps older than 10 minutes
@@ -26,6 +27,7 @@ if (typeof setInterval !== 'undefined') {
       }
     }
   }, 300000);
+  (cleanupTimer as unknown as { unref?: () => void }).unref?.();
 }
 
 /**
@@ -44,6 +46,12 @@ export function checkRateLimit(
   let record = rateLimitMap.get(key);
 
   if (!record) {
+    if (rateLimitMap.size >= MAX_RATE_LIMIT_KEYS) {
+      for (const [entryKey, entry] of rateLimitMap) {
+        if (entry.timestamps.every(ts => now - ts >= 600000)) rateLimitMap.delete(entryKey);
+      }
+      if (rateLimitMap.size >= MAX_RATE_LIMIT_KEYS) return { allowed: false, remaining: 0, resetMs: windowMs };
+    }
     record = { timestamps: [] };
     rateLimitMap.set(key, record);
   }
@@ -164,7 +172,7 @@ export function validateCouponPayload(body: any): { valid: boolean; code: string
   if (!cleanCode) {
     return { valid: false, code: '', cartTotal: 0, error: 'Código de cupom inválido.' };
   }
-  const cartTotal = typeof body.cartTotal === 'number' && !isNaN(body.cartTotal) && body.cartTotal >= 0
+  const cartTotal = typeof body.cartTotal === 'number' && Number.isFinite(body.cartTotal) && body.cartTotal >= 0
     ? body.cartTotal
     : 0;
   return { valid: true, code: cleanCode, cartTotal };
@@ -189,11 +197,18 @@ export function validateLogLoginPayload(body: any): { valid: boolean; email: str
  * Extracts and sanitizes client IP from request headers.
  */
 export function getClientIp(req: Request): string {
-  const cfIp = req.headers.get('cf-connecting-ip');
-  const xRealIp = req.headers.get('x-real-ip');
-  const xForwarded = req.headers.get('x-forwarded-for');
-  
-  const rawIp = cfIp || xRealIp || (xForwarded ? xForwarded.split(',')[0].trim() : '127.0.0.1');
-  // Sanitize IP format (IPv4 or IPv6 safe characters only)
-  return rawIp.replace(/[^0-9a-fA-F:\.]/g, '').slice(0, 45);
+  // Only trust the header explicitly overwritten by the hosting reverse proxy.
+  // A missing/invalid header shares a conservative bucket; never trust a fallback
+  // forwarded header that a visitor can supply to bypass the limiter.
+  const header = process.env.DOWNLOAD_IP_HEADER?.trim().toLowerCase();
+  if (!header || !/^[a-z0-9-]+$/.test(header)) return 'unknown';
+  const rawIp = req.headers.get(header)?.trim() || '';
+  if (!rawIp || rawIp.length > 45 || rawIp.includes(',')) return 'unknown';
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(rawIp)) {
+    return rawIp.split('.').every(part => Number(part) <= 255) ? rawIp.split('.').map(Number).join('.') : 'unknown';
+  }
+  if (rawIp.includes(':') && /^[0-9a-f:.]+$/i.test(rawIp)) {
+    try { return new URL(`http://[${rawIp}]/`).hostname.slice(1, -1); } catch { return 'unknown'; }
+  }
+  return 'unknown';
 }

@@ -1,12 +1,7 @@
-import { createSupabaseAdminClient, createSupabaseServerClient, getAuthorizedAdminEmail } from '@/lib/supabase-server';
-import {
-  DEFAULT_STUDIO_SETTINGS,
-  FALLBACK_DIGITAL_CATEGORIES,
-  FALLBACK_DIGITAL_COLLECTIONS,
-  FALLBACK_DIGITAL_LICENSES,
-  FALLBACK_DIGITAL_MODELS,
-  FALLBACK_GENERATORS,
-} from '@/lib/studio/constants';
+import 'server-only';
+import { cache } from 'react';
+import { createSupabaseAdminClient, createSupabaseServerClient, getAuthorizedAdminEmail, requireAdminUser } from '@/lib/supabase-server';
+import { DEFAULT_STUDIO_SETTINGS } from '@/lib/studio/constants';
 import type {
   DigitalCategory,
   DigitalCollection,
@@ -108,8 +103,8 @@ export async function getStudioCatalogServerData() {
   ] = await Promise.all([
     db
       .from('digital_models')
-      .select('*, digital_categories(*), digital_collections(*), digital_licenses(*)')
-      .eq('active', true)
+      .select('*, digital_categories(*), digital_collections(*), digital_licenses(*), digital_model_files(format)')
+      .eq('active', true).eq('archived_demo', false)
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false }),
     db
@@ -141,7 +136,9 @@ export async function getStudioCatalogServerData() {
       : Promise.resolve({ data: [], error: null }),
   ]);
 
-  const missingSchema = isMissingTableError(modelsRes.error);
+  if ([modelsRes, categoriesRes, collectionsRes, licensesRes, generatorsRes, settingsRes, favoritesRes, entitlementsRes].some(result => result.error)) {
+    throw new Error('Catálogo indisponível. Verifique a migration complementar e tente novamente.');
+  }
 
   const favoriteIds = new Set(
     ((favoritesRes.data as Array<{ model_id: string }> | null) || []).map((f) => f.model_id)
@@ -150,15 +147,12 @@ export async function getStudioCatalogServerData() {
     ((entitlementsRes.data as Array<{ model_id: string }> | null) || []).map((e) => e.model_id)
   );
 
-  const rawModels: DigitalModel[] =
-    !missingSchema && modelsRes.data && modelsRes.data.length > 0
-      ? (modelsRes.data as DigitalModel[])
-      : FALLBACK_DIGITAL_MODELS;
+  const rawModels = (modelsRes.data || []) as DigitalModel[];
 
   const models = rawModels.map((m) => ({
     ...m,
     price: Number(m.price || 0),
-    is_free: Boolean(m.is_free) || Number(m.price || 0) === 0,
+    is_free: Boolean(m.is_free) && Number(m.price || 0) === 0,
     tags: Array.isArray(m.tags) ? m.tags : [],
     gallery_images: Array.isArray(m.gallery_images) ? m.gallery_images : [],
     user_is_favorite: favoriteIds.has(m.id),
@@ -168,25 +162,10 @@ export async function getStudioCatalogServerData() {
       user?.email?.toLowerCase().trim() === getAuthorizedAdminEmail(),
   }));
 
-  const categories: DigitalCategory[] =
-    !isMissingTableError(categoriesRes.error) && categoriesRes.data?.length
-      ? (categoriesRes.data as DigitalCategory[])
-      : FALLBACK_DIGITAL_CATEGORIES;
-
-  const collections: DigitalCollection[] =
-    !isMissingTableError(collectionsRes.error) && collectionsRes.data?.length
-      ? (collectionsRes.data as DigitalCollection[])
-      : FALLBACK_DIGITAL_COLLECTIONS;
-
-  const licenses: DigitalLicense[] =
-    !isMissingTableError(licensesRes.error) && licensesRes.data?.length
-      ? (licensesRes.data as DigitalLicense[])
-      : FALLBACK_DIGITAL_LICENSES;
-
-  const generators: ModelGeneratorRecord[] =
-    !isMissingTableError(generatorsRes.error) && generatorsRes.data?.length
-      ? (generatorsRes.data as ModelGeneratorRecord[])
-      : FALLBACK_GENERATORS;
+  const categories = (categoriesRes.data || []) as DigitalCategory[];
+  const collections = (collectionsRes.data || []) as DigitalCollection[];
+  const licenses = (licensesRes.data || []) as DigitalLicense[];
+  const generators = (generatorsRes.data || []) as ModelGeneratorRecord[];
 
   const settings: StudioSettings =
     !isMissingTableError(settingsRes.error) && settingsRes.data
@@ -204,24 +183,28 @@ export async function getStudioCatalogServerData() {
   };
 }
 
-export async function getStudioModelBySlug(slug: string) {
+export const getStudioModelBySlug = cache(async (slug: string, adminPreview = false) => {
+  if (adminPreview && !(await requireAdminUser()).authorized) throw new Error('Não autorizado.');
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   const db = createSupabaseAdminClient() || supabase;
 
-  const { data: dbModel, error } = await db
+  let query = db
     .from('digital_models')
-    .select('*, digital_categories(*), digital_collections(*), digital_licenses(*)')
+    .select('*, digital_categories(*), digital_collections(*), digital_licenses(*), digital_model_files(format)')
     .eq('slug', slug)
-    .maybeSingle();
+    .eq('archived_demo', false);
+  if (!adminPreview) query = query.eq('active', true);
+  const { data: dbModel, error } = await query.maybeSingle();
 
   let model: DigitalModel | null = null;
   let files: DigitalModelFile[] = [];
   let versions: DigitalModelVersion[] = [];
 
-  if (!isMissingTableError(error) && dbModel) {
+  if (error) throw new Error('Não foi possível carregar o modelo.');
+  if (dbModel) {
     model = dbModel as DigitalModel;
     const entitled = await checkUserEntitlement(model, user?.id, user?.email);
 
@@ -247,6 +230,7 @@ export async function getStudioModelBySlug(slug: string) {
         : Promise.resolve({ data: null }),
     ]);
 
+    if (filesRes.error || versionsRes.error || ('error' in favRes && favRes.error)) throw new Error('Não foi possível carregar os arquivos do modelo.');
     files = entitled
       ? ((filesRes.data as DigitalModelFile[] | null) || []).map(sanitizePublicFile)
       : ((filesRes.data as DigitalModelFile[] | null) || []).map((f) => ({
@@ -264,21 +248,12 @@ export async function getStudioModelBySlug(slug: string) {
     model = {
       ...model,
       price: Number(model.price || 0),
-      is_free: Boolean(model.is_free) || Number(model.price || 0) === 0,
+      is_free: Boolean(model.is_free) && Number(model.price || 0) === 0,
       tags: Array.isArray(model.tags) ? model.tags : [],
       gallery_images: Array.isArray(model.gallery_images) ? model.gallery_images : [],
       user_has_entitlement: entitled,
       user_is_favorite: Boolean(favRes?.data),
     };
-  } else {
-    const fallback = FALLBACK_DIGITAL_MODELS.find((m) => m.slug === slug);
-    if (fallback) {
-      model = {
-        ...fallback,
-        user_has_entitlement: fallback.is_free,
-        user_is_favorite: false,
-      };
-    }
   }
 
   return {
@@ -287,4 +262,10 @@ export async function getStudioModelBySlug(slug: string) {
     versions,
     user: user ? { id: user.id, email: user.email || '' } : null,
   };
+});
+
+export async function getRelatedStudioModels(modelId: string): Promise<DigitalModel[]> {
+  const db = createSupabaseAdminClient() || await createSupabaseServerClient();
+  const { data } = await db.from('digital_models').select('*,digital_categories(*),digital_licenses(*)').eq('active', true).eq('archived_demo', false).neq('id', modelId).order('created_at', { ascending: false }).limit(3);
+  return (data || []) as DigitalModel[];
 }

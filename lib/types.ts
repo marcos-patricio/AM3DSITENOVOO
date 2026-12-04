@@ -303,6 +303,13 @@ export interface ModelGeneratorRecord {
 }
 
 export interface DigitalModel {
+  author?: string | null;
+  credits?: string | null;
+  license_text?: string | null;
+  license_url?: string | null;
+  nozzle_text?: string;
+  layer_height_text?: string;
+  supports_text?: string;
   id: string;
   slug: string;
   title: string;
@@ -315,6 +322,7 @@ export interface DigitalModel {
   digital_categories?: DigitalCategory | null;
   digital_collections?: DigitalCollection | null;
   digital_licenses?: DigitalLicense | null;
+  digital_model_files?: Array<{ format: string }>;
   tags: string[];
   cover_image_url: string;
   gallery_images: string[];
@@ -345,6 +353,7 @@ export interface DigitalModel {
 }
 
 export interface DigitalModelFile {
+  storage_bucket?: string;
   id: string;
   model_id: string;
   file_name: string;
@@ -355,6 +364,16 @@ export interface DigitalModelFile {
   is_primary: boolean;
   is_previewable: boolean;
   created_at?: string;
+}
+
+export interface DigitalModelImage {
+  id: string;
+  model_id: string;
+  storage_bucket: string;
+  storage_path: string;
+  file_name: string;
+  file_size_bytes: number | null;
+  position: number;
 }
 
 export interface DigitalModelVersion {

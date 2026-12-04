@@ -1,3 +1,4 @@
+import { readBoundedJson } from '@/lib/request-body';
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient, createSupabaseServerClient } from '@/lib/supabase-server';
 import { isMissingTableError, isUuid } from '@/lib/studio/server';
@@ -15,8 +16,9 @@ export async function GET() {
   const db = createSupabaseAdminClient() || supabase;
   const { data, error } = await db
     .from('digital_favorites')
-    .select('id, model_id, created_at, digital_models(*, digital_categories(*), digital_licenses(*))')
+    .select('id, model_id, created_at, digital_models!inner(*, digital_categories(*), digital_licenses(*))')
     .eq('user_id', user.id)
+    .eq('digital_models.active', true).eq('digital_models.archived_demo', false)
     .order('created_at', { ascending: false });
 
   if (isMissingTableError(error)) {
@@ -34,13 +36,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Faça login para salvar favoritos.' }, { status: 401 });
   }
 
-  const body = await req.json();
+  const body = await readBoundedJson(req, 8192).catch(() => null);
+  if (!body) return NextResponse.json({ error: 'Solicitação inválida ou maior que o limite permitido.' }, { status: 400 });
   const modelId = typeof body.modelId === 'string' ? body.modelId.trim() : '';
   if (!modelId || !isUuid(modelId)) {
     return NextResponse.json({ error: 'Modelo inválido.' }, { status: 400 });
   }
 
   const db = createSupabaseAdminClient() || supabase;
+  const { data: model, error: modelError } = await db.from('digital_models').select('id').eq('id', modelId).eq('active', true).eq('archived_demo', false).maybeSingle();
+  if (modelError || !model) return NextResponse.json({ error: 'Modelo indispon?vel.' }, { status: 404 });
   const { data: existing, error: selErr } = await db
     .from('digital_favorites')
     .select('id')
@@ -53,10 +58,12 @@ export async function POST(req: NextRequest) {
   }
 
   if (existing) {
-    await db.from('digital_favorites').delete().eq('id', existing.id);
+    const { error } = await db.from('digital_favorites').delete().eq('id', existing.id);
+    if (error) return NextResponse.json({ error: 'N?o foi poss?vel salvar favorito.' }, { status: 503 });
     return NextResponse.json({ favorited: false });
   }
 
-  await db.from('digital_favorites').insert({ user_id: user.id, model_id: modelId });
+  const { error: insertError } = await db.from('digital_favorites').insert({ user_id: user.id, model_id: modelId });
+  if (insertError) return NextResponse.json({ error: 'N?o foi poss?vel salvar favorito.' }, { status: 503 });
   return NextResponse.json({ favorited: true });
 }

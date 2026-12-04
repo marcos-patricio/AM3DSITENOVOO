@@ -1,5 +1,6 @@
+import { readBoundedJson } from '@/lib/request-body';
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { createSupabaseAdminClient } from '@/lib/supabase-server';
 import { checkRateLimit, getClientIp, validateCouponPayload } from '@/lib/security';
 
 export async function POST(request: Request) {
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
     // 2. Parse & Validate input
     let body;
     try {
-      body = await request.json();
+      body = await readBoundedJson(request, 8192);
     } catch {
       return NextResponse.json(
         { valid: false, message: 'Payload inválido.' },
@@ -38,6 +39,8 @@ export async function POST(request: Request) {
     }
 
     const { code: cleanCode, cartTotal } = validation;
+    const supabase = createSupabaseAdminClient();
+    if (!supabase) return NextResponse.json({ valid: false, message: 'Consulta de cupons indisponível.' }, { status: 503 });
 
     // 3. Query ONLY the specific coupon by code
     const { data: coupon, error } = await supabase

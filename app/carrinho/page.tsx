@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { QRCodeSVG } from 'qrcode.react';
@@ -58,6 +58,7 @@ function CartContent() {
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrder | null>(null);
+  const purchaseIntent = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const { data: settings } = useQuery<StoreSettings>({
     queryKey: ['store-settings'],
@@ -65,7 +66,7 @@ function CartContent() {
       const { data, error } = await supabase
         .from('store_settings')
         .select(STORE_SETTINGS_PUBLIC_COLUMNS)
-        .maybeSingle();
+        .order('id', { ascending: true }).limit(1).maybeSingle();
       if (error || !data) return DEFAULT_SITE_SETTINGS;
       return { ...DEFAULT_SITE_SETTINGS, ...(data as Partial<StoreSettings>) };
     },
@@ -147,10 +148,15 @@ function CartContent() {
 
     setSubmitting(true);
     try {
+      const fingerprint = JSON.stringify([cart, customerName, customerWhatsapp, customerEmail, cep, city, note, appliedCoupon?.code, deliveryMode, paymentMethod]);
+      if (purchaseIntent.current?.fingerprint !== fingerprint) {
+        purchaseIntent.current = { fingerprint, key: crypto.randomUUID() };
+      }
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          idempotencyKey: purchaseIntent.current.key,
           customerName,
           customerWhatsapp,
           customerEmail,
@@ -182,6 +188,7 @@ function CartContent() {
       }
 
       clearCart();
+      purchaseIntent.current = null;
       setAppliedCoupon(null);
       setConfirmedOrder({
         referenceCode: data.referenceCode,

@@ -7,7 +7,7 @@ import './globals.css';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://am3dimpressoes.com.br';
+const SITE_URL = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://am3dimpressoes.com.br';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -73,9 +73,7 @@ const organizationJsonLd = {
   logo: `${SITE_URL}${BRAND_LOGO_URL}`,
   description:
     'Impressão 3D sob medida, peças decorativas, chaveiros personalizados, articulados e protótipos.',
-  telephone: '+55-47-93385-1551',
-  email: 'am3dimpressoesofc@gmail.com',
-  sameAs: ['https://www.instagram.com/am3dimpressoes/'],
+  sameAs: ['https://www.instagram.com/am3dbr/'],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/lib/supabase';
+import { getRecognizedRevenue, getSaleStatusLabel, isRecognizedSale, normalizeSaleStatus } from '@/lib/erp-status';
 import { 
   DollarSign, 
   ShoppingCart, 
@@ -63,46 +64,41 @@ export default function AdminDashboard() {
       let productionCount = 0;
       let urgentCount = 0;
       let readyForShippingCount = 0;
-      let delayedCount = 0;
-
-      const now = new Date();
+      // Free-text deadlines cannot establish that a real order is overdue.
+      const delayedCount = 0;
 
       sales?.forEach(sale => {
-        const revenue = Number(sale.final_sale_price) || 0;
+        const status = normalizeSaleStatus(sale.sale_status);
+        const revenue = getRecognizedRevenue(sale);
         totalRevenue += revenue;
 
         if (sale.created_at >= todayStart && sale.created_at <= todayEnd) {
           todayRevenue += revenue;
         }
 
-        if (['draft', 'awaiting_payment', 'paid', 'in_production'].includes(sale.sale_status)) {
+        if (status && ['draft', 'quoted', 'awaiting_payment', 'paid', 'in_production'].includes(status)) {
           pendingOrders += 1;
         }
 
-        if (sale.production_status === 'em_producao' || sale.sale_status === 'in_production') {
+        const active = status !== 'cancelled' && status !== 'completed' && status !== 'shipped';
+        if (active && (sale.production_status === 'em_producao' || status === 'in_production')) {
           productionCount += 1;
         }
 
-        if (sale.priority === 'urgente') {
+        if (active && sale.priority === 'urgente') {
           urgentCount += 1;
         }
 
-        if (sale.production_status === 'pronto_envio') {
+        if (active && sale.production_status === 'pronto_envio') {
           readyForShippingCount += 1;
         }
 
-        // Mock delay check: if in production for more than 5 days
-        const createdAt = new Date(sale.created_at);
-        const diffDays = Math.ceil(Math.abs(now.getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24));
-        if ((sale.production_status === 'em_producao' || sale.sale_status === 'in_production') && diffDays > 5) {
-          delayedCount += 1;
-        }
       });
 
       setStats({
         totalRevenue,
         todayRevenue,
-        totalSales: sales?.length || 0,
+        totalSales: sales?.filter(isRecognizedSale).length || 0,
         pendingOrders,
         totalCustomers: customerCount || 0,
         totalProducts: productCount || 0,
@@ -161,7 +157,7 @@ export default function AdminDashboard() {
                 <TrendingUp className="h-3 w-3" /> HOJE
               </span>
             </div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Vendas Hoje</p>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Valor confirmado hoje</p>
             <p className="text-2xl font-bold text-gray-900">R$ {stats.todayRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
           </a>
 
@@ -237,7 +233,7 @@ export default function AdminDashboard() {
                       </td>
                       <td className="px-6 py-4">
                         <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider ${getStatusColor(sale.sale_status)}`}>
-                          {sale.sale_status}
+                          {getSaleStatusLabel(sale.sale_status)}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-sm font-bold text-gray-900 text-right">
@@ -285,7 +281,7 @@ export default function AdminDashboard() {
 
             <div className="bg-primary p-6 rounded-3xl shadow-lg shadow-primary/20 text-white relative overflow-hidden">
               <div className="relative z-10">
-                <p className="text-xs font-bold opacity-60 uppercase tracking-widest mb-1">Faturamento Total</p>
+                <p className="text-xs font-bold opacity-60 uppercase tracking-widest mb-1">Valor em vendas confirmadas</p>
                 <p className="text-3xl font-bold mb-4">R$ {stats.totalRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 <div className="flex items-center gap-2 text-xs font-bold bg-white/20 w-fit px-3 py-1.5 rounded-full backdrop-blur-sm">
                   <CheckCircle2 className="h-3 w-3" /> Sistema Operacional
