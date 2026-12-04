@@ -47,8 +47,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: BRAND_LOGO_URL,
-        width: 512,
-        height: 512,
+        width: 1254,
+        height: 1254,
         alt: 'AM3D Impressões',
       },
     ],

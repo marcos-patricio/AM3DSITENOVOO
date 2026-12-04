@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: process.cwd(),
   redirects: async () => [
+    { source: '/images/am3d-logo.svg', destination: '/images/am3d-logo.png', permanent: true },
     { source: '/modelos', destination: '/modelos-3d', permanent: true },
     { source: '/modelos/:slug', destination: '/modelos-3d/:slug', permanent: true },
     { source: '/admin/modelos', destination: '/admin/studio', permanent: true },
