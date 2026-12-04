@@ -22,7 +22,8 @@ export async function DELETE(request:Request){
   if(auth.user.email?.toLowerCase()===getAuthorizedAdminEmail())return NextResponse.json({error:'A conta administrativa deve ser gerenciada separadamente para preservar o acesso à loja.'},{status:409});
   const body=await readBoundedJson(request,4096).catch(()=>null);
   if(body?.confirmation!=='EXCLUIR MINHA CONTA')return NextResponse.json({error:'Confirmação inválida.'},{status:400});
-  if(!auth.user.last_sign_in_at||Date.now()-Date.parse(auth.user.last_sign_in_at)>300000)return NextResponse.json({error:'Saia e entre novamente na conta para confirmar sua identidade nos próximos cinco minutos.'},{status:403});
+  const signedAt=Date.parse(auth.user.last_sign_in_at||'');
+  if(!Number.isFinite(signedAt)||signedAt>Date.now()+30000||Date.now()-signedAt>300000)return NextResponse.json({error:'Saia e entre novamente na conta para confirmar sua identidade nos próximos cinco minutos.'},{status:403});
   const {data:assets,error:assetsError}=await auth.db.from('studio_user_assets').select('storage_path').eq('user_id',auth.user.id);
   if(assetsError)return NextResponse.json({error:'Não foi possível preparar a exclusão.'},{status:503});
   const {error}=await auth.db.auth.admin.deleteUser(auth.user.id);if(error)return NextResponse.json({error:'Não foi possível excluir a conta.'},{status:503});

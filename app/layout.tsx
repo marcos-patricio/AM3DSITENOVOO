@@ -7,6 +7,7 @@ import { getPublicSettings } from '@/lib/public-data';
 import JsonLd from '@/components/seo/JsonLd';
 import PublicDataBoundary from '@/components/seo/PublicDataBoundary';
 import './globals.css';
+import { getRequestUser } from '@/lib/supabase-server';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -71,7 +72,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const settings = await getPublicSettings();
+  const [settings, initialUser] = await Promise.all([getPublicSettings(), getRequestUser()]);
   const organizationJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
@@ -150,7 +151,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             `,
           }}
         />
-        <Providers>
+        <Providers initialUser={initialUser}>
           <ChunkErrorHandler />
           <PublicDataBoundary>{children}</PublicDataBoundary>
         </Providers>

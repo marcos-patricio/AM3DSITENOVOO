@@ -1,4 +1,5 @@
 'use client';
+import { useStoreMode } from '@/hooks/use-store-mode';
 
 import React, { Suspense } from 'react';
 import Link from 'next/link';
@@ -15,17 +16,7 @@ function ContatoContent() {
   const { isMobile } = useViewport();
   const dark = isMobile;
 
-  const { data: settings } = useQuery<StoreSettings>({
-    queryKey: ['store-settings'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('store_settings')
-        .select(STORE_SETTINGS_PUBLIC_COLUMNS)
-        .order('id', { ascending: true }).limit(1).maybeSingle();
-      if (error || !data) return DEFAULT_SITE_SETTINGS;
-      return { ...DEFAULT_SITE_SETTINGS, ...(data as Partial<StoreSettings>) };
-    },
-  });
+  const { settings } = useStoreMode();
 
   const config = settings || DEFAULT_SITE_SETTINGS;
   const whatsappUrl = buildWhatsAppLink(
@@ -135,7 +126,7 @@ function ContatoContent() {
           </div>
         </div>
 
-        <Link
+        {config.store_enabled && <Link
           href="/orcamento"
           className={
             dark
@@ -145,7 +136,7 @@ function ContatoContent() {
         >
           <FileText className="h-4 w-4" />
           Solicitar Orçamento Personalizado
-        </Link>
+        </Link>}
       </div>
     </div>
   );

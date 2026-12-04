@@ -2,6 +2,7 @@ import { DEFAULT_SITE_SETTINGS } from './constants';
 import type { StoreSettings } from './types';
 
 export const STORE_SETTINGS_FIELDS = {
+  store_enabled: 'boolean',
   store_name: 'text', whatsapp: 'text', address: 'text', shipping_cost: 'number', free_shipping_threshold: 'number',
   instagram_url: 'url', instagram_handle: 'text', facebook_url: 'url', contact_email: 'email', support_message: 'text',
   pix_discount_enabled: 'boolean', pix_discount_percent: 'percent', welcome_coupon_enabled: 'boolean', welcome_coupon_code: 'text', welcome_coupon_discount: 'percent',

@@ -1,3 +1,4 @@
+import { requireStoreOpen } from '@/lib/store-mode';
 import { readBoundedJson } from '@/lib/request-body';
 import { NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/supabase-server';
@@ -8,6 +9,7 @@ import { DEFAULT_SITE_SETTINGS } from '@/lib/constants';
 import { OrderItemSnapshot, Product, ProductVariation, StoreSettings } from '@/lib/types';
 
 export async function POST(request: Request) {
+  const unavailable = await requireStoreOpen(); if (unavailable) return unavailable;
   try {
     const ip = getClientIp(request);
     const rate = checkRateLimit(`order:${ip}`, 10, 60000);
@@ -203,6 +205,7 @@ export async function POST(request: Request) {
       },
     });
     if (persistenceError || !persisted?.order_id) {
+      if (persistenceError?.message === 'STORE_CLOSED') return NextResponse.json({ error: 'A loja foi desativada. Nenhum novo pedido foi registrado.', code: 'STORE_CLOSED' }, { status: 423 });
       const unavailable = persistenceError?.code === 'PGRST202' || persistenceError?.code === '42883';
       return NextResponse.json({ error: unavailable
         ? 'Registro de pedidos aguardando configuração. Entre em contato pelo WhatsApp.'

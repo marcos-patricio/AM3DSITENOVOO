@@ -8,14 +8,15 @@ import StoreLayout from '@/components/store/StoreLayout';
 import { useViewport } from '@/hooks/use-viewport';
 import { Button, buttonVariants } from '@/components/ui/button';
 import DigitalModelCard from './DigitalModelCard';
-import StudioAccountBar from './StudioAccountBar';
+import { useAuth } from '@/components/auth/AuthProvider';
 import type { DigitalCategory, DigitalCollection, DigitalLicense, DigitalModel, ModelGeneratorRecord, StudioSettings } from '@/lib/types';
 
 interface Props { initialModels:DigitalModel[];categories:DigitalCategory[];collections:DigitalCollection[];licenses:DigitalLicense[];generators:ModelGeneratorRecord[];settings:StudioSettings;user:{id:string;email:string}|null }
 type Filters={q:string;category:string;collection:string;sort:string;custom:boolean;preview:boolean;mine:boolean;page:number};
 const fold=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const defaults:Filters={q:'',category:'',collection:'',sort:'recentes',custom:false,preview:false,mine:false,page:1};
-export default function StudioCatalogClient({initialModels,categories,collections,settings,user}:Props){
+export default function StudioCatalogClient({initialModels,categories,collections,settings}:Props){
+  const {user}=useAuth();
   const {isMobile:dark}=useViewport();const search=useSearchParams();const [models,setModels]=useState(initialModels);
   const [filters,setFilters]=useState<Filters>(()=>({q:search.get('q')||'',category:search.get('categoria')||'',collection:search.get('colecao')||'',sort:search.get('ordem')||'recentes',custom:search.get('personalizaveis')==='1',preview:search.get('previa')==='1',mine:search.get('favoritos')==='1',page:Math.max(1,Math.min(1000,Number(search.get('pagina'))||1))}));
   const [showFilters,setShowFilters]=useState(false);
@@ -37,7 +38,7 @@ export default function StudioCatalogClient({initialModels,categories,collection
   const panel=dark?'border-white/10 bg-[var(--am3d-card,#1f1f1f)] text-white':'border-gray-200 bg-white text-gray-900';
   const field=`h-11 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary ${dark?'border-white/15 bg-[#181818] text-white':'border-gray-200 bg-white text-gray-900'}`;
   return <StoreLayout><div className={dark?'space-y-5 pb-6':'mx-auto max-w-7xl space-y-7 px-4 py-9 sm:px-6'}>
-    <header className="space-y-4"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className={`mb-2 text-sm font-semibold ${dark?'text-[var(--am3d-primary)]':'text-primary'}`}>{settings.studio_name}</p><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Modelos 3D para criar e imprimir</h1><p className={`mt-2 max-w-2xl text-sm leading-relaxed ${dark?'text-white/65':'text-gray-600'}`}>Encontre seu próximo projeto. Baixe arquivos gratuitos ou personalize os modelos preparados pela AM3DBR, direto no navegador.</p></div><Link href="/modelos-3d/personalizar" className={buttonVariants({variant:'primary'})}><SlidersHorizontal/>Criar uma peça</Link></div><StudioAccountBar user={user} dark={dark}/></header>
+    <header className="space-y-4"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className={`mb-2 text-sm font-semibold ${dark?'text-[var(--am3d-primary)]':'text-primary'}`}>{settings.studio_name}</p><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Modelos 3D para criar e imprimir</h1><p className={`mt-2 max-w-2xl text-sm leading-relaxed ${dark?'text-white/65':'text-gray-600'}`}>Encontre seu próximo projeto. Baixe arquivos gratuitos ou personalize os modelos preparados pela AM3DBR, direto no navegador.</p></div><Link href="/modelos-3d/personalizar" className={buttonVariants({variant:'primary'})}><SlidersHorizontal/>Criar uma peça</Link></div></header>
     <section aria-label="Pesquisa e filtros" className={`rounded-xl border p-4 ${panel}`}>
       <div className="flex gap-3"><div className="relative flex-1"><Search aria-hidden="true" className="absolute left-3 top-3 h-5 w-5 opacity-50"/><input className={`${field} pl-10`} aria-label="Pesquisar modelos por nome, descrição ou tags" placeholder="O que você quer imprimir?" value={filters.q} onChange={e=>update({q:e.target.value})}/></div><Button variant="outline" aria-expanded={showFilters} onClick={()=>setShowFilters(!showFilters)}><SlidersHorizontal/><span className="max-sm:sr-only">Filtros</span></Button></div>
       <div className={`mt-4 grid gap-3 sm:grid-cols-3 ${showFilters?'':'max-sm:hidden'}`}>

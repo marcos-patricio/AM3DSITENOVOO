@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Download, Heart, SlidersHorizontal, Clock, Weight } from 'lucide-react';
+import { Download, Heart, SlidersHorizontal, Clock, Weight, Box } from 'lucide-react';
 import type { DigitalModel } from '@/lib/types';
 
 interface DigitalModelCardProps {
@@ -32,15 +32,15 @@ export default function DigitalModelCard({
       {formats.length > 0 && <span className="order-last px-4 pb-3 text-[10px] font-semibold tracking-wider opacity-60">{formats.join(' · ')}</span>}
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-900">
         <Link href={`/modelos-3d/${model.slug}`} className="block h-full w-full">
-          <Image
-            src={model.cover_image_url || '/images/cat-default.svg'}
+          {model.cover_image_url ? <Image
+            src={model.cover_image_url}
             unoptimized={model.cover_image_url?.startsWith('/api/')}
             alt={model.title}
             fill
             sizes="(max-width: 768px) 50vw, 25vw"
             className="object-cover transition-transform duration-200 group-hover:scale-[1.02]"
             referrerPolicy="no-referrer"
-          />
+          /> : <div className="flex h-full items-center justify-center text-zinc-500" aria-label="Modelo sem imagem de capa"><Box className="h-10 w-10" aria-hidden="true"/></div>}
         </Link>
 
         {/* Top badges */}

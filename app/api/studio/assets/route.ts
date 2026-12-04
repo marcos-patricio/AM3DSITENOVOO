@@ -3,7 +3,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { studioUser, userRequestAllowed } from '@/lib/studio/user';
 import { readBoundedForm } from '@/lib/request-body';
 import { sanitizeVectorSvg } from '@/lib/studio/project/vector';
-import { preparePublicMedia } from '@/lib/media-upload';
+import { prepareAvatar } from '@/lib/media-upload';
 import { isUuid } from '@/lib/studio/server';
 export async function GET(request:Request){
   const auth=await studioUser();if(!auth)return NextResponse.json({error:'Entre para acessar seus arquivos.'},{status:401});
@@ -27,7 +27,7 @@ export async function POST(request:Request){
     if(!(file instanceof File)||!file.size||file.size>2*1024*1024)throw new Error('Arquivo inválido ou maior que 2 MB.');
     let bytes:Uint8Array,mime:string,extension:string;
     if(kind==='svg'){bytes=new TextEncoder().encode(sanitizeVectorSvg(await file.text()));mime='image/svg+xml';extension='svg';}
-    else {const media=await preparePublicMedia(file);if(media.contentType!=='image/webp')throw new Error('Use uma imagem para sua foto.');bytes=new Uint8Array(media.data);mime='image/webp';extension='webp';}
+    else {const media=await prepareAvatar(file);bytes=new Uint8Array(media.data);mime='image/webp';extension='webp';}
     const id=randomUUID(),storagePath=`${auth.user.id}/${id}.${extension}`,name=file.name.replace(/[\u0000-\u001f/\\]/g,'').slice(0,180);
     const {error:reserveError}=await auth.db.rpc('studio_reserve_user_asset',{p_id:id,p_user_id:auth.user.id,p_path:storagePath,p_kind:kind,p_name:name,p_size:bytes.byteLength,p_sha256:createHash('sha256').update(bytes).digest('hex')});
     if(reserveError)return NextResponse.json({error:reserveError.code==='P0001'?'Limite de armazenamento atingido. Remova arquivos que não utiliza.':'Armazenamento aguardando configuração.'},{status:reserveError.code==='P0001'?409:503});

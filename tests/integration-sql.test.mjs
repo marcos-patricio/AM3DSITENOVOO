@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const migration = await fs.readFile(new URL('../supabase/migrations/202612030002_integracao_novo_site.sql', import.meta.url), 'utf8');
 const migrationV2 = await fs.readFile(new URL('../supabase/migrations/202612040001_am3d_studio_v2.sql', import.meta.url), 'utf8');
+const migrationMode = await fs.readFile(new URL('../supabase/migrations/202612040002_store_mode_auth.sql', import.meta.url), 'utf8');
 const id = (n) => `a0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const model = id(1), draft = id(2), file = id(3), image = id(4), product = id(5), cat = id(6), image2 = id(7);
 const hash = 'a'.repeat(64);
@@ -371,4 +372,50 @@ test('Studio v2 migration is additive, idempotent and isolates personal data', a
   assert.equal((await db.query('SELECT count(*)::int n FROM public.studio_storage_cleanup')).rows[0].n,1,'deleted account files remain in a durable cleanup queue until removed from Storage');
   assert.equal((await db.query('SELECT count(*)::int n FROM public.digital_models WHERE id=$1',[model])).rows[0].n,1);
  } finally {await db.close();}
+});
+
+
+test('store mode: real PostgreSQL policies, transaction gate, audit, reactivation and idempotency', async(t)=>{
+ const db=new PGlite();
+ const one=async(sql,p=[]) => (await db.query(sql,p)).rows[0];
+ async function role(name,admin=false){await db.exec('RESET ROLE');await db.query("SELECT set_config('request.jwt.claims',$1,false)",[JSON.stringify(name==='anon'?{}:{sub:id(99),email:admin?'marcos.patricio1998@gmail.com':'visitor@example.com',user_metadata:{role:'admin'}})]);await db.exec('SET ROLE '+name);}
+ try{
+  await fixture(db);await db.exec(migration);
+  await db.exec("CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,raw_user_meta_data jsonb DEFAULT '{}'::jsonb); CREATE TABLE IF NOT EXISTS public.login_logs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),email text,success boolean,ip_address text,user_agent text,created_at timestamptz DEFAULT now());");
+  await db.exec(migrationV2);
+  // Simulate permissive legacy policies: new restrictive guards must prevail.
+  await db.exec('GRANT ALL ON public.products,public.orders,public.store_settings TO anon,authenticated; CREATE POLICY unsafe_legacy_products ON public.products FOR ALL TO anon,authenticated USING(true) WITH CHECK(true); CREATE POLICY unsafe_legacy_orders ON public.orders FOR ALL TO anon,authenticated USING(true) WITH CHECK(true); CREATE POLICY unsafe_legacy_settings ON public.store_settings FOR ALL TO anon,authenticated USING(true) WITH CHECK(true);');
+  await db.query("INSERT INTO public.products(id,name,price,stock_quantity,in_stock,made_to_order,active) VALUES($1,'Physical product',10,10,true,false,true),($2,'Inactive product',20,10,true,false,false)",[product,id(506)]);
+  await db.exec(migrationMode);await db.exec(migrationMode);
+  assert.equal((await one('SELECT store_enabled FROM public.store_settings')).store_enabled,true);
+  assert.equal((await one('SELECT pickup_address FROM public.store_settings')).pickup_address,'Original address');
+  const order={idempotency_key:id(500),reference_code:'PED-MODE',customer_name:'Customer',customer_whatsapp:'47999999999',items:[{product_id:product,name:'Physical product',quantity:1,unit_price:10,subtotal:10}],subtotal:10,discount_amount:0,pix_discount_amount:0,delivery_mode:'sob_consulta',shipping_cost:null,total:null};
+  await role('anon');assert.equal((await one('SELECT count(*)::int n FROM public.products')).n,1);
+  const forbiddenUpdate=await db.query("UPDATE public.store_settings SET store_enabled=false RETURNING id");
+  assert.equal(forbiddenUpdate.rows.length,0,'RLS filters unauthorized UPDATE rows');
+  assert.equal((await one('SELECT store_enabled FROM public.store_settings')).store_enabled,true);
+  await assert.rejects(db.query('SELECT public.am3d_update_store_settings($1)',[{store_enabled:false}]),/permission denied/);
+  await role('authenticated');await assert.rejects(db.query('SELECT public.am3d_update_store_settings($1)',[{store_enabled:false}]),/Administrator/);
+  await assert.rejects(db.query("INSERT INTO public.orders(reference_code,customer_name,customer_whatsapp) VALUES('ATTACK','X','12345678')"),/row-level security|permission denied/);
+  await role('service_role');const saved=(await one('SELECT public.am3d_create_order($1) v',[order])).v;assert.ok(saved.order_id);
+  await role('authenticated',true);
+  await assert.rejects(db.query('SELECT public.am3d_update_store_settings($1)',[{id:id(99)}]),/Unknown/);
+  await assert.rejects(db.query('SELECT public.am3d_update_store_settings($1)',[{store_enabled:'false'}]),/boolean/);
+  const closed=(await one('SELECT public.am3d_update_store_settings($1) v',[{store_enabled:false}])).v;assert.equal(closed.store_enabled,false);
+  await role('anon');assert.equal((await one('SELECT count(*)::int n FROM public.products')).n,0);assert.equal((await one('SELECT count(*)::int n FROM public.categories')).n,0);assert.equal((await one('SELECT count(*)::int n FROM public.digital_models')).n,1);
+  await role('service_role');await assert.rejects(db.query('SELECT public.am3d_create_order($1)',[{...order,idempotency_key:id(501),reference_code:'PED-CLOSED'}]),/STORE_CLOSED/);
+  await assert.rejects(db.query('SELECT public.am3d_create_order($1)',[order]),/STORE_CLOSED/);
+  await db.exec('RESET ROLE');
+  assert.equal((await one('SELECT count(*)::int n FROM public.orders')).n,1);assert.equal((await one('SELECT count(*)::int n FROM public.sales')).n,1);
+  await role('service_role');
+  await db.query('SELECT public.am3d_update_order_status($1,$2)',[saved.order_id,'confirmado']);
+  await db.exec('RESET ROLE');await db.exec(migrationMode);assert.equal((await one('SELECT store_enabled FROM public.store_settings')).store_enabled,false);
+  await role('authenticated',true);await db.query('SELECT public.am3d_update_store_settings($1)',[{store_enabled:true}]);
+  await role('anon');assert.equal((await one('SELECT count(*)::int n FROM public.products')).n,1);
+  await db.exec('RESET ROLE');assert.equal((await one('SELECT count(*)::int n FROM public.products')).n,2);
+  const audits=(await db.query('SELECT * FROM public.store_mode_audit ORDER BY id')).rows;assert.equal(audits.length,2);assert.equal(audits[0].administrator_user_id,id(99));assert.equal(audits[0].previous_enabled,true);assert.equal(audits[0].new_enabled,false);
+  const definition=(await one("SELECT pg_get_functiondef('public.am3d_create_order(jsonb)'::regprocedure) v")).v;assert.equal(definition.split('PERFORM public.am3d_require_store_open();').length-1,1);
+  assert.match((await one("SELECT pg_get_functiondef('public.am3d_require_store_open()'::regprocedure) v")).v,/FOR SHARE/);
+  await db.exec(await fs.readFile(new URL('../supabase/diagnostics/store_mode_auth_readonly.sql',import.meta.url),'utf8'));
+ }finally{await db.close();}
 });

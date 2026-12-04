@@ -1,9 +1,11 @@
+import { requireStoreOpen } from '@/lib/store-mode';
 import { readBoundedJson } from '@/lib/request-body';
 import { NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/supabase-server';
 import { checkRateLimit, getClientIp, validateCouponPayload } from '@/lib/security';
 
 export async function POST(request: Request) {
+  const unavailable = await requireStoreOpen(); if (unavailable) return unavailable;
   try {
     const ip = getClientIp(request);
 

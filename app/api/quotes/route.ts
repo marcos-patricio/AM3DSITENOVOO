@@ -1,3 +1,4 @@
+import { requireStoreOpen } from '@/lib/store-mode';
 import { readBoundedJson, readBoundedForm, PayloadTooLargeError } from '@/lib/request-body';
 import { validateUpload } from '@/lib/studio/upload-validation';
 import { NextResponse } from 'next/server';
@@ -8,6 +9,7 @@ const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15MB
 const ALLOWED_EXTENSIONS = new Set(['stl', 'obj', '3mf', 'pdf', 'png', 'jpg', 'jpeg', 'webp']);
 
 export async function POST(request: Request) {
+  const unavailable = await requireStoreOpen(); if (unavailable) return unavailable;
   try {
     const ip = getClientIp(request);
     const rate = checkRateLimit(`quote:${ip}`, 8, 60000);

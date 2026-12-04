@@ -1,4 +1,5 @@
 'use client';
+import { useStoreMode } from '@/hooks/use-store-mode';
 
 import React, { useState, useRef, Suspense } from 'react';
 import Link from 'next/link';
@@ -60,17 +61,7 @@ function CartContent() {
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrder | null>(null);
   const purchaseIntent = useRef<{ fingerprint: string; key: string } | null>(null);
 
-  const { data: settings } = useQuery<StoreSettings>({
-    queryKey: ['store-settings'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('store_settings')
-        .select(STORE_SETTINGS_PUBLIC_COLUMNS)
-        .order('id', { ascending: true }).limit(1).maybeSingle();
-      if (error || !data) return DEFAULT_SITE_SETTINGS;
-      return { ...DEFAULT_SITE_SETTINGS, ...(data as Partial<StoreSettings>) };
-    },
-  });
+  const { settings } = useStoreMode();
 
   const storeConfig = settings || DEFAULT_SITE_SETTINGS;
 

@@ -54,7 +54,7 @@ test('settings whitelist prevents schema drift, coercions and unsafe URLs',()=>{
 test('settings API blocks unauthorized access and reports missing migration instead of replacing data',async()=>{
  let authorized=false,upserts=0;
  const chain={select:()=>chain,order:()=>chain,limit:()=>chain,maybeSingle:async()=>({data:{id:uuid,store_name:'Loja real'},error:null}),upsert:()=>{upserts++;return chain;}};
- const api=load('app/api/admin/settings/route.ts',{...next,'@/lib/supabase-server':{requireAdminUser:async()=>({authorized,supabase:{from:()=>chain}})},'@/lib/request-body':bounded,'@/lib/store-settings':settings,'@/lib/constants':constants});
+ const api=load('app/api/admin/settings/route.ts',{...next,'next/cache':{revalidatePath(){}},'@/lib/supabase-server':{requireAdminUser:async()=>({authorized,supabase:{from:()=>chain}})},'@/lib/request-body':bounded,'@/lib/store-settings':settings,'@/lib/constants':constants});
  assert.equal((await api.GET()).status,401);authorized=true;
  const result=await api.GET();assert.equal(result.status,503);assert.equal(result.body.migrationNeeded,true);
  const response=await api.PATCH(new Request('https://local.test',{method:'PATCH',body:JSON.stringify({id:uuid,store_name:'Invasão'})}));assert.equal(response.status,400);assert.equal(upserts,0);

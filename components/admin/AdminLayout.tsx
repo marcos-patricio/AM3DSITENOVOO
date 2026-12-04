@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { LayoutDashboard, Package, FolderOpen, Tag, Settings, SlidersHorizontal, Menu, X, LogOut, ExternalLink, ChevronRight, Loader2, Users, ShoppingCart, Box, BarChart3, FileText, Layers, Sparkles } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/components/auth/AuthProvider';
 import { toast } from 'sonner';
 import BrandLogo from '@/components/brand/BrandLogo';
 
@@ -33,43 +34,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const { status, profile, profileError, refreshProfile } = useAuth();
+  const loading = status === 'loading' || !profile?.isAdmin;
 
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const { data: { user }, error } = await supabase.auth.getUser();
-        
-        if (error) throw error;
-        
-        if (!user) {
-          window.location.href = '/admin/login';
-        } else {
-          // Verificar se o e-mail é o autorizado
-          const authorizedEmail = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'marcos.patricio1998@gmail.com').toLowerCase().trim();
-          
-          if (user.email?.toLowerCase().trim() !== authorizedEmail) {
-            // Record the failed attempt without contacting an IP lookup service.
-            await fetch('/api/admin/log-login', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: user.email, success: false }),
-            });
-            
-            toast.error('Acesso não autorizado para este e-mail.');
-            await supabase.auth.signOut();
-            window.location.href = '/admin/login';
-            return;
-          }
-          setLoading(false);
-        }
-      } catch (error) {
-        await supabase.auth.signOut();
-        window.location.href = '/admin/login';
-      }
-    };
-    checkAuth();
-  }, [router]);
+    if (status === 'anonymous') router.replace('/admin/login');
+    else if (status === 'authenticated' && profile && !profile.isAdmin) router.replace('/conta?error=admin_forbidden');
+  }, [status, profile, router]);
 
   const isActive = (item: typeof navItems[0]) => item.exact || item.path === '/admin/studio' ? pathname === item.path : pathname.startsWith(item.path);
 
@@ -78,6 +49,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     window.location.href = '/admin/login';
   };
 
+  if (profileError || status === 'error') return <main className="mx-auto max-w-lg p-8"><h1 className="text-xl font-semibold">Não foi possível confirmar o acesso administrativo</h1><p className="my-4">Sua sessão não foi encerrada. Tente novamente.</p><button onClick={()=>refreshProfile()} className="rounded-lg border px-4 py-3">Tentar novamente</button></main>;
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">

@@ -85,6 +85,7 @@ const { POST } = load('app/api/orders/route.ts', {
   '@/lib/request-body': requestBodies, '@/lib/security': security, '@/lib/pricing': pricing,
   '@/lib/whatsapp': { buildOrderWhatsAppMessage: () => 'Pedido', buildWhatsAppLink: () => 'https://wa.me/test' },
   '@/lib/constants': { DEFAULT_SITE_SETTINGS: {} },
+  '@/lib/store-mode': { requireStoreOpen: async () => null },
 });
 function order(items) {
   return POST(new Request('https://site.test/api/orders', { method: 'POST', body: JSON.stringify({
@@ -140,9 +141,10 @@ try {
     '@supabase/ssr': { createServerClient() { throw new Error('No auth code should be exchanged'); } },
     'next/headers': { cookies() { throw new Error('No cookies should be read'); } },
     'next/server': { NextResponse: {
-      redirect: url => ({ url }), json: (body, options) => ({ status: options?.status || 200, body }),
+      redirect: url => ({ url, cookies: {set(){}}, headers: new Headers() }), json: (body, options) => ({ status: options?.status || 200, body }),
     } },
     '@/lib/supabase-server': { createSupabaseAdminClient: () => null },
+    '@/lib/auth-redirect': load('lib/auth-redirect.ts'),
   });
   const redirected = await callback(new Request('https://internal.test/auth/callback', {
     headers: { 'x-forwarded-host': 'attacker.example', 'x-forwarded-proto': 'http' },
@@ -168,10 +170,10 @@ function cookieStore() {
 }
 const { middleware: refreshMiddleware } = load('middleware.ts', {
   '@/lib/request-origin': load('lib/request-origin.ts'),
+  '@/lib/store-mode-paths': load('lib/store-mode-paths.ts'),
   '@supabase/ssr': { createServerClient: (_url, _key, options) => ({ auth: { getUser: async () => {
-    options.cookies.set('session.0', 'chunk-a', { httpOnly: true });
-    options.cookies.set('session.1', 'chunk-b', { httpOnly: true });
-    return { data: { user: { email: process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'marcos.patricio1998@gmail.com' } } };
+    options.cookies.setAll([{name:'session.0', value:'chunk-a', options:{httpOnly:true}},{name:'session.1',value:'chunk-b',options:{httpOnly:true}}], {});
+    return { data: { user: { email_confirmed_at: '2026-01-01', email: process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'marcos.patricio1998@gmail.com' } } };
   } } }) },
   'next/server': { NextResponse: { next: () => ({ cookies: cookieStore(), headers: new Headers() }) } },
 });

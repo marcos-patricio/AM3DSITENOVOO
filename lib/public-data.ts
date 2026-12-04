@@ -15,8 +15,9 @@ export function publicDatabase() {
 
 export const getPublicSettings = cache(async (): Promise<StoreSettings> => {
   const { data, error } = await publicDatabase().from('store_settings').select(STORE_SETTINGS_PUBLIC_COLUMNS).order('id').limit(1).maybeSingle();
-  if (error || !data) return DEFAULT_SITE_SETTINGS;
-  return { ...DEFAULT_SITE_SETTINGS, ...(data as Partial<StoreSettings>) } as StoreSettings;
+  const row = data as unknown as Partial<StoreSettings> | null;
+  if (error || !row || typeof row.store_enabled !== 'boolean') return { ...DEFAULT_SITE_SETTINGS, store_enabled: false };
+  return { ...DEFAULT_SITE_SETTINGS, ...row } as StoreSettings;
 });
 
 export const getPublicCategories = cache(async () => {

@@ -8,6 +8,7 @@ import { StoreSettings } from '@/lib/types';
 import { buildWhatsAppLink } from '@/lib/whatsapp';
 
 export default function Footer({ settings }: { settings?: Partial<StoreSettings> | null }) {
+  const commercial = settings?.store_enabled === true;
   const whatsappLink = buildWhatsAppLink(settings?.whatsapp);
   const email = settings?.contact_email || '';
   const instagramUrl = settings?.instagram_url || 'https://www.instagram.com/am3dbr/';
@@ -40,11 +41,10 @@ export default function Footer({ settings }: { settings?: Partial<StoreSettings>
             <h4 className="font-heading font-semibold text-white text-sm mb-4 uppercase tracking-wider">Navegação</h4>
             <ul className="space-y-2.5 text-sm">
               <li><Link href="/" className="hover:text-primary transition-colors">Início</Link></li>
-              <li><Link href="/produtos" className="hover:text-primary transition-colors">Produtos</Link></li>
+              {commercial && <li><Link href="/produtos" className="hover:text-primary transition-colors">Produtos</Link></li>}
               <li><Link href="/modelos-3d" className="hover:text-primary transition-colors">Modelos 3D (Studio)</Link></li>
-              <li><Link href="/categorias" className="hover:text-primary transition-colors">Categorias</Link></li>
-              <li><Link href="/orcamento" className="hover:text-primary transition-colors">Orçamento Rápido</Link></li>
-              <li><Link href="/projetos" className="hover:text-primary transition-colors">Projetos</Link></li>
+              {commercial && <><li><Link href="/categorias" className="hover:text-primary transition-colors">Categorias</Link></li><li><Link href="/orcamento" className="hover:text-primary transition-colors">Orçamento Rápido</Link></li><li><Link href="/projetos" className="hover:text-primary transition-colors">Projetos</Link></li></>}
+              <li><Link href="/modelos-3d/personalizar" className="hover:text-primary transition-colors">Personalizar</Link></li>
             </ul>
           </div>
 
@@ -52,9 +52,9 @@ export default function Footer({ settings }: { settings?: Partial<StoreSettings>
           <div>
             <h4 className="font-heading font-semibold text-white text-sm mb-4 uppercase tracking-wider">Informações</h4>
             <ul className="space-y-2.5 text-sm">
-              <li><Link href="/como-funciona" className="hover:text-primary transition-colors">Como Funciona</Link></li>
+              {commercial && <li><Link href="/como-funciona" className="hover:text-primary transition-colors">Como Funciona</Link></li>}
               <li><Link href="/contato" className="hover:text-primary transition-colors">Atendimento</Link></li>
-              <li><span className="text-gray-400">Frete e entrega</span></li>
+              {commercial && <li><span className="text-gray-400">Frete e entrega</span></li>}
               <li><Link href="/admin" className="text-gray-500 hover:text-primary transition-colors text-xs">Área Administrativa</Link></li>
             </ul>
           </div>
