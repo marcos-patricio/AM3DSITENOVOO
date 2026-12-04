@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import ModelMarkdownPreview from './ModelMarkdownPreview';
 import type { DigitalCollection, DigitalModel, ModelGeneratorRecord } from '@/lib/types';
 
 type Draft = Partial<DigitalModel>;
@@ -22,8 +23,8 @@ export default function StudioModelFields({ model, collections, generators, onCh
       <Field label="Autor"><input maxLength={160} value={model.author || ''} onChange={(event) => onChange({ author: event.target.value })} className={inputClass} /></Field>
       <Field label="Link da licença / autoria"><input type="url" placeholder="https://..." value={model.license_url || ''} onChange={(event) => onChange({ license_url: event.target.value })} className={inputClass} /></Field>
     </div>
-    <Field label="Créditos e condições de uso"><textarea rows={2} maxLength={2000} value={model.credits || ''} onChange={(event) => onChange({ credits: event.target.value })} className={inputClass} /></Field>
-    <Field label="Licença (texto)"><textarea rows={2} maxLength={2000} value={model.license_text || ''} onChange={(event) => onChange({ license_text: event.target.value })} className={inputClass} /></Field>
+    <Field label="Créditos e condições de uso"><textarea rows={2} maxLength={2000} value={model.credits || ''} onChange={(event) => onChange({ credits: event.target.value })} className={inputClass} /></Field><ModelMarkdownPreview text={model.credits} />
+    <Field label="Licença (texto)"><textarea rows={2} maxLength={2000} value={model.license_text || ''} onChange={(event) => onChange({ license_text: event.target.value })} className={inputClass} /></Field><ModelMarkdownPreview text={model.license_text} />
     <Field label="Tags (separadas por vírgulas)"><input value={(model.tags || []).join(', ')} onChange={(event) => onChange({ tags: event.target.value.split(',').map((tag) => tag.trimStart()) })} className={inputClass} /></Field>
     <fieldset className="space-y-4 rounded-2xl border border-gray-200 p-4">
       <legend className="px-2 text-sm font-bold text-gray-900">Configurações recomendadas de impressão</legend>
@@ -38,7 +39,7 @@ export default function StudioModelFields({ model, collections, generators, onCh
         <Field label="Tempo estimado (min)"><input type="number" min="0" value={model.estimated_print_minutes ?? ''} onChange={(event) => onChange({ estimated_print_minutes: event.target.value === '' ? undefined : Number(event.target.value) })} className={inputClass} /></Field>
         <label className="flex items-center gap-2 text-xs font-semibold text-gray-700"><input type="checkbox" checked={Boolean(model.supports_required)} onChange={(event) => onChange({ supports_required: event.target.checked, supports_text: '' })} className="accent-primary" />Precisa de suportes</label>
       </div>
-      <Field label="Instruções e observações"><textarea rows={3} maxLength={10000} value={model.print_instructions || ''} onChange={(event) => onChange({ print_instructions: event.target.value })} className={inputClass} /></Field>
+      <Field label="Instruções e observações"><textarea rows={3} maxLength={10000} value={model.print_instructions || ''} onChange={(event) => onChange({ print_instructions: event.target.value })} className={inputClass} /></Field><ModelMarkdownPreview text={model.print_instructions} />
     </fieldset>
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <Field label="Gerador paramétrico"><select value={model.generator_slug || ''} onChange={(event) => onChange({ generator_slug: event.target.value || null, is_customizable: Boolean(event.target.value) })} className={inputClass}><option value="">Sem gerador paramétrico (pode usar template)</option>{generators.map((generator) => <option key={generator.id} value={generator.slug}>{generator.name}</option>)}</select></Field>

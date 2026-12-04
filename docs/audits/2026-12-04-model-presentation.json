@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex",
+  "scope": [
+    "Ficha individual dos modelos: fotografias e texto formatado",
+    "Preservação e prévia administrativa dos campos formatáveis"
+  ],
+  "evidence": [
+    "Testes DOM isolados de navegação, zoom, pinch/swipe, Escape, foco e seleção",
+    "Renderização real do Markdown com cargas HTML/script, javascript: e data: bloqueadas",
+    "Handler real de salvamento testado com banco isolado e igualdade exata dos quatro textos",
+    "Sem novas dependências, migrações, mudanças de autenticação, permissões, catálogo ou estatísticas"
+  ],
+  "findings": [
+    {
+      "id": "MODEL-TEXT-XSS",
+      "status": "fixed",
+      "resolution": "React Markdown com skipHtml, elementos permitidos explícitos, transformador seguro padrão de URLs e links noopener noreferrer; sem imagens, embeds ou execução de HTML."
+    },
+    {
+      "id": "MODEL-TEXT-WHITESPACE",
+      "status": "fixed",
+      "resolution": "Sem trim nos quatro campos formatáveis; limites de corpo e tamanhos existentes preservados; controle de administrador mantido."
+    }
+  ],
+  "files": {
+    "app/api/admin/studio/models/route.ts": "60235e677964a5c9a4c2b374c0dbf3a08ce98918abdcc8eecdaed85ce5d22553",
+    "tests/model-presentation.test.mjs": "966f8ccce94116fa73adf87b89527a0639e1cf041b1435af4fc6f016438f7e27",
+    "tests/studio.test.mjs": "cee90a5087a2ee29f009c7b9f3fdd89fb2f82be4f9ff06502d47da0e50938476",
+    "components/studio/ModelMarkdown.tsx": "0dda937acc68e5e98aced3dd1c9a3a8cec60ae33da94e162424730bcd8e0bb34",
+    "components/studio/ModelPhotoGallery.tsx": "36eefd5bcc509fde917b7582146a9b3513b4855667b1c9ae99fbc5dfce4d2cfb"
+  }
+}
