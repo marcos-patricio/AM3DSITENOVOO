@@ -21,6 +21,8 @@ try {
   const catalog = await fetch(`${base}/modelos-3d`);
   assert.equal(catalog.status, 200);
   const html = await catalog.text(); assert.match(html, /homologação local/); assert.doesNotMatch(html, /Rascunho protegido/);
+  assert.doesNotMatch(html,/downloads_count|download_count|total_downloads/,'No analytics in public HTML/RSC');
+  for(const path of ['/','/api/studio/models','/api/studio/models/homologacao-local','/modelos-3d/homologacao-local'])assert.doesNotMatch(await(await fetch(base+path)).text(),/downloads_count|download_count|total_downloads/,path);
   assert.match(html, /Content-Security-Policy|Modelos 3D/);
   assert.equal((await fetch(`${base}/modelos-3d/homologacao-local`)).status, 200);
   assert.equal((await fetch(`${base}/conta`)).status,200);
@@ -109,7 +111,17 @@ try {
   assert.equal(fixture.requestCounts['/rest/v1/rpc/studio_save_project'],beforeRejected);
   fixture.tables.digital_templates=[];fixture.tables.digital_template_versions=[];fixture.tables.model_configurations=[];
   const personalDownload = await admin('/api/studio/download', { method: 'POST', headers: { 'content-type': 'application/json', origin: base, 'x-real-ip': '203.0.113.12' }, body: JSON.stringify({ modelId, fileId }) }); assert.equal(personalDownload.status, 200);
-  const library = await (await admin('/api/studio/library')).json(); assert.equal(library.downloads.length, 1); assert.equal(library.downloads[0].model_id, modelId);
+  const library = await (await admin('/api/studio/library')).json(); assert.equal(Object.hasOwn(library,'downloads'),false);
+  assert.equal(fixture.tables.digital_download_history.length,1,'Private history continues recording normally');
+  const adminOverview=await(await admin('/api/admin/studio/overview')).json();assert.equal(adminOverview.models.find(m=>m.id===modelId).downloads_count,1);assert.equal(adminOverview.stats.total_downloads,1);
+  fixture.tables.digital_favorites=[{id:'b0000000-0000-4000-8000-000000000090',model_id:modelId,user_id:fixture.user.id}];
+  fixture.tables.digital_entitlements=[{id:'b0000000-0000-4000-8000-000000000091',model_id:modelId,user_id:fixture.user.id,status:'active'}];
+  const originalEmail=fixture.user.email;fixture.user.email='visitor@example.com';
+  try{
+   for(const path of ['/api/studio/models','/api/studio/models/homologacao-local','/api/studio/favorites','/api/studio/library','/modelos-3d','/modelos-3d/homologacao-local']){const result=await admin(path);assert.equal(result.status,200,path);assert.doesNotMatch(await result.text(),/downloads_count|download_count|total_downloads/,`Signed-in visitor: ${path}`);}
+   const hiddenHistory=await(await admin('/api/studio/library')).json();assert.equal(Object.hasOwn(hiddenHistory,'downloads'),false);assert.equal(hiddenHistory.favorites.length,1);assert.equal(hiddenHistory.entitlements.length,1);
+   assert.equal((await admin('/api/admin/studio/overview')).status,403,'An authenticated ordinary account is forbidden by the admin middleware');
+  }finally{fixture.user.email=originalEmail;fixture.tables.digital_favorites=[];fixture.tables.digital_entitlements=[];}
   const created = await admin('/api/admin/studio/models', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Rascunho criado pelo teste HTTP', description: 'Somente ambiente isolado', active: false }) });
   assert.equal(created.status, 200); const createdModel = (await created.json()).model; assert.ok(createdModel.id); assert.equal(createdModel.active, false);
   const upload = new FormData(); upload.set('modelId', createdModel.id); upload.set('kind', 'digital_file');

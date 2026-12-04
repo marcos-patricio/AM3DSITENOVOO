@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex — revisão própria de código e testes, sem certificação independente",
+  "scope": [
+    "Privacidade das estatísticas de downloads",
+    "DTO público e dados SSR/RSC",
+    "Privilégios de coluna, RLS, views e RPCs",
+    "Preservação da contabilização e da administração"
+  ],
+  "evidence": [
+    "TypeScript, lint e build aprovados",
+    "Testes HTTP: home, catálogo, ficha, favoritos e biblioteca sem campos de downloads, inclusive para conta comum; administração bloqueada com 403 para conta comum e estatísticas disponíveis para administrador",
+    "SQL isolado: migration reaplicada sem perder permissões públicas seguras; contadores, eventos, totais, ranking e corpo da função de contabilização preservados; novo download continua incrementando",
+    "SQL isolado: anon/authenticated sem acesso aos contadores, SELECT *, JSON de linha, ORDER BY da coluna privada, views diretas/indiretas e RPCs definer/wrappers; histórico próprio também oculto, acesso administrativo verificado",
+    "Contrato público/ranking e testes de Auth/modos da loja aprovados",
+    "Não foram repetidos testes geométricos privados, nem usados navegador/controle visual. Nenhuma migration foi executada na produção"
+  ],
+  "findings": [
+    {
+      "id": "PUBLIC-PAYLOADS",
+      "status": "fixed",
+      "resolution": "Allowlist de campos públicos no servidor antes da serialização; aplicada ao catálogo, detalhe, relacionados, favoritos e entitlements da biblioteca. Tipo público não contém downloads_count. Popularidade usa apenas ordem ordinal calculada no servidor."
+    },
+    {
+      "id": "COLUMN-PRIVILEGES",
+      "status": "fixed",
+      "resolution": "Revoga SELECT de tabela e da coluna privada, restaurando exatamente os privilégios seguros anteriores por coluna, inclusive em reaplicações. Protege também o contador legado quando existente."
+    },
+    {
+      "id": "HISTORY-AND-BYPASSES",
+      "status": "fixed",
+      "resolution": "Histórico removido do fluxo público, sem excluir registros. RLS administrativa nos eventos; views relacionadas respeitam privilégios do chamador; materializações e RPCs definer que podem expor os dados ficam restritas ao servidor. Helpers de autenticação são preservados."
+    },
+    {
+      "id": "COUNTING-AND-ADMIN",
+      "status": "fixed",
+      "resolution": "Corpos das funções de contabilização não são alterados. Acesso service_role e APIs administrativas autorizadas continuam disponíveis; testes comparam dados existentes e verificam incremento posterior."
+    },
+    {
+      "id": "DEPLOYMENT-PREREQUISITE",
+      "status": "accepted",
+      "resolution": "Executar somente 202612040004_private_download_statistics.sql no Supabase e publicar o código desta branch para completar a proteção. SQL local testado; produção não alterada nesta execução."
+    }
+  ],
+  "files": {
+    "lib/studio/public-model.ts": "4bb61b373e2b23fd33beeba770feb94d6e5c5c8feea102f696abd953def3cceb",
+    "supabase/migrations/202612040004_private_download_statistics.sql": "9f192d981a1530f52fa42e1195bcdaaedea8883100312002ecc927c76627c612",
+    "app/api/studio/favorites/route.ts": "a28dc1b861928758222548593864cc2cd8fbd71b6a616116935ec3832ba52e76",
+    "app/api/studio/library/route.ts": "5724b9c58087d7168e29b8874e4e129f86b7f21ef2c36b144dc4bced302bcea4",
+    "app/api/studio/models/route.ts": "27bdc60039e1d03df2c4c9550da491d5b3ff08447fc10997e4710be9eca83632",
+    "app/conta/page.tsx": "3a5a4c71a8538a050329d8bf080ff56ac70166cadfb343bdfbeed022d59ce879",
+    "components/auth/ProfileMenu.tsx": "9eed8f05050a9df0cf4d80754b3c9147d9d34fa4ea8e33da08f792aef0481a35",
+    "components/studio/DigitalModelCard.tsx": "378cb538e6b56a9bb7f754822549f7dff1207aee548bda5edaf0787707963fab",
+    "components/studio/StudioCatalogClient.tsx": "1d776fe619ab79bdb7bc9ab07191539f4162c55007cb1b1f8a6ab1e2d6ce263e",
+    "components/studio/StudioLibraryClient.tsx": "f319c0046bfa89fa1835971a3ced235e8aee96940359c63d1871161bc75aad69",
+    "components/studio/StudioModelDetailClient.tsx": "920c6781d49aa50e1f4ba83164d7a1a423b3fc04c587ed1b8750ccb21db684e3",
+    "lib/studio/server.ts": "40dcf36cc04c2ee7fd6c54e024ef1c41c444d10115d05d5e5f8fa1d066385391",
+    "lib/types.ts": "c24e406333fc4be8f88f26c5a9b8dc06f97fcbff6eb3daa34963b309c485e61f",
+    "tests/integration-sql.test.mjs": "19e1ee822e8b040d49f7c71c23b1372806d320fa203c3e5664872b8f8fea989a",
+    "tests/studio-http.test.mjs": "b35e9cb3c6a93cda5262bc3b9e70fec5aa7ed14711224253e5bdd1e0e385d979",
+    "tests/studio-v2.test.mjs": "20468fb2104b56dee946caa8fe014fc66a3993d80c2cd4c22b563eb94225a9a0"
+  }
+}

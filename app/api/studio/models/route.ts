@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
     });
 
     if (sort === 'popular') {
-      filtered = [...filtered].sort((a, b) => b.downloads_count - a.downloads_count);
+      filtered = [...filtered].sort((a, b) => (a.popularity_order??Infinity)-(b.popularity_order??Infinity));
     } else if (sort === 'newest') {
       filtered = [...filtered].sort((a, b) => Number(b.is_new) - Number(a.is_new));
     } else if (sort === 'price_asc') {

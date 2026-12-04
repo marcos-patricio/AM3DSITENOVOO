@@ -10,16 +10,16 @@ import { useViewport } from '@/hooks/use-viewport';
 import { Button } from '@/components/ui/button';
 import DigitalModelCard from './DigitalModelCard';
 import { useAuth } from '@/components/auth/AuthProvider';
-import type { DigitalCategory, DigitalCollection, DigitalLicense, DigitalModel, ModelGeneratorRecord, StudioSettings } from '@/lib/types';
+import type { DigitalCategory, DigitalCollection, DigitalLicense, PublicDigitalModel, ModelGeneratorRecord, StudioSettings } from '@/lib/types';
 
-interface Props { initialModels:DigitalModel[];categories:DigitalCategory[];collections:DigitalCollection[];licenses:DigitalLicense[];generators:ModelGeneratorRecord[];settings:StudioSettings;user:{id:string;email:string}|null }
+interface Props { initialModels:PublicDigitalModel[];categories:DigitalCategory[];collections:DigitalCollection[];licenses:DigitalLicense[];generators:ModelGeneratorRecord[];settings:StudioSettings;user:{id:string;email:string}|null }
 type Filters={q:string;category:string;collection:string;sort:string;custom:boolean;preview:boolean;mine:boolean;page:number};
 const fold=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const defaults:Filters={q:'',category:'',collection:'',sort:'recentes',custom:false,preview:false,mine:false,page:1};
 export default function StudioCatalogClient({initialModels,categories,collections,generators}:Props){
   const {user}=useAuth();
   const {isMobile:dark}=useViewport();const search=useSearchParams();const [models,setModels]=useState(initialModels);
-  const [filters,setFilters]=useState<Filters>(()=>({q:search.get('q')||'',category:search.get('categoria')||'',collection:search.get('colecao')||'',sort:search.get('ordem')||'recentes',custom:search.get('personalizaveis')==='1',preview:search.get('previa')==='1',mine:search.get('favoritos')==='1',page:Math.max(1,Math.min(1000,Number(search.get('pagina'))||1))}));
+  const [filters,setFilters]=useState<Filters>(()=>({q:search.get('q')||'',category:search.get('categoria')||'',collection:search.get('colecao')||'',sort:search.get('ordem')==='downloads'?'populares':search.get('ordem')||'recentes',custom:search.get('personalizaveis')==='1',preview:search.get('previa')==='1',mine:search.get('favoritos')==='1',page:Math.max(1,Math.min(1000,Number(search.get('pagina'))||1))}));
   const [showFilters,setShowFilters]=useState(false);
   const update=(change:Partial<Filters>)=>{
     const next={...filters,page:1,...change};setFilters(next);const query=new URLSearchParams();
@@ -29,7 +29,7 @@ export default function StudioCatalogClient({initialModels,categories,collection
   };
   const filtered=useMemo(()=>{
     const q=fold(filters.q.trim());const list=models.filter(m=>(!filters.category||m.digital_categories?.slug===filters.category)&&(!filters.collection||m.digital_collections?.slug===filters.collection)&&(!filters.custom||m.is_customizable)&&(!filters.preview||m.digital_model_files?.some(f=>f.format!=='zip'))&&(!filters.mine||m.user_is_favorite)&&(!q||fold(`${m.title} ${m.description} ${m.tags.join(' ')}`).includes(q)));
-    return list.sort((a,b)=>filters.sort==='downloads'?b.downloads_count-a.downloads_count:filters.sort==='favoritos'?b.favorites_count-a.favorites_count:filters.sort==='populares'?(b.downloads_count+b.favorites_count)-(a.downloads_count+a.favorites_count):Date.parse(b.created_at||'')-Date.parse(a.created_at||''));
+    return list.sort((a,b)=>filters.sort==='favoritos'?b.favorites_count-a.favorites_count:filters.sort==='populares'?(a.popularity_order??Infinity)-(b.popularity_order??Infinity):Date.parse(b.created_at||'')-Date.parse(a.created_at||''));
   },[models,filters]);
   const pages=Math.max(1,Math.ceil(filtered.length/24)),page=Math.min(filters.page,pages),shown=filtered.slice((page-1)*24,page*24);
   const favorite=async(modelId:string)=>{
@@ -50,7 +50,7 @@ export default function StudioCatalogClient({initialModels,categories,collection
       </Dialog.Content></Dialog.Portal></Dialog.Root>
     </div>
     {!!categories.length&&<nav aria-label="Categorias digitais" className="flex gap-2 overflow-x-auto pb-1">{[{id:'all',slug:'',name:'Todas'},...categories].map(c=><button type="button" key={c.id} aria-pressed={filters.category===c.slug} onClick={()=>update({category:c.slug})} className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-medium focus-visible:ring-2 focus-visible:ring-primary ${filters.category===c.slug?'border-primary bg-orange-100 text-orange-900':'border-current/15'}`}>{c.name}</button>)}</nav>}
-    <div className="flex items-center justify-between gap-3"><p className="text-xs opacity-65" role="status">{filtered.length} {filtered.length===1?'modelo':'modelos'}</p><select aria-label="Ordenar modelos" value={filters.sort} onChange={e=>update({sort:e.target.value})} className={`h-10 max-w-[180px] rounded-lg border px-3 text-xs ${dark?'border-white/15 bg-[#181818] text-white':'border-gray-200 bg-white text-gray-900'}`}><option value="recentes">Mais recentes</option><option value="downloads">Mais baixados</option><option value="populares">Populares</option><option value="favoritos">Mais favoritados</option></select></div>
+    <div className="flex items-center justify-between gap-3"><p className="text-xs opacity-65" role="status">{filtered.length} {filtered.length===1?'modelo':'modelos'}</p><select aria-label="Ordenar modelos" value={filters.sort} onChange={e=>update({sort:e.target.value})} className={`h-10 max-w-[180px] rounded-lg border px-3 text-xs ${dark?'border-white/15 bg-[#181818] text-white':'border-gray-200 bg-white text-gray-900'}`}><option value="recentes">Mais recentes</option><option value="populares">Populares</option><option value="favoritos">Mais favoritados</option></select></div>
     {shown.length?<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">{shown.map(m=><DigitalModelCard key={m.id} model={m} dark={dark} onToggleFavorite={favorite}/>)}</div>:<div className={`rounded-xl border px-6 py-14 text-center ${panel}`}><Box className="mx-auto mb-4 h-9 w-9 opacity-40"/><h2 className="text-lg font-semibold">Nenhum modelo encontrado</h2><p className="mt-2 text-sm opacity-65">Experimente outra pesquisa ou veja todos os modelos publicados.</p><Button variant="ghost" className="mt-5" onClick={()=>update(defaults)}>Ver todos os modelos</Button></div>}
     {pages>1&&<nav aria-label="Paginação de modelos" className="flex items-center justify-center gap-4"><Button variant="ghost" disabled={page<=1} onClick={()=>update({page:page-1})} aria-label="Página anterior"><ChevronLeft/></Button><span className="text-sm">{page} de {pages}</span><Button variant="ghost" disabled={page>=pages} onClick={()=>update({page:page+1})} aria-label="Próxima página"><ChevronRight/></Button></nav>}
     {filters.custom&&!!generators.length&&<details className="rounded-xl border border-current/15 p-4"><summary className="cursor-pointer text-sm font-medium">Geradores disponíveis</summary><div className="mt-3 flex flex-wrap gap-2">{generators.map(g=><Link key={g.id} href={`/modelos-3d/personalizar/${encodeURIComponent(g.slug)}`} className="rounded-lg border border-current/15 px-4 py-3 text-sm">{g.name}</Link>)}</div></details>}

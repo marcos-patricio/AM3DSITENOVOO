@@ -17,7 +17,7 @@ export default function ProfileMenu() {
   useEffect(() => { setFailed(false); }, [profile?.avatarUrl]);
   const name = String(profile?.displayName || user?.user_metadata.full_name || user?.user_metadata.display_name || '').slice(0,100);
   const initials = name.trim().split(/\s+/).slice(0, 2).map((v: string) => v[0]).join('').toUpperCase();
-  const links = [['Minha conta','/conta'],['Minha biblioteca','/modelos-3d/biblioteca'],['Favoritos','/modelos-3d/favoritos'],['Meus projetos','/modelos-3d/biblioteca?aba=projetos'],['Histórico de downloads','/modelos-3d/biblioteca?aba=downloads'],['Configurações da conta','/conta#seguranca']];
+  const links = [['Minha conta','/conta'],['Minha biblioteca','/modelos-3d/biblioteca'],['Favoritos','/modelos-3d/favoritos'],['Meus projetos','/modelos-3d/biblioteca?aba=projetos'],['Configurações da conta','/conta#seguranca']];
   return <Dialog.Root open={open} onOpenChange={value => { setOpen(value); if (value && user) void refreshProfile(); }}>
     <Dialog.Trigger asChild><button type="button" aria-label={user ? 'Abrir menu do perfil' : 'Entrar ou criar conta'} className="inline-flex min-h-11 items-center gap-1.5 rounded-full p-1 text-inherit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="flex h-10 w-10 overflow-hidden items-center justify-center rounded-full border border-current/15 bg-gray-100 text-gray-700 text-sm font-semibold">
       {profile?.avatarUrl && !failed ?  <Image unoptimized width={40} height={40} src={profile.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={() => setFailed(true)} /> : initials || <UserRound aria-hidden="true" className="h-5 w-5" />}
