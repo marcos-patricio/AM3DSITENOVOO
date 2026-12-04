@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
 import net from 'node:net';
 import ts from 'typescript';
+
+execFileSync(process.execPath, ['tests/model-presentation.test.mjs'], { stdio: 'inherit' });
 
 function load(file, dependencies = {}) {
   const exports = {};
