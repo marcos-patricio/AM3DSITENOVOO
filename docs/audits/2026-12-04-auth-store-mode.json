@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex — revisão técnica do código e testes, sem certificação independente nem homologação visual",
+  "scope": [
+    "Sessão SSR e cookies",
+    "Callback PKCE e destinos internos",
+    "Autorização administrativa e privacidade do perfil",
+    "Validação de avatar",
+    "Disponibilidade comercial em API e RLS",
+    "Gate transacional de pedidos e auditoria administrativa",
+    "Preservação do Studio e ERP"
+  ],
+  "evidence": [
+    "TypeScript, lint, testes de segurança/negócio/Studio/SQL, SEO, projetos e CAD aprovados localmente e no job Node 22 do PR",
+    "Build e integração HTTP isolados aprovados localmente; sessão renovada, navegação e dois modos exercitados sem produção",
+    "8 testes novos de autenticação/modo e 16 testes SQL com policies reais em PGlite aprovados",
+    "CodeQL security-extended aprovado no PR; npm audit aprovado no job Node 22",
+    "Nenhum segredo, template de e-mail ou configuração privada foi alterado; sem automação visual"
+  ],
+  "findings": [
+    {
+      "id": "AUTH-SSR-COOKIES",
+      "status": "fixed",
+      "resolution": "getAll/setAll preservam todos os cookies e cabeçalhos no middleware e callback; renovação pública e respostas privadas sem cache. Respostas atrasadas são descartadas pelo provider compartilhado."
+    },
+    {
+      "id": "ADMIN-PUBLIC-SESSION",
+      "status": "fixed",
+      "resolution": "Recusa administrativa não chama signOut. User real é consultado no servidor; link administrativo deriva de DTO autorizado, não de user_metadata."
+    },
+    {
+      "id": "AUTH-RETURN-DESTINATION",
+      "status": "fixed",
+      "resolution": "Callback usa origem configurada, destinos internos validados e bloqueio de URL externa, barra invertida, controles e loop. Erros públicos retornam à conta pública."
+    },
+    {
+      "id": "PROFILE-ASSET-BOUNDARY",
+      "status": "fixed",
+      "resolution": "Consultas verificam titular e tipo do asset. Avatar personalizado validado por MIME real, pixels, tamanho e reencoding; foto Google limitada a HTTPS googleusercontent.com e proxy autenticado sem redirects, com limites de download e pixels."
+    },
+    {
+      "id": "STORE-DIRECT-BYPASS",
+      "status": "fixed",
+      "resolution": "APIs falham fechadas; RLS restritiva prevalece sobre policies permissivas antigas. Checkout verifica e bloqueia a linha de configuração antes de gravar; desativação aguarda transações anteriores. ERP mantém acesso administrativo."
+    },
+    {
+      "id": "STORE-MODE-ACTOR",
+      "status": "fixed",
+      "resolution": "RPC administrativa usa auth.uid e autorização existente com whitelist; não aceita ID de ator do cliente. Trigger registra somente transições reais. Reaplicação preserva modo, dados e implementação instalada de checkout."
+    },
+    {
+      "id": "MANUAL-EXTERNAL-AUTH",
+      "status": "accepted",
+      "resolution": "Mocks e HTTP isolado não comprovam Google OAuth real, SMTP, cookies reais da ocorrência relatada ou browsers internos. Configurações e checklist estão em docs/STORE_MODE_AUTH.md; merge aguarda confirmação do SQL e pré-requisitos."
+    },
+    {
+      "id": "MANUAL-CONCURRENCY-AND-UI",
+      "status": "accepted",
+      "resolution": "PGlite serializa conexões: não houve carga PostgreSQL concorrente nem homologação visual/teclado/mobile real. Testes e análise de lock não substituem essas verificações manuais."
+    }
+  ],
+  "files": {
+    "app/api/admin/settings/route.ts": "b26b7e866063fa64bd842265fd442ca11f0d003dd2bd9e6d6acc5acf252b87fa",
+    "app/api/auth/avatar/route.ts": "ec4bd6d0c488a7059b2fb07e0c7edf9024fcc0e5a1098e8585392cf419c3b656",
+    "app/api/auth/session/route.ts": "fd3f00e4602d8d930f0b55e6ee07b7745d0ae0db7f870abf67ad38cfdee730b6",
+    "app/api/cart/route.ts": "9165c8bd4ab51a2f902668c0289a4e4762e22178ee21fe9dd5c25faec4fcda65",
+    "app/api/coupons/validate/route.ts": "579ff664500b1e6cc886b7eba330ff665f5a594494e91f1bab3d5fc62c60e2d8",
+    "app/api/orders/route.ts": "3486651066e5ed1017a0a9dcd6cdad8e29a6496f27e1ccf9033bfc3d80f927c2",
+    "app/api/quotes/route.ts": "22d10857587c4183a875fe177feb8dc08014b02b73f7f822d70342c2d563d164",
+    "app/api/store-settings/route.ts": "a9f5a2b694e94e133f2f71be3fda879ea799ad335f6514fec447e55f2a7103ad",
+    "app/api/studio/assets/route.ts": "92a2c7252e5bc62faa576251065406d93e49dd95fe10bf182445b377c10c43b8",
+    "app/api/studio/profile/route.ts": "64a668f1bf5eca2e78ee4500598aa050193a9deb61fbe035d4ac8f5768223453",
+    "app/auth/callback/route.ts": "506d54ca29101b25ac563cf74f9bab5cd3e84a28ffa2ec158b060dcf2c2aa539",
+    "app/layout.tsx": "86dca015eca7888856ea53d0eb8465bdb9b1214b70ca59b5cd9989ede66fa244",
+    "components/providers/Providers.tsx": "3ced65c856efed8dfe843c25c1e76c7b2ffd558d40961e1aa680ff3bf970ee6b",
+    "components/seo/PublicDataBoundary.tsx": "6660c499cdb05070df45f721d3ca104dbea65cc1cf75efd63e0db762e4e1512f",
+    "lib/auth-actions.ts": "9da5be4d15b552f25a889801451080c7825bde8c379751c8fd46deac5b417366",
+    "lib/auth-avatar.ts": "44fe11d16b00b92c22eb42230fd69c629ae420b7d9444a21488a46a17573eec7",
+    "lib/auth-redirect.ts": "c8c2d3ff2245266fe02590ef7355a49b59d4ca79bc99ce243c60242882d811cb",
+    "lib/constants.ts": "1657b81ae2dde9f0f3f0e820d64b40145251ee2c814b9bbeaefbf98627bc18ab",
+    "lib/media-upload.ts": "93d444f8ee9455f92ee021be7e11252ea56dea4a0e728e690335328564833f00",
+    "lib/public-data.ts": "a0508642c90ed30fd11293c431a7f1f7d8ac4254c058b00e0f92aec846a924af",
+    "lib/store-mode-paths.ts": "5d7006e79ba4ed55de2fa48d4ea5befa4dcf7c7b765e92c1c16333996903db52",
+    "lib/store-mode.ts": "b521598cefcbd7b22a47a0f4332b07014a21a5aa5803837d8b160a24a3136e77",
+    "lib/store-settings.ts": "c055ffff1454a69f6a895f90e600b003a3b798d54ccbb76cb9f8a9d2bb0f61ef",
+    "lib/supabase-server.ts": "782543fc81ac5a8dc6bfae63f5517279538ab8e3c1d640e1e6190ab7e5a8d2fc",
+    "lib/types.ts": "3ece9808102da9a986e3dbcf3ebf80266354fd26c1778e58047ace70b546b544",
+    "middleware.ts": "c92baa89116fea0079da1cb254b8c817f5656d480efeae3f5c812ea771bf4b4f",
+    "package.json": "6fec34976af97f548d78450627f2b5f4220064e05148b9819d523f7501e7c882",
+    "supabase/diagnostics/store_mode_auth_readonly.sql": "265c8a28502abc6df75bcb96afd27e8645cbf57f63e643e72e43cdd1b75a7a2c",
+    "supabase/migrations/202612040002_store_mode_auth.sql": "9f52b9ce7b665bf42bf18a9df89d12239588eafdd72a68ba276694a987cf6f7f",
+    "tests/auth-store-mode.test.mjs": "51823ecd6b9f3cb590b778dcfd40d165bc8dbd44fc52eb03cc9294d36cb1a86c",
+    "tests/business.test.mjs": "1da8e08ddd351b8758dc48d29f38fd72991934fda4700486d1181b662cae2241",
+    "tests/fixtures/studio-supabase.mjs": "0cd48dd9aaf2009c74abe9f02361774f714de26db553410ba936e21f7563c552",
+    "tests/integration-sql.test.mjs": "63f22cd95570582385285bad0eec922398ca1ad9e6ceda46d2afbd5f0302b8c9",
+    "tests/studio-http.test.mjs": "e4baf588873bfdd6bbc9ddc9ce00fb9b3f181e6c1f263c3011438e471f3b8718",
+    "tests/studio-v2.test.mjs": "c0feb761878f5ca07ad95d11c05eaefe9134209ee82269024cf7b9bdf02bbdf2"
+  }
+}
