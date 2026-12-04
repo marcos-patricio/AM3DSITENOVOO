@@ -3,7 +3,8 @@
 import React from 'react';
 import Image from 'next/image';
 import { StoreSettings } from '@/lib/types';
-import { BRAND_LOGO_URL, MEDIA_ASSETS } from '@/lib/constants';
+import { MEDIA_ASSETS } from '@/lib/constants';
+import BrandLogo from '@/components/brand/BrandLogo';
 
 export default function BrandHeader({ config }: { config: StoreSettings }) {
   const primaryColor = config.mobile_primary_color || '#ffad47';
@@ -17,17 +18,7 @@ export default function BrandHeader({ config }: { config: StoreSettings }) {
   return (
     <header className="flex flex-col items-center text-center">
       <div className="flex items-center justify-center">
-        <div className="relative h-44 w-44 shrink-0 sm:h-48 sm:w-48">
-          <Image
-            src={BRAND_LOGO_URL}
-            alt="Logotipo AM3D Impressões"
-            fill
-            className="object-contain"
-            sizes="(min-width: 640px) 192px, 176px"
-            referrerPolicy="no-referrer"
-            priority
-          />
-        </div>
+        <BrandLogo size="mobile" priority />
       </div>
 
       {/* Instagram handle between official amber lines */}

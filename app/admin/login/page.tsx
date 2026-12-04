@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import Image from 'next/image';
 import { LogIn, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { BRAND_LOGO_URL } from '@/lib/constants';
+import BrandLogo from '@/components/brand/BrandLogo';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -92,15 +92,7 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-12">
       <div className="max-w-md w-full">
         <div className="text-center mb-10">
-          <div className="relative h-16 w-16 mx-auto mb-6">
-            <Image 
-              src={BRAND_LOGO_URL} 
-              alt="AM3D" 
-              fill
-              className="object-contain" 
-              referrerPolicy="no-referrer"
-            />
-          </div>
+          <BrandLogo size="login" className="mx-auto mb-6" />
           <h1 className="text-2xl font-heading font-bold text-gray-900">Acesso Restrito</h1>
           <p className="text-gray-500 text-sm mt-2">Painel de Administração AM3D</p>
         </div>
