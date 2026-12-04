@@ -18,6 +18,27 @@ try {
   for (let i = 0; i < 50; i++) { try { const r = await fetch(base); if (r.status === 200) { ready = true; break; } } catch {} await sleep(300); }
   assert.ok(ready, `Next did not start: ${output}`);
   if (process.argv.includes('--serve')) { console.log('Isolated preview ready: http://localhost:3011 (fixture data only, no production writes).'); await new Promise(() => {}); }
+  const requestsBeforeShortLink = { ...fixture.requestCounts };
+  const shortLinkDestination = '/modelos-3d/chaveiro-suporte-de-celular-personalizavel-com-abridor-de-latas-com-e-sem-nfc';
+  const tracking = '?utm_source=instagram&utm_medium=direct&utm_campaign=suporte%20celular&tag=a&tag=b&texto=a%2Bb%26c&empty=';
+  for (const userAgent of ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Instagram']) {
+    for (const query of ['', tracking]) {
+      const response = await fetch(`${base}/suportecelular${query}`, { redirect: 'manual', headers: { 'User-Agent': userAgent } });
+      assert.equal(response.status, 307);
+      const destination = new URL(response.headers.get('location'), base);
+      assert.equal(destination.origin, new URL(base).origin);
+      assert.equal(destination.pathname, shortLinkDestination);
+      assert.deepEqual([...destination.searchParams], [...new URLSearchParams(query)]);
+    }
+  }
+  for (const method of ['HEAD', 'POST']) {
+    const response = await fetch(`${base}/suportecelular${tracking}`, { method, redirect: 'manual' });
+    assert.equal(response.status, 307);
+    const destination = new URL(response.headers.get('location'), base);
+    assert.equal(destination.pathname, shortLinkDestination);
+    assert.deepEqual([...destination.searchParams], [...new URLSearchParams(tracking)]);
+  }
+  assert.deepEqual(fixture.requestCounts, requestsBeforeShortLink, 'O link curto não deve consultar o Supabase nem registrar downloads');
   const catalog = await fetch(`${base}/modelos-3d`);
   assert.equal(catalog.status, 200);
   const html = await catalog.text(); assert.match(html, /homologação local/); assert.doesNotMatch(html, /Rascunho protegido/);

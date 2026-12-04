@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex",
+  "scope": [
+    "Redirecionamento temporário /suportecelular"
+  ],
+  "evidence": [
+    "Revisão: destino interno constante, statusCode 307, sem parâmetros capturados no pathname, consultas encaminhadas pelo Next",
+    "Teste HTTP real isolado cobre desktop, Instagram/mobile, UTMs, parâmetros repetidos, caracteres codificados e HEAD/POST",
+    "Teste exige ausência de chamadas ao Supabase durante os redirecionamentos; nenhum contador ou endpoint de download alterado"
+  ],
+  "findings": [],
+  "files": {
+    "next.config.ts": "bb4c79af65f1cc821b7babefe7e03c9091eaef412327e0772d0b212f837924df",
+    "tests/studio-http.test.mjs": "c104a000b101c8e8f02b6207ed10f4f47f061817297035168df117bc20c5df90"
+  }
+}

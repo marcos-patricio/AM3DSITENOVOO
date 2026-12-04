@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     { source: '/:path*', has: [{ type: 'host', value: 'www.am3dimpressoes.com.br' }], destination: 'https://am3dimpressoes.com.br/:path*', statusCode: 301 },
     { source: '/catalogo', destination: '/produtos', statusCode: 301 },
+    { source: '/suportecelular', destination: '/modelos-3d/chaveiro-suporte-de-celular-personalizavel-com-abridor-de-latas-com-e-sem-nfc', statusCode: 307 },
     { source: '/images/am3d-logo.svg', destination: '/images/am3d-logo.webp', statusCode: 301 },
     { source: '/images/am3d-logo.png', destination: '/images/am3d-logo.webp', statusCode: 301 },
     ...['cat-articulados', 'cat-chaveiros', 'cat-decoracoes', 'cat-default', 'mobile-hero-3d', 'mobile-banner-3d'].map(name => ({ source: `/images/${name}.svg`, destination: `/images/${name}.webp`, statusCode: 301 })),
