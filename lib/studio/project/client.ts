@@ -5,6 +5,8 @@ export class ProjectWorkerClient {
   private worker:Worker;
   private id=0;
   private closed=false;
+  private editing=false;
+  private queued?: {regions:EditableRegion[];edits:ProjectEdit[];resolve:(value:{parts:ProjectPart[];warnings:string[]})=>void;reject:(error:Error)=>void};
   private pending=new Map<number,{resolve:(result:unknown)=>void;reject:(error:Error)=>void;timer:ReturnType<typeof setTimeout>}>();
   constructor(){
     this.worker=new Worker(new URL('./project.worker.ts',import.meta.url));
@@ -16,9 +18,22 @@ export class ProjectWorkerClient {
     const id=++this.id;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>this.dispose('O projeto excedeu o tempo disponível. Tente em outro dispositivo ou baixe o original.'),60000);this.pending.set(id,{resolve:result=>resolve(result as T),reject,timer});this.worker.postMessage({id,...data},transfer);});
   }
   load(bytes:Uint8Array,format:'stl'|'3mf'){return this.request<{project:PrintProject;thumbnail?:Uint8Array}>({action:'load',bytes,format},[bytes.buffer as ArrayBuffer]);}
-  edit(regions:EditableRegion[],edits:ProjectEdit[]){return this.request<{parts:ProjectPart[];warnings:string[]}>({action:'edit',regions,edits});}
+  edit(regions:EditableRegion[],edits:ProjectEdit[]){
+    return new Promise<{parts:ProjectPart[];warnings:string[]}>((resolve,reject)=>{
+      if(this.closed){reject(new Error('Processamento encerrado.'));return;}
+      const next={regions,edits,resolve,reject};
+      if(this.editing){this.queued?.reject(new Error('Geração substituída por um texto mais recente.'));this.queued=next;}
+      else void this.executeEdit(next);
+    });
+  }
+  private async executeEdit(job:NonNullable<ProjectWorkerClient['queued']>){
+    this.editing=true;
+    try{job.resolve(await this.request<{parts:ProjectPart[];warnings:string[]}>({action:'edit',regions:job.regions,edits:job.edits}));}
+    catch(error){job.reject(error instanceof Error?error:new Error('Não foi possível gerar a geometria.'));}
+    finally{this.editing=false;const next=this.queued;this.queued=undefined;if(next&&!this.closed)void this.executeEdit(next);}
+  }
   export(format:'original'|'stl'|'3mf'|'zip',regions:EditableRegion[],edits:ProjectEdit[],plateId?:string){return this.request<{bytes:Uint8Array}>({action:'export',exportFormat:format,regions,edits,plateId});}
-  dispose(message='Processamento cancelado.'){this.closed=true;this.worker.terminate();for(const record of this.pending.values()){clearTimeout(record.timer);record.reject(new Error(message));}this.pending.clear();}
+  dispose(message='Processamento cancelado.'){this.closed=true;this.worker.terminate();this.queued?.reject(new Error(message));this.queued=undefined;for(const record of this.pending.values()){clearTimeout(record.timer);record.reject(new Error(message));}this.pending.clear();}
 }
 export async function fetchProjectBytes(url:string,signal:AbortSignal){
   const response=await fetch(url,{signal});if(!response.ok||!response.body)throw new Error('Não foi possível carregar o arquivo.');

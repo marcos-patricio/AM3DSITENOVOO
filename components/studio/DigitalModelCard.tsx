@@ -37,15 +37,15 @@ export default function DigitalModelCard({
             unoptimized={model.cover_image_url?.startsWith('/api/')}
             alt={model.title}
             fill
-            sizes="(max-width: 768px) 50vw, 25vw"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1536px) 25vw, 17vw"
             className="object-cover transition-transform duration-200 group-hover:scale-[1.02]"
             referrerPolicy="no-referrer"
           /> : <div className="flex h-full items-center justify-center text-zinc-500" aria-label="Modelo sem imagem de capa"><Box className="h-10 w-10" aria-hidden="true"/></div>}
         </Link>
 
         {/* Top badges */}
-        <div className="pointer-events-none absolute top-2 left-2 right-2 flex items-start justify-between gap-1.5">
-          <div className="flex flex-wrap gap-1">
+        <div className="pointer-events-none absolute inset-2">
+          <div className="absolute bottom-0 left-0 right-0 flex flex-wrap gap-1">
             <span
               className={`rounded-lg px-2 py-0.5 text-[10.5px] font-bold tracking-tight ${
                 isFree
@@ -58,7 +58,7 @@ export default function DigitalModelCard({
             {model.is_customizable && (
               <span className="inline-flex items-center gap-1 rounded-lg bg-zinc-950/85 px-2 py-0.5 text-[10px] font-semibold text-white border border-white/15">
                 <SlidersHorizontal className="h-2.5 w-2.5 text-[#ffad47]" />
-                {!dark && 'Personalizável'}
+                Personalizável
               </span>
             )}
           </div>
@@ -73,7 +73,7 @@ export default function DigitalModelCard({
               }}
               aria-label="Salvar nos favoritos"
               aria-pressed={Boolean(model.user_is_favorite)}
-              className={`pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border backdrop-blur-md transition-colors ${
+              className={`pointer-events-auto absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-lg border backdrop-blur-md transition-colors ${
                 model.user_is_favorite
                   ? 'border-red-500/40 bg-red-500/20 text-red-400'
                   : 'border-white/15 bg-black/55 text-white/75 hover:text-white'

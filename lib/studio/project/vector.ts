@@ -78,11 +78,12 @@ export function fitLayers(layers:VectorLayer[],width:number,height:number):Vecto
   return layers.map(layer=>({...layer,contours:layer.contours.map(loop=>loop.map(([x,y]):[number,number]=>[(x-(minX+maxX)/2)*scale,(y-(minY+maxY)/2)*scale]))}));
 }
 export async function vectorizeText(text:string,fontId:string,width:number,height:number,spacing:number,color:string):Promise<VectorLayer[]>{
+  text=text.normalize('NFC');
   if(!text.trim()||text.length>80)throw new Error('Digite entre 1 e 80 caracteres.');
   const font=await loadStudioFont(fontId);const size=100,scale=size/font.unitsPerEm;let x=0;
   const contours:Array<Array<[number,number]>>=[];
   for(let i=0;i<text.length;i++){
-    const glyph=font.charToGlyph(text[i]);if(i)x+=font.getKerningValue(font.charToGlyph(text[i-1]),glyph)*scale+spacing*size/Math.max(1,height);
+    const glyph=font.charToGlyph(text[i]);if(!glyph.index&&text[i].trim())throw new Error('Este caractere não está disponível na fonte do modelo. Use letras, números e acentos suportados.');if(i)x+=font.getKerningValue(font.charToGlyph(text[i-1]),glyph)*scale+spacing*size/Math.max(1,height);
     contours.push(...commandsToContours(glyph.getPath(x,0,size).commands));x+=(glyph.advanceWidth||font.unitsPerEm*.5)*scale;
   }
   return fitLayers([{color,contours}],width,height);

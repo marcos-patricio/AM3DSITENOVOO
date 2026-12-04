@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { createSupabaseAdminClient, createSupabaseServerClient, getAuthorizedAdminEmail, requireAdminUser } from '@/lib/supabase-server';
 import { DEFAULT_STUDIO_SETTINGS } from '@/lib/studio/constants';
+import { isSupportedGenerator } from '@/lib/studio/cad/generators/registry';
 import { digitalCommerceEnabled } from '@/lib/studio/mode';
 import type {
   DigitalCategory,
@@ -102,6 +103,7 @@ export async function getStudioCatalogServerData() {
     settingsRes,
     favoritesRes,
     entitlementsRes,
+    templatesRes,
   ] = await Promise.all([
     db
       .from('digital_models')
@@ -136,9 +138,10 @@ export async function getStudioCatalogServerData() {
           .eq('user_id', user.id)
           .eq('status', 'active')
       : Promise.resolve({ data: [], error: null }),
+    db.from('digital_templates').select('id,model_id,current_version_id').eq('active',true).not('current_version_id','is',null),
   ]);
 
-  if ([modelsRes, categoriesRes, collectionsRes, licensesRes, generatorsRes, settingsRes, favoritesRes, entitlementsRes].some(result => result.error)) {
+  if ([modelsRes, categoriesRes, collectionsRes, licensesRes, generatorsRes, settingsRes, favoritesRes, entitlementsRes, templatesRes].some(result => result.error)) {
     throw new Error('Catálogo indisponível. Verifique a migration complementar e tente novamente.');
   }
 
@@ -154,6 +157,8 @@ export async function getStudioCatalogServerData() {
 
   const models = rawModels.map((m) => ({
     ...m,
+    prepared_template_id: m.is_customizable ? templatesRes.data?.find(t=>t.model_id===m.id)?.id || null : null,
+    is_customizable: Boolean(m.is_customizable&&(templatesRes.data?.some(t=>t.model_id===m.id)||isSupportedGenerator(String(m.generator_slug||'')))),
     price: Number(m.price || 0),
     is_free: Boolean(m.is_free) && Number(m.price || 0) === 0,
     tags: Array.isArray(m.tags) ? m.tags : [],
@@ -252,7 +257,7 @@ export const getStudioModelBySlug = cache(async (slug: string, adminPreview = fa
     versions = (versionsRes.data as DigitalModelVersion[] | null) || [];
     model = {
       ...model,
-      prepared_template_id: template?.id || null,
+      prepared_template_id: model.is_customizable ? template?.id || null : null,
       price: Number(model.price || 0),
       is_free: Boolean(model.is_free) && Number(model.price || 0) === 0,
       tags: Array.isArray(model.tags) ? model.tags : [],

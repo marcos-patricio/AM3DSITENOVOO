@@ -13,7 +13,7 @@ export async function templateAccess(versionId:string){
   const {data:model}=await db.from('digital_models').select('*').eq('id',template.model_id).maybeSingle();
   const admin=user?.email?.trim().toLowerCase()===getAuthorizedAdminEmail();
   const {data:saved}=user?await db.from('model_configurations').select('id').eq('user_id',user.id).eq('template_version_id',versionId).limit(1).maybeSingle():{data:null};
-  const publicVersion=template.active&&template.current_version_id===versionId&&model?.active&&!model.archived_demo&&await checkUserEntitlement(model,user?.id,user?.email);
+  const publicVersion=template.active&&template.current_version_id===versionId&&model?.active&&model.is_customizable&&!model.archived_demo&&await checkUserEntitlement(model,user?.id,user?.email);
   if(!admin&&!saved&&!publicVersion)return null;
   return {db,user,admin,template,model,version:version as TemplateVersion};
 }

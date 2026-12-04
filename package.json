@@ -9,7 +9,7 @@
     "lint": "next lint",
     "test": "node tests/security.test.mjs && node tests/business.test.mjs && node tests/categories.test.mjs && node tests/studio.test.mjs && node tests/auth-store-mode.test.mjs && node tests/integration-sql.test.mjs",
     "test:cad": "node tests/studio-cad.test.mjs",
-    "test:projects": "node tests/studio-project.test.mjs && node tests/studio-v2.test.mjs",
+    "test:projects": "node tests/studio-project.test.mjs && node tests/studio-v2.test.mjs && node tests/model-customization.test.mjs",
     "typecheck": "tsc --noEmit",
     "test:http": "node tests/build-preview.mjs && node tests/studio-http.test.mjs",
     "test:seo-security": "node tests/seo-security.test.mjs"

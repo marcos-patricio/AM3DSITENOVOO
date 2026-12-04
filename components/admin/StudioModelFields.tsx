@@ -45,6 +45,9 @@ export default function StudioModelFields({ model, collections, generators, onCh
       <Field label="Ordem no catálogo"><input type="number" value={model.sort_order ?? 0} onChange={(event) => onChange({ sort_order: Number(event.target.value) })} className={inputClass} /></Field>
     </div>
     <div className="flex flex-wrap gap-5 text-xs font-semibold text-gray-700">
+      <label className="flex items-center gap-2"><input type="checkbox" checked={model.original_download_allowed!==false} onChange={e=>onChange({original_download_allowed:e.target.checked})} className="accent-primary"/>Download original permitido</label>
+      <label className="flex items-center gap-2"><input type="checkbox" checked={Boolean(model.is_customizable)} onChange={e=>onChange({is_customizable:e.target.checked})} className="accent-primary"/>Personalização ativa (exige template publicado ou gerador)</label>
+      <a href="/admin/studio/templates" className="text-primary underline">Preparar ou associar template deste modelo</a>
       <label className="flex items-center gap-2"><input type="checkbox" checked={Boolean(model.featured)} onChange={(event) => onChange({ featured: event.target.checked })} className="accent-primary" />Em destaque</label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={Boolean(model.is_new)} onChange={(event) => onChange({ is_new: event.target.checked })} className="accent-primary" />Novidade</label>
     </div>

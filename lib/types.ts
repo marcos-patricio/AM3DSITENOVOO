@@ -304,6 +304,7 @@ export interface ModelGeneratorRecord {
 }
 
 export interface DigitalModel {
+  original_download_allowed?: boolean;
   prepared_template_id?: string | null;
   author?: string | null;
   credits?: string | null;
@@ -426,6 +427,7 @@ export interface ModelConfiguration {
 }
 
 export interface StudioSettings {
+  credits_enabled?: boolean;
   digital_commerce_enabled?: boolean;
   user_asset_quota_bytes?: number;
   id?: string;

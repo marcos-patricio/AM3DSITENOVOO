@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex — revisão técnica de código e testes, sem certificação independente ou homologação visual/física",
+  "scope": [
+    "Catálogo e ficha de modelos",
+    "Contrato text-only e autorização de projetos",
+    "Substituição localizada de recurso 3MF",
+    "Privacidade de originais e revisões",
+    "Créditos bloqueados por padrão",
+    "Preservação da home/Auth/ERP"
+  ],
+  "evidence": [
+    "TypeScript, lint e build de produção aprovados localmente",
+    "Segurança, negócio, categorias, Studio, Auth, projetos/v2, CAD e SEO aprovados; 17 testes SQL passaram após preparar corretamente a fixture de Auth e a expectativa de negação anônima",
+    "HTTP isolado: catálogo/ficha, retorno ao filtro Personalizáveis, sessões, biblioteca, modos da loja, download original desabilitado e ativação de créditos recusada",
+    "Dois originais privados importados; Árvore sem região automática de texto, quatro malhas físicas manifold e frente/tampa idênticas entre versões",
+    "Seis 3MF reais gerados localmente: 23 componentes protegidos, extrusores, transformações, configurações individuais, pausa e entries imutáveis idênticos; CRC/XML/referências e STL conferidos",
+    "Feliz Natal restaura bytes exatos da origem; vazio e frase longa impraticável recusados; API recusa parâmetros protegidos e regiões duplicadas antes da RPC",
+    "Sem credenciais privadas, originais ou amostras 3MF no Git; sem escrita em Supabase de produção e sem automação visual"
+  ],
+  "findings": [
+    {
+      "id": "TEXT-ONLY-CONTRACT",
+      "status": "fixed",
+      "resolution": "Defaults versionados fixam posição, dimensão, modo, fonte, cor e relevo. Worker e API validam o contrato; SVG/assets e campos extras são recusados. Apenas administradores alteram revisões; projetos validam titularidade existente."
+    },
+    {
+      "id": "RESOURCE-PRESERVATION",
+      "status": "fixed",
+      "resolution": "Substituição ocorre na mesma identidade robusta de recurso, preservando ID, transformações e extrusor. Nenhuma booleana da moldura é necessária. Testes privados comparam todas as partes protegidas e seus metadados, não apenas medidas nominais."
+    },
+    {
+      "id": "STALE-SLICE-DATA",
+      "status": "fixed",
+      "resolution": "Após mudança geométrica são invalidados fatiamento e miniaturas antigas; originais e no-op permanecem exatos. Pausa, project_settings e modificadores não são removidos. Reimportação e CRC conferem a integridade digital."
+    },
+    {
+      "id": "SOURCE-AND-PROJECT-ACCESS",
+      "status": "fixed",
+      "resolution": "Download oficial verifica original_download_allowed no servidor. Template exige publicação, personalização habilitada e entitlement, com exceção do administrador ou dono de projeto salvo. Sem Storage público ou vinculação por metadados do cliente."
+    },
+    {
+      "id": "CREDITS-NOT-IMPLEMENTED",
+      "status": "fixed",
+      "resolution": "Flag independente default false, CHECK SQL impede true, UI desabilitada e API recusa ativação. Não existem cobrança, saldo ou pagamento fingidos. Entitlements/loja física permanecem separados."
+    },
+    {
+      "id": "FONT-AND-MEMORY",
+      "status": "fixed",
+      "resolution": "Fonte vetorial existente com licença oficial incluída; acentos NFC, caracteres ausentes e detalhes mínimos verificados. Debounce, fila limitada à geração mais recente, timeout, Worker encerrável e descarte de respostas antigas preservam a interface."
+    },
+    {
+      "id": "BROWSER-COPY-LIMIT",
+      "status": "accepted",
+      "resolution": "Quem recebe a geometria para personalização pode copiá-la; desabilitar o download oficial não é DRM. URLs assinadas emitidas permanecem válidas até expirar. Créditos não serão ativados sem entrega/cobrança controlada no servidor."
+    },
+    {
+      "id": "MANUAL-HOMOLOGATION",
+      "status": "accepted",
+      "resolution": "Abertura/fatiamento real no Bambu Studio, impressão física, aparência, toque e OAuth real continuam manuais. Fonte original desconhecida para frases novas; Feliz Natal conserva sua malha original. Limites e checklist documentados."
+    }
+  ],
+  "files": {
+    "app/admin/studio/page.tsx": "35eae07c4d83646f4d713b53b53bb6d9b5fb5db95788b07b23bbac7c08637a20",
+    "app/api/admin/studio/generators/route.ts": "838a3917dc761458c16f6b0e811b4680eb344a7efd6327ee0e08b327cd9f78db",
+    "app/api/admin/studio/models/route.ts": "0eef31517b778f9e3d094a571f5d91ff626cb52cdede96b9fa5dbcb073cdee46",
+    "app/api/studio/download/route.ts": "e689758d15ae8a85bcca04cc83f2dfaca2739ff64d55994e34cc2ee40d66bac6",
+    "app/api/studio/projects/route.ts": "b4f0f6623f7cd6c035e934a545ea7c7169d61e3f49e40b679e713c3167fa6c66",
+    "app/modelos-3d/[slug]/personalizar/page.tsx": "c994325054d5db1b46755dbc43c5cde16e03e7807f16f1f14042cf29bc7d48a8",
+    "app/modelos-3d/personalizar/page.tsx": "f47454369a77a481c0bbddbb30d17dd8eac92207838e977883aa9d710994c614",
+    "components/admin/StudioModelFields.tsx": "784fa4a68c94f271dcff69018211b072c980aff4e5e987d3ba29a63d98d601d5",
+    "components/admin/StudioTemplateWizard.tsx": "fd728d700de52981a9b2a61b6335abc8990b8d2f074afd697e392c03e93680c4",
+    "components/studio/DigitalModelCard.tsx": "abe8d641af172c12be26ef09ef80174bf585f61a877e1c1f65aaebc741785e86",
+    "components/studio/Model3DViewer.tsx": "23e2caf57ab1a69a639f21c203ddf35ecbb2a4c3ec9b0ae948d5811d43c5b01a",
+    "components/studio/ProjectEditor.tsx": "91e6ab8f6394895708aafa376fe15675e5ab96725cee6a17f7ca25e497064982",
+    "components/studio/StudioCatalogClient.tsx": "523352fe6fdbe12c23c08801ec253e4027a9ce43d0e1f20d87904ffae2021d2e",
+    "components/studio/StudioModelDetailClient.tsx": "7425658b95831d7028054b95a5bbc3ebbc13eac64637e2db11149ab5cdb89641",
+    "components/studio/TextModelWorkspace.tsx": "d4df74289a5c36e742e6f242dbd682eae9cd2ac1fd01d8204e7246d6c3f5a0d6",
+    "docs/MODEL_CUSTOMIZATION_POLAROID.md": "4cd561c019d5fb699a86f9fc6fc893ab4361d3544d5653be2f9dc01e72de5b61",
+    "lib/studio/constants.ts": "7c56962978ec207f863149f7155777649d5a7310697d0439728ad09705cd943b",
+    "lib/studio/project/client.ts": "0ddb652adc99f2d22bba4c7e34fbdb98eec287570dd82fae05939946646f1732",
+    "lib/studio/project/customize.ts": "039a57eebc053451b07410f07bc5b4776cea8a642f306f883b3a1f54a713c548",
+    "lib/studio/project/exporter.ts": "cfe7691025e4007318b73a3627ea1f4287687172dfec4b9880a757f1099d7a1d",
+    "lib/studio/project/parameters.ts": "ea48e5fb28f858bf9368f29878606396448aef1071c8f53beb601022474b6058",
+    "lib/studio/project/polaroid.ts": "6ffe6ccffe1c9dd999575e001bff4de0db23225da00ba8cfda9335d1e01aa610",
+    "lib/studio/project/types.ts": "e4223584389a3d49e5447d66935b629f2611ecdf46614727cabc6ec3937b8e9b",
+    "lib/studio/project/vector.ts": "20551c7852a338b840e738a6ff5eb3b97b18041267c0f8e54794d8917160a5c4",
+    "lib/studio/server.ts": "b9210463c2a20410c8523d7f2feaa77199afc233243da230bb20b8699f6988e8",
+    "lib/studio/templates.ts": "31237fae4dbd4fb5131c2d51141fd7bb31f73a9cf83bde84e3e711dffbdadfa2",
+    "lib/types.ts": "cf2c4eac406822287a517d1875550f50ea6242ee78f7deaa610ea5be5cc6d56f",
+    "package.json": "3969b45191908e552ff3f2950ffdaa450aff5beaf965b789a41fe5b1b316731b",
+    "public/fonts/DejaVu-LICENSE.txt": "7a083b136e64d064794c3419751e5c7dd10d2f64c108fe5ba161eae5e5958a93",
+    "supabase/diagnostics/model_customization_credits_readonly.sql": "12e56fd6659ffe44df2d5aa3dd45a2bb15d318703dd71afacb19daa420467c26",
+    "supabase/migrations/202612040003_model_customization_credits.sql": "85915c774010cdbc5c3dabeaef8ce792c30598cd280d4ad1fca87fdab09f26be",
+    "tests/helpers/project-runtime.mjs": "e5aac8ea70f791453177cb935cb283712c1c88afb775d25b6e707ca7d66d5903",
+    "tests/integration-sql.test.mjs": "0a3b1ead4f89bc2d38e9036de353d38acafd73919ec5ba87eb722e68dd6cc753",
+    "tests/model-customization.test.mjs": "cc0be5f5cf65f496c7cba039cc65a1995d86969b4273089cbc0d4473a4e11c17",
+    "tests/studio-http.test.mjs": "8bb165731f8225b64c62886ff00e46ef8d0fd5e09054b0b85ad82b92076831f0",
+    "tests/studio-v2.test.mjs": "d17baf6349725dc39dc6154a4115ea3950c9607809a8b0307356de6d9eaf154b"
+  }
+}

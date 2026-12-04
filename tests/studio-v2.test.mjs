@@ -18,6 +18,7 @@ const next={'next/server':{NextResponse:{json:(body,options={})=>({body,status:o
 const constants=load('lib/constants.ts');
 const settings=load('lib/store-settings.ts',{'./constants':constants});
 const bounded=load('lib/request-body.ts');
+const parameters=load('lib/studio/project/parameters.ts');
 const uuid='c0000000-0000-4000-8000-000000000001',other='c0000000-0000-4000-8000-000000000002';
 test('security gate resolves CodeQL extension rules and fails closed for missing metadata',()=>{
  const sarif={runs:[{tool:{driver:{name:'CodeQL'},extensions:[{name:'diff'},{name:'queries',rules:[{id:'medium',properties:{'security-severity':'5'}},{id:'high',properties:{'security-severity':'7.8'}}]}]},results:[{ruleId:'medium',rule:{toolComponent:{index:1},index:0},level:'warning'},{ruleId:'high',rule:{toolComponent:{index:1},index:1},level:'warning'}]}]};
@@ -64,15 +65,20 @@ test('project API never reads or mutates another owner and refuses private SVG r
  const chain={select:()=>chain,eq:(key,value)=>{if(key==='user_id')owner=value;if(key==='id')queryId=value;return chain;},order:()=>chain,limit:()=>chain,maybeSingle:async()=>({data:queryId===other?null:{id:uuid,user_id:uuid},error:null}),then:resolve=>resolve({data:[],error:null})};
  const db={from:()=>chain,rpc:async()=>{inserted=true;return {data:{},error:null};}};
  const region={id:'surface',modes:['raised'],maxWidthMm:20,maxHeightMm:10,minReliefMm:.2,maxReliefMm:.4,minRotationDeg:-20,maxRotationDeg:20,fonts:['real'],colors:['#000000']};
- const api=load('app/api/studio/projects/route.ts',{...next,'@/lib/studio/user':{studioUser:async()=>({user:{id:uuid},db}),userRequestAllowed:()=>true},'@/lib/studio/templates':{templateAccess:async()=>({version:{id:uuid,regions:[region]}})},'@/lib/studio/server':{isUuid:v=>/^[a-f0-9-]{36}$/.test(v)},'@/lib/request-body':bounded});
+ const api=load('app/api/studio/projects/route.ts',{...next,'@/lib/studio/project/parameters':parameters,'@/lib/studio/user':{studioUser:async()=>({user:{id:uuid},db}),userRequestAllowed:()=>true},'@/lib/studio/templates':{templateAccess:async()=>({version:{id:uuid,regions:[region]}})},'@/lib/studio/server':{isUuid:v=>/^[a-f0-9-]{36}$/.test(v)},'@/lib/request-body':bounded});
  assert.equal((await api.GET(new Request('https://local.test'))).status,200);assert.equal(owner,uuid);
  assert.equal((await api.PATCH(new Request('https://local.test',{method:'PATCH',body:JSON.stringify({id:other,title:'Changed'})}))).status,404);
  const edit={regionId:'surface',mode:'raised',widthMm:8,heightMm:4,offsetX:0,offsetY:0,rotationDeg:0,reliefMm:.2,letterSpacingMm:0,font:'real',color:'#000000',text:'AM3D',svgContent:'<svg/>'};
  assert.equal((await api.POST(new Request('https://local.test',{method:'POST',body:JSON.stringify({templateVersionId:uuid,title:'Project',edits:[edit]})}))).status,400);assert.equal(inserted,false);
+ const {svgContent,regionId,...fixed}=edit;Object.assign(region,{textOnly:true,defaults:fixed});
+ const save=change=>api.POST(new Request('https://local.test',{method:'POST',body:JSON.stringify({templateVersionId:uuid,title:'Project',edits:[{...fixed,regionId,...change}]})}));
+ assert.equal((await save({offsetX:1})).status,400);assert.equal(inserted,false,'A protected parameter never reaches the save RPC');
+ assert.equal((await save({text:'Família Silva'})).status,200);assert.equal(inserted,true);
+ inserted=false;assert.equal((await api.POST(new Request('https://local.test',{method:'POST',body:JSON.stringify({templateVersionId:uuid,title:'Project',edits:[{...fixed,regionId},{...fixed,regionId,text:'Outro'}]})}))).status,400);assert.equal(inserted,false);
 });
 test('immutable template source remains private when unpublished, except for its owner project',async()=>{
  let user=null,saved=false,active=false;
- const records={digital_template_versions:{id:uuid,template_id:uuid},digital_templates:{id:uuid,model_id:uuid,current_version_id:uuid},digital_models:{id:uuid,active:false,archived_demo:false},model_configurations:{id:uuid}};
+ const records={digital_template_versions:{id:uuid,template_id:uuid},digital_templates:{id:uuid,model_id:uuid,current_version_id:uuid},digital_models:{id:uuid,active:false,archived_demo:false,is_customizable:true},model_configurations:{id:uuid}};
  const db={from:table=>{const chain={select:()=>chain,eq:()=>chain,limit:()=>chain,maybeSingle:async()=>({data:table==='model_configurations'?(saved?records[table]:null):table==='digital_models'?{...records[table],active}:table==='digital_templates'?{...records[table],active}:records[table],error:null})};return chain;}};
  const api=load('lib/studio/templates.ts',{'server-only':{},'@/lib/supabase-server':{createSupabaseAdminClient:()=>db,createSupabaseServerClient:async()=>({auth:{getUser:async()=>({data:{user}})}}),getAuthorizedAdminEmail:()=> 'admin@test.invalid'},'@/lib/studio/server':{checkUserEntitlement:async()=>true}});
  assert.equal(await api.templateAccess(uuid),null);user={id:other,email:'visitor@test.invalid'};assert.equal(await api.templateAccess(uuid),null);

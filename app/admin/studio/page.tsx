@@ -560,6 +560,7 @@ export default function AdminStudioPage() {
                       <label className="flex items-center gap-2"><input type="checkbox" checked={Boolean(settings.digital_commerce_enabled)} onChange={(event) => setSettings({ ...settings, digital_commerce_enabled: event.target.checked })} className="accent-primary" />Ativar recursos comerciais digitais</label>
                       {settings.digital_commerce_enabled && <label className="flex items-center gap-2"><input type="checkbox" checked={settings.enable_paid_requests} onChange={(event) => setSettings({ ...settings, enable_paid_requests: event.target.checked })} className="accent-primary" />Permitir solicitações comerciais</label>}
                     </div>
+                    <fieldset disabled className="rounded-xl border border-gray-200 p-4"><legend className="px-1 text-sm font-semibold">Sistema de créditos</legend><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={false} readOnly/>Desativado — ativação indisponível</label><p className="mt-2 text-xs text-gray-500">Independente da loja física. Exige entrega controlada pelo servidor, cobrança atômica e auditoria antes da ativação. Não há pagamentos ou desconto de saldo nesta versão.</p></fieldset>
                     <button type="submit" disabled={saving} className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white disabled:opacity-40">Salvar Configurações</button>
                   </form>
                 )}

@@ -14,6 +14,7 @@ export async function PATCH(req: NextRequest) {
   const body = await readBoundedJson(req, 64 * 1024).catch(() => null);
   if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: 'Solicitação inválida ou maior que o limite permitido.' }, { status: 400 });
   if (body.kind === 'settings') {
+    if(body.credits_enabled===true)return NextResponse.json({error:'A ativação de créditos está indisponível até a entrega e cobrança server-side serem concluídas.'},{status:409});
     const{data:existing,error:readError}=await auth.supabase.from('studio_settings').select('id').order('id').limit(1).maybeSingle();
     if(readError)return NextResponse.json({error:'Não foi possível identificar as configurações do Studio.'},{status:503});
     const { data, error } = await auth.supabase

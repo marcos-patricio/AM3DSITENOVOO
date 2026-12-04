@@ -14,7 +14,7 @@ export interface Model3DViewerProps{
  onColorChange?:(hex:string)=>void;showColorPicker?:boolean;boundsLabel?:string;selectedPartId?:string;onSelectPart?:(id:string)=>void;
  onSurfaceSelect?:(surface:{partId:string;point:Vec3;normal:Vec3})=>void;
 }
-type View='iso'|'top'|'front'|'side'|'bottom';
+type View='iso'|'top'|'front'|'back'|'side'|'bottom';
 export default function Model3DViewer({parts,project,modelUrl,modelFormat='stl',dark=false,heightClassName='h-[360px] md:h-[520px]',activeColor='#f97316',onColorChange,showColorPicker=true,boundsLabel,selectedPartId,onSelectPart,onSurfaceSelect}:Model3DViewerProps){
  const frame=useRef<HTMLDivElement>(null),container=useRef<HTMLDivElement>(null),scene=useRef<THREE.Scene|null>(null),group=useRef<THREE.Group|null>(null),bed=useRef<THREE.Group|null>(null),camera=useRef<THREE.PerspectiveCamera|null>(null),controls=useRef<OrbitControls|null>(null);
  const callbacks=useRef({onSelectPart,onSurfaceSelect});callbacks.current={onSelectPart,onSurfaceSelect};
@@ -27,6 +27,7 @@ export default function Model3DViewer({parts,project,modelUrl,modelFormat='stl',
   if(preset==='iso')cam.position.set(t.x+d*.7,t.y-d*.8,t.z+d*.7);
   if(preset==='top'||preset==='bottom'){cam.up.set(0,1,0);cam.position.set(t.x,t.y,t.z+(preset==='top'?d:-d));}
   if(preset==='front')cam.position.set(t.x,t.y-d,t.z);if(preset==='side')cam.position.set(t.x+d,t.y,t.z);
+  if(preset==='back')cam.position.set(t.x,t.y+d,t.z);
   orbit.target.copy(t);orbit.update();};
  useEffect(()=>{
   if(!modelUrl||parts)return;const controller=new AbortController(),worker=new ProjectWorkerClient();let active=true;setLoading(true);setError('');
@@ -43,6 +44,7 @@ export default function Model3DViewer({parts,project,modelUrl,modelFormat='stl',
   world.add(new THREE.HemisphereLight(0xffffff,0x60646c,2.3));const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(150,-150,300);world.add(light);
   const objects=new THREE.Group(),plateGroup=new THREE.Group();world.add(objects,plateGroup);group.current=objects;bed.current=plateGroup;
   const orbit=new OrbitControls(cam,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.08;orbit.minDistance=1;orbit.maxDistance=20000;controls.current=orbit;
+  orbit.touches.ONE=THREE.TOUCH.ROTATE;orbit.touches.TWO=THREE.TOUCH.DOLLY_PAN;renderer.domElement.style.touchAction='none';
   const resize=()=>{const width=host.clientWidth,height=host.clientHeight;if(!width||!height)return;renderer.setSize(width,height);cam.aspect=width/height;cam.updateProjectionMatrix();};const observer=new ResizeObserver(resize);observer.observe(host);resize();
   let pointer:[number,number]=[0,0];const down=(event:PointerEvent)=>{pointer=[event.clientX,event.clientY];};
   const up=(event:PointerEvent)=>{if(Math.hypot(event.clientX-pointer[0],event.clientY-pointer[1])>6)return;const rect=renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height)*2+1),cam);
@@ -78,7 +80,7 @@ export default function Model3DViewer({parts,project,modelUrl,modelFormat='stl',
  useEffect(()=>{if(!parts&&loaded?.kind==='stl')group.current?.children.forEach(object=>{if(object instanceof THREE.Mesh)(object.material as THREE.MeshStandardMaterial).color.set(activeColor);});},[activeColor,loaded,parts]);
  const button=`inline-flex min-h-10 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${dark?'hover:bg-white/10':'hover:bg-gray-100'}`;
  return <div ref={frame} className={`am3d-viewer overflow-hidden rounded-xl border ${dark?'border-white/10 bg-[#15171b] text-white':'border-gray-200 bg-white text-gray-800'}`}>
-  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-current/10 px-3 py-2"><span className="text-xs font-medium">{boundsLabel||dimensions||'Visualização 3D em milímetros'}</span><div className="flex items-center gap-1">{(['iso','top','front','side','bottom'] as View[]).map((preset,i)=><button type="button" key={preset} className={button} onClick={()=>view(preset)}>{['Perspectiva','Topo','Frente','Lado','Baixo'][i]}</button>)}</div></div>
+  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-current/10 px-3 py-2"><span className="text-xs font-medium">{boundsLabel||dimensions||'Visualização 3D em milímetros'}</span><div className="flex items-center gap-1">{(['iso','top','front','back','side','bottom'] as View[]).map((preset,i)=><button type="button" key={preset} className={button} onClick={()=>view(preset)}>{['Perspectiva','Topo','Frente','Traseira','Lado','Baixo'][i]}</button>)}</div></div>
   <div className={`am3d-viewer-canvas relative ${heightClassName}`}><div ref={container} className="h-full w-full"/>{loading&&<div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/30 text-white"><Loader2 className="h-6 w-6 animate-spin"/>Lendo a geometria real do arquivo…</div>}{error&&<div role="alert" className="absolute inset-0 flex items-center justify-center bg-black/80 p-6 text-center text-sm text-white">{error}</div>}</div>
   <div className="flex flex-wrap items-center gap-1 border-t border-current/10 px-3 py-2"><button type="button" className={button} onClick={()=>view('iso')}><RotateCcw className="h-4 w-4"/>Centralizar</button><button type="button" className={button} aria-pressed={grid} onClick={()=>setGrid(!grid)}><Grid3X3 className="h-4 w-4"/>Grade</button><button type="button" className={button} aria-pressed={spin} onClick={()=>setSpin(!spin)}><Rotate3D className="h-4 w-4"/>Rotação</button><button type="button" className={button} onClick={()=>{if(document.fullscreenElement){document.exitFullscreen?.().catch(()=>toast.info('Não foi possível sair da tela cheia.'));}else if(frame.current?.requestFullscreen){frame.current.requestFullscreen().catch(()=>toast.info('Tela cheia não suportada. Abra no navegador externo para ampliar.'));}else toast.info('Tela cheia indisponível neste navegador. Abra no navegador externo para ampliar.');}}><Maximize className="h-4 w-4"/>Tela cheia</button>
    {data&&data.plates.length>1&&<label className="ml-auto text-xs">Placa<select value={plate} onChange={e=>setPlate(e.target.value)} className="ml-2 min-h-10 rounded-lg border border-current/20 bg-transparent px-2">{data.plates.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}

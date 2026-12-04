@@ -51,6 +51,7 @@ export async function exportCustomized3mf(source:ImportedProject,regions:Editabl
   // A no-op returns the exact original bytes, including unknown extensions and slice metadata.
   if(!edits.length&&source.zip)return new Uint8Array(source.original);
   const result=await customizeProject(source,regions,edits);
+  if(source.zip&&result.parts.length===source.project.parts.length&&result.parts.every((p,i)=>p===source.project.parts[i]))return new Uint8Array(source.original);
   await printableParts(result.parts); // Critical geometry errors stop the export.
   if(!source.zip)return exportPartsTo3mf(result.parts.filter(p=>p.subtype==='normal_part'),'AM3DBR personalizado');
   const zip=await openProjectPackage(source.original),documents=new Map<string,Document>(),mapping=new Map<Node,Node>(),modified=new Set<string>();
@@ -89,7 +90,9 @@ export async function exportCustomized3mf(source:ImportedProject,regions:Editabl
     }else{
       const object=mapping.get(link.object) as Element;
       if(current.positions!==original.positions)setMesh(documents.get(link.path)!,object,current,link.world);
-      const setting=config?configPart(original):undefined;applyColor(current,object,link.path,setting);modified.add(link.path);
+      const setting=config?configPart(original):undefined;
+      if(current.color!==original.color)applyColor(current,object,link.path,setting);
+      modified.add(link.path);
       if(setting)for(const stat of children(setting,'mesh_stat'))stat.setAttribute('face_count',String(current.indices.length/3));
       if(config)modified.add('Metadata/model_settings.config');
     }

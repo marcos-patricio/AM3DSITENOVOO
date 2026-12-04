@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -18,6 +18,9 @@ import {
   Share2,
   Instagram,
   Thermometer,
+  Box,
+  ChevronLeft,
+  ChevronRight,
   Weight,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -25,7 +28,6 @@ import StoreLayout from '@/components/store/StoreLayout';
 import { useViewport } from '@/hooks/use-viewport';
 import LazyModel3DViewer from './LazyModel3DViewer';
 import ParametricCustomizer from './ParametricCustomizer';
-import StudioAccountBar from './StudioAccountBar';
 import SaveModelButton from './SaveModelButton';
 import DigitalModelCard from './DigitalModelCard';
 import { isSupportedGenerator } from '@/lib/studio/cad/generators/registry';
@@ -61,15 +63,17 @@ export default function StudioModelDetailClient({
     Boolean(model.is_customizable && model.generator_slug) &&
     isSupportedGenerator(String(model.generator_slug));
 
-  const [tab, setTab] = useState<'preview' | 'customizer'>(
-    supportsCustomizer ? 'customizer' : 'preview'
-  );
+  const [tab, setTab] = useState<'preview' | 'customizer'>('preview');
   const [favorited, setFavorited] = useState(Boolean(model.user_is_favorite));
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewFormat, setPreviewFormat] = useState<'stl' | '3mf'>('stl');
   const [filamentColor, setFilamentColor] = useState('#f97316');
-  const [selectedImage, setSelectedImage] = useState(model.cover_image_url || '/images/cat-default.svg');
+  const images=[...new Set([model.cover_image_url,...model.gallery_images].filter(Boolean))];
+  const [selectedImage, setSelectedImage] = useState(images[0]||'');
+  const touch=useRef<[number,number]|null>(null);
+  const navigateImage=(delta:number)=>{if(!images.length)return;setSelectedImage(images[(Math.max(0,images.indexOf(selectedImage))+delta+images.length)%images.length]);setPreviewUrl(null);};
+  const originalAllowed=model.original_download_allowed!==false;
   const [requestingAccess, setRequestingAccess] = useState(false);
 
   const handleToggleFavorite = async () => {
@@ -187,15 +191,9 @@ export default function StudioModelDetailClient({
               <ArrowLeft className="h-4 w-4" />
               <span>Voltar para Modelos 3D</span>
             </Link>
-            <StudioAccountBar
-              user={user}
-              dark={dark}
-              redirectPath={`/modelos-3d/${model.slug}`}
-            />
           </div>
-          {model.prepared_template_id && <Link href={`/modelos-3d/${model.slug}/personalizar`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 font-semibold text-white"><SlidersHorizontal className="h-4 w-4"/>Personalizar modelo</Link>}
 
-          {!adminPreview && isMobile && entitled && files.length > 0 && <div className="rounded-2xl border border-white/10 bg-[#1a1a1f] p-4">
+          {!adminPreview && isMobile && entitled && originalAllowed && !model.prepared_template_id && files.length > 0 && <div className="rounded-2xl border border-white/10 bg-[#1a1a1f] p-4">
             <h2 className="text-base font-bold text-white">{model.title}</h2>
             <p className="mt-1 text-xs text-white/60">{isFree ? 'Download gratuito, sem cadastro' : 'Arquivos liberados para sua conta'}</p>
             <button type="button" disabled={adminPreview || downloadingId !== null} onClick={() => handleDownloadFile(files.find(file => file.is_primary)?.id || files[0].id)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#ffad47] px-4 py-3 text-sm font-bold text-[#111114] disabled:opacity-50"><Download className="h-4 w-4" />{downloadingId ? 'Preparando arquivo...' : 'Baixar modelo'}</button>
@@ -267,21 +265,22 @@ export default function StudioModelDetailClient({
                     boundsLabel={model.dimensions_mm}
                   />
                 ) : (
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-current/10 bg-zinc-900">
-                    <Image
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-current/10 bg-zinc-900" onTouchStart={e=>{touch.current=[e.touches[0].clientX,e.touches[0].clientY];}} onTouchEnd={e=>{const start=touch.current;touch.current=null;if(start){const dx=e.changedTouches[0].clientX-start[0],dy=e.changedTouches[0].clientY-start[1];if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)navigateImage(dx<0?1:-1);}}}>
+                    {selectedImage ? <Image
                       src={selectedImage}
                       unoptimized={selectedImage.startsWith('/api/')}
                       alt={model.title}
                       fill
                       className="object-cover"
                       referrerPolicy="no-referrer"
-                    />
+                    /> : <div className="flex h-full items-center justify-center text-zinc-500"><Box className="h-16 w-16" aria-label="Modelo sem foto publicada"/></div>}
+                    {images.length>1&&<><button type="button" aria-label="Foto anterior" onClick={()=>navigateImage(-1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/65 p-3 text-white focus-visible:ring-2 focus-visible:ring-primary"><ChevronLeft className="h-5 w-5"/></button><button type="button" aria-label="Próxima foto" onClick={()=>navigateImage(1)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/65 p-3 text-white focus-visible:ring-2 focus-visible:ring-primary"><ChevronRight className="h-5 w-5"/></button></>}
                   </div>
                 )}
 
 
-                {model.gallery_images.length > 0 && <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Galeria do modelo">
-                  {model.gallery_images.map((url, index) => <button key={url} type="button" onClick={() => { setSelectedImage(url); setPreviewUrl(null); }} aria-label={`Ver foto ${index + 1}`} aria-pressed={selectedImage === url} className={`relative h-20 w-24 shrink-0 overflow-hidden rounded-xl border-2 ${selectedImage === url ? 'border-primary' : 'border-transparent'}`}><Image src={url} alt={`${model.title} — foto ${index + 1}`} fill sizes="96px" unoptimized={url.startsWith('/api/')} className="object-cover" /></button>)}
+                {images.length > 1 && <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Galeria do modelo">
+                  {images.map((url, index) => <button key={url} type="button" onClick={() => { setSelectedImage(url); setPreviewUrl(null); }} aria-label={`Ver foto ${index + 1}`} aria-pressed={selectedImage === url} className={`relative h-20 w-24 shrink-0 overflow-hidden rounded-xl border-2 ${selectedImage === url ? 'border-primary' : 'border-transparent'}`}><Image src={url} alt={`${model.title} — foto ${index + 1}`} fill sizes="96px" unoptimized={url.startsWith('/api/')} className="object-cover" /></button>)}
                 </div>}
 
                 {/* Technical print guide */}
@@ -323,7 +322,7 @@ export default function StudioModelDetailClient({
                       >
                         {isFree
                           ? 'Download Gratuito'
-                          : `Premium — R$ ${Number(model.price).toFixed(2).replace('.', ',')}`}
+                          : 'Modelo da biblioteca'}
                       </span>
                       <h1 className={`mt-2 text-lg font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
                         {model.title}
@@ -352,6 +351,9 @@ export default function StudioModelDetailClient({
                   </div>
 
                   <p className="mt-3 text-xs opacity-70">{Number(model.downloads_count || 0).toLocaleString('pt-BR')} downloads · Camada: {model.layer_height_text || `${model.layer_height_mm || 0.2} mm`}</p>
+                  {model.prepared_template_id&&!adminPreview&&<Link href={`/modelos-3d/${model.slug}/personalizar`} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-primary"><SlidersHorizontal className="h-4 w-4"/>Personalizar este modelo</Link>}
+                  {supportsCustomizer&&<button type="button" onClick={()=>setTab('customizer')} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white"><SlidersHorizontal className="h-4 w-4"/>Personalizar este modelo</button>}
+                  {model.author&&<p className="mt-3 text-sm opacity-70">Por {model.author}</p>}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {isFree&&!adminPreview&&<SaveModelButton modelId={model.id}/>}
                     <button type="button" onClick={async () => { try { const url = new URL(`/modelos-3d/${model.slug}`, window.location.origin).href; if (navigator.share) await navigator.share({ title: model.title, url }); else { await navigator.clipboard.writeText(url); toast.success('Link copiado!'); } } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) toast.error('Não foi possível compartilhar. Copie o endereço do navegador.'); } }} className="inline-flex items-center gap-2 rounded-xl border border-current/20 px-3 py-2 text-xs"><Share2 className="h-4 w-4" /> Compartilhar</button>
@@ -398,7 +400,7 @@ export default function StudioModelDetailClient({
 
                   {/* Files / Entitlement Actions */}
                   <div className="mt-5 space-y-2.5">
-                    {entitled ? (
+                    {!originalAllowed ? <p className="rounded-xl border border-current/15 p-4 text-sm opacity-70">O arquivo original não está disponível para download. Use a personalização publicada para gerar seu projeto.</p> : entitled ? (
                       <>
                         {files.length > 0 ? (
                           files.map((f) => (
