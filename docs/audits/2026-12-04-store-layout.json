@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex — revisão de código e testes, sem homologação visual independente",
+  "scope": [
+    "Home nos dois modos",
+    "Navegação e contatos",
+    "Fronteira entre atendimento institucional e operações comerciais",
+    "Preservação da autorização e RLS"
+  ],
+  "evidence": [
+    "TypeScript, lint e build final de produção aprovados",
+    "9 testes de autenticação/modo e suíte SEO/segurança aprovados",
+    "HTTP com Next de produção e Supabase isolado: mesmos componentes/atalhos, zero consultas a produtos pela home fechada, orçamento via WhatsApp e reativação do catálogo/carrinho",
+    "HTTP: produtos, checkout e carrinho por URL direta permanecem bloqueados; APIs de cart/orders/coupons/quotes retornam 423; conta, biblioteca e refresh continuam funcionais",
+    "Sem alteração de migrations, RLS, APIs comerciais, callbacks, provider de autenticação ou conteúdo do repositório antigo"
+  ],
+  "findings": [
+    {
+      "id": "HOME-MODE-CONTINUITY",
+      "status": "fixed",
+      "resolution": "Os dois modos reutilizam MobileHome/DesktopHome. Categorias, cards, modal e CTAs de produtos são condicionados ao estado efetivo, inclusive com dados antigos em cache. A home alternativa e seu prefetch foram removidos."
+    },
+    {
+      "id": "CONTACT-COMMERCE-BOUNDARY",
+      "status": "fixed",
+      "resolution": "Somente a página institucional /orcamento deixa o conjunto comercial. No modo fechado, ela monta um link WhatsApp, sem upload ou escrita no site. /api/quotes e os demais endpoints comerciais mantêm seus guards e RLS originais."
+    },
+    {
+      "id": "SSR-PRIVATE-BOUNDARY",
+      "status": "fixed",
+      "resolution": "A boundary continua hidratando a configuração real, evita dados de produtos quando fechada e não altera autorização de conta. Perfil permanece concentrado no avatar, com a navegação inferior existente."
+    },
+    {
+      "id": "VISUAL-MANUAL",
+      "status": "accepted",
+      "resolution": "Comparações HTTP/DOM conferem conteúdo e classes, sem comprovar aparência por pixels ou interação real em iOS/Android. Homologação desktop/mobile e Google real permanecem manuais; não foi utilizada automação visual."
+    }
+  ],
+  "files": {
+    "app/admin/configuracoes/page.tsx": "ab0e0cb713c15dd5157bdb1d85d7647f4802064bd8e8826fb3d8e574def7b9a0",
+    "app/contato/page.tsx": "416a4f9ba57e4566865d8910d22374a81eca430bf4f6ba81b06275577835461e",
+    "app/orcamento/page.tsx": "9cb00f509862a3bdd8c9427f3ad68e1575df06e7fd97b36fcdcaf741c68273cf",
+    "components/home/DesktopHome.tsx": "b396b9d7426067d2e0b9b44ea309be6a37f1b228f1ee19116133b7adcfacc62f",
+    "components/home/HomePageClient.tsx": "e2e094710ac83a71fcf379d7b4e936aac1bced0afa8cbee9153ff9a96ee820a8",
+    "components/home/MobileHome.tsx": "b8f7278be4a75f95ea7413639bbc14d2ac0a1ae7a3c3989b7ed57e76fcc53e68",
+    "components/home/StudioHome.tsx": null,
+    "components/home/mobile/QuickLinks.tsx": "9f4f2ba492e4cc1d87b128337869f4eb3fbfe0c6d503011d08a17c50f99706fc",
+    "components/layout/DesktopHeader.tsx": "9eb9b0d6ca1eec78145df06a832702fafe5901ec2097421e5f1482c26e152891",
+    "components/seo/PublicDataBoundary.tsx": "b37c08d55f22ead1237449ba637f8c7202c5d1f9ccbc82ba9b0509b7edfa1e18",
+    "components/store/Footer.tsx": "ee8720915e861d7ea089e7122c8846ef931fab49266d8be8261d8b1cac979deb",
+    "components/store/QuickQuoteContact.tsx": "b7fac6819d39d0b7fcebac4fbe22bb7eb85d98bbc71eb7b9175b05779d069434",
+    "docs/STORE_MODE_AUTH.md": "6068c43321809b11d6eb945ed90b73b73ec3118fda899ffe1b06e455d3736c5f",
+    "lib/store-mode-paths.ts": "36b6ce3943df2b93bf4c828c68ed21a35d2cdd32559d69daa12e8ce0338f3586",
+    "tests/auth-store-mode.test.mjs": "c3f30022d170a007397538e4736415225c7a7b2bfb09d3d8843be3b2da20aac9",
+    "tests/studio-http.test.mjs": "ebcbb985398a79c838ca595d038fbdd298f4ac32ac609e0d88e5965dcb6bbabd"
+  }
+}

@@ -9,10 +9,8 @@ import StoreLayout from '@/components/store/StoreLayout';
 import DesktopHome from '@/components/home/DesktopHome';
 import MobileHome from '@/components/home/MobileHome';
 import { useViewport } from '@/hooks/use-viewport';
-import { DEFAULT_SITE_SETTINGS, STORE_SETTINGS_PUBLIC_COLUMNS } from '@/lib/constants';
-import { Product, Category, StoreSettings } from '@/lib/types';
+import { Product, Category } from '@/lib/types';
 import { useStoreMode } from '@/hooks/use-store-mode';
-import StudioHome from './StudioHome';
 
 function HomeContent() {
   const { isMobile, ready } = useViewport();
@@ -57,13 +55,12 @@ function HomeContent() {
     },
   });
 
-  const settings = sharedSettings;
-  if (!enabled) return <StoreLayout><StudioHome /></StoreLayout>;
+  const settings = { ...sharedSettings, store_enabled: enabled };
 
   if (!ready) {
     return (
       <StoreLayout>
-        <h1 className="sr-only">Impressão 3D personalizada, produtos e modelos digitais AM3DBR</h1>
+        <h1 className="sr-only">{enabled ? 'Impressão 3D personalizada, produtos e modelos digitais AM3DBR' : 'AM3DBR — modelos 3D, personalização e contato'}</h1>
         <div className="hidden md:block">
           <DesktopHome
             featuredProducts={featuredProducts}
@@ -81,7 +78,7 @@ function HomeContent() {
 
   return (
     <StoreLayout>
-        <h1 className="sr-only">Impressão 3D personalizada, produtos e modelos digitais AM3DBR</h1>
+        <h1 className="sr-only">{enabled ? 'Impressão 3D personalizada, produtos e modelos digitais AM3DBR' : 'AM3DBR — modelos 3D, personalização e contato'}</h1>
       {isMobile ? (
         <MobileHome categories={categories} settings={settings} />
       ) : (

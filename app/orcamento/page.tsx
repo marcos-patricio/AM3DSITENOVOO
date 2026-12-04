@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import StoreLayout from '@/components/store/StoreLayout';
+import QuickQuoteContact from '@/components/store/QuickQuoteContact';
 import { useViewport } from '@/hooks/use-viewport';
 import { DEFAULT_SITE_SETTINGS, STORE_SETTINGS_PUBLIC_COLUMNS } from '@/lib/constants';
 import { buildWhatsAppLink } from '@/lib/whatsapp';
@@ -42,8 +43,10 @@ function OrcamentoContent() {
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
 
+  const { settings, enabled, loading } = useStoreMode();
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ['categories'],
+    enabled,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('categories')
@@ -54,8 +57,6 @@ function OrcamentoContent() {
       return data as Category[];
     },
   });
-
-  const { settings } = useStoreMode();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,6 +103,9 @@ function OrcamentoContent() {
   const labelCls = dark
     ? 'mb-1 block text-[10.5px] font-medium uppercase tracking-[0.1em] text-white/50'
     : 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500';
+
+  if (loading) return <p role="status" className="py-8 text-center">Carregando atendimento…</p>;
+  if (!enabled) return <QuickQuoteContact settings={settings} initialDescription={initialDescription}/>;
 
   return (
     <div className={dark ? 'space-y-4' : 'min-h-screen bg-gray-50/60 pb-20'}>

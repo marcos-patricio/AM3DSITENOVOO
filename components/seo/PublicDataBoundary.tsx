@@ -1,6 +1,5 @@
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import { getPublicCategories, getPublicSettings, publicRows } from '@/lib/public-data';
-import { getStudioCatalogServerData } from '@/lib/studio/server';
 
 export default async function PublicDataBoundary({ children, scope = 'settings' }: { children: React.ReactNode; scope?: 'settings' | 'home' | 'catalog' | 'projects' }) {
   const client = new QueryClient();
@@ -8,10 +7,6 @@ export default async function PublicDataBoundary({ children, scope = 'settings' 
   const categories = settings.store_enabled && (scope === 'home' || scope === 'catalog') ? await getPublicCategories() : null;
   client.setQueryData(['store-settings'], settings);
   if (categories) client.setQueryData(['categories'], categories);
-  if (scope === 'home' && !settings.store_enabled) {
-    const catalog = await getStudioCatalogServerData();
-    client.setQueryData(['studio-home', catalog.user?.id], { models: catalog.models, categories: catalog.categories });
-  }
   if (settings.store_enabled && (scope === 'home' || scope === 'catalog')) {
     const products = await publicRows('products');
     if (products) {

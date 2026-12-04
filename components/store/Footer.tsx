@@ -43,7 +43,8 @@ export default function Footer({ settings }: { settings?: Partial<StoreSettings>
               <li><Link href="/" className="hover:text-primary transition-colors">Início</Link></li>
               {commercial && <li><Link href="/produtos" className="hover:text-primary transition-colors">Produtos</Link></li>}
               <li><Link href="/modelos-3d" className="hover:text-primary transition-colors">Modelos 3D (Studio)</Link></li>
-              {commercial && <><li><Link href="/categorias" className="hover:text-primary transition-colors">Categorias</Link></li><li><Link href="/orcamento" className="hover:text-primary transition-colors">Orçamento Rápido</Link></li><li><Link href="/projetos" className="hover:text-primary transition-colors">Projetos</Link></li></>}
+              {commercial && <><li><Link href="/categorias" className="hover:text-primary transition-colors">Categorias</Link></li><li><Link href="/projetos" className="hover:text-primary transition-colors">Projetos</Link></li></>}
+              <li><Link href="/orcamento" className="hover:text-primary transition-colors">Orçamento Rápido</Link></li>
               <li><Link href="/modelos-3d/personalizar" className="hover:text-primary transition-colors">Personalizar</Link></li>
             </ul>
           </div>
