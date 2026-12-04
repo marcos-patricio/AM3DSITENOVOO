@@ -3,8 +3,14 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import {test} from 'node:test';
+import * as React from 'react';
+import * as jsxRuntime from 'react/jsx-runtime';
+import {renderToStaticMarkup} from 'react-dom/server';
+import * as slot from '@radix-ui/react-slot';
+import * as cva from 'class-variance-authority';
+import * as icons from 'lucide-react';
 function load(file,deps={}){
- const exports={};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const exports={};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  vm.runInNewContext(code,{exports,require:name=>{if(!(name in deps))throw Error(`Unexpected dependency ${name}`);return deps[name];},process,URL,Request,Response,Headers,File,Buffer,Uint8Array,TextDecoder,TextEncoder,console,crypto:globalThis.crypto},{filename:file});return exports;
 }
 const next={'next/server':{NextResponse:{json:(body,options={})=>({body,status:options.status||200})}}};
@@ -12,6 +18,13 @@ const constants=load('lib/constants.ts');
 const settings=load('lib/store-settings.ts',{'./constants':constants});
 const bounded=load('lib/request-body.ts');
 const uuid='c0000000-0000-4000-8000-000000000001',other='c0000000-0000-4000-8000-000000000002';
+test('shared button preserves its single slotted child and accessible loading states',()=>{
+ const{Button}=load('components/ui/button.tsx',{'react':React,'react/jsx-runtime':jsxRuntime,'@radix-ui/react-slot':slot,'class-variance-authority':cva,'lucide-react':icons,'@/lib/utils':{cn:(...values)=>values.filter(Boolean).join(' ')}});
+ const link=renderToStaticMarkup(React.createElement(Button,{asChild:true,disabled:true},React.createElement('a',{href:'/modelos-3d'},'Modelos 3D')));
+ assert.match(link,/^<a /);assert.match(link,/aria-disabled="true"/);assert.match(link,/Modelos 3D<\/a>/);
+ const busy=renderToStaticMarkup(React.createElement(Button,{loading:true},'Salvar'));
+ assert.match(busy,/disabled=""/);assert.match(busy,/aria-busy="true"/);assert.match(busy,/Salvar/);
+});
 test('settings whitelist prevents schema drift, coercions and unsafe URLs',()=>{
  assert.throws(()=>settings.validateStoreSettings({id:uuid}),/não editável/);
  assert.throws(()=>settings.validateStoreSettings({mobile_bg_color:'red'}),/Cor inválida/);

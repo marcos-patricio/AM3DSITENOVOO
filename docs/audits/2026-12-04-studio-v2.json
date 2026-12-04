@@ -18,7 +18,7 @@
     "Suítes existentes de segurança, negócio, categorias, downloads, SQL e SEO aprovadas",
     "6 casos CAD existentes aprovados",
     "4 casos de projetos incluindo duas referências privadas e geometrias sintéticas aprovados",
-    "4 testes v2 de whitelist, schema, IDOR e acesso a versões aprovados",
+    "5 testes v2 de botão compartilhado, whitelist, schema, IDOR e acesso a versões aprovados",
     "Migration v2 reaplicada em PostgreSQL isolado: preservação, RLS, quota, referências e limpeza aprovadas",
     "npm audit: zero vulnerabilidades conhecidas",
     "WASM público idêntico ao pacote instalado por SHA-256"
@@ -118,6 +118,6 @@
     "tests/integration-sql.test.mjs": "f50464e36d98a86de9f15b9b4fce762a6d381159170145c46c961bb0863382a3",
     "tests/studio-http.test.mjs": "c5b682baad95e20a42f8e530c0cbb16d948174e3fb21b02b900a68d27ef2fd61",
     "tests/studio-project.test.mjs": "68eb6ccd041bdf911f98e5aa9b3fc01b04ad7bd7b68954fdb869da135e171380",
-    "tests/studio-v2.test.mjs": "decf363ebd8533364da856f4caff31d0850562628690e0b1b5827258f5c7fb1e"
+    "tests/studio-v2.test.mjs": "85479af83902e99235d4ebad6a52a2df1c5bd20855afe5e95c9ca868b80a62f5"
   }
 }

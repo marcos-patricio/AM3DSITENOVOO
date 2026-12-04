@@ -61,8 +61,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         tabIndex={asChild && (disabled || loading) ? -1 : props.tabIndex}
         onClick={event=>{if(disabled||loading){event.preventDefault();event.stopPropagation();return;}props.onClick?.(event);}}
       >
-        {loading && !asChild && <Loader2 className="animate-spin" aria-hidden="true" />}
-        {children}
+        {asChild ? children : <>{loading && <Loader2 className="animate-spin" aria-hidden="true" />}{children}</>}
       </Comp>
     )
   }
