@@ -59,10 +59,10 @@ export default function DesktopHome({
               <span className="inline-block bg-primary/10 text-primary text-xs md:text-sm font-semibold px-4 py-2 rounded-full">
                 🖨️ {config.desktop_badge_text || 'Impressão 3D Premium'}
               </span>
-              <h1 className="text-3xl sm:text-4xl md:text-6xl font-heading font-extrabold text-gray-900 leading-[1.1]">
+              <h2 className="text-3xl sm:text-4xl md:text-6xl font-heading font-extrabold text-gray-900 leading-[1.1]">
                 {config.desktop_hero_headline || 'Transforme suas'}
                 <span className="block text-primary">{config.desktop_hero_highlight || 'ideias em 3D'}</span>
-              </h1>
+              </h2>
               <p className="text-gray-500 text-base md:text-lg max-w-md mx-auto md:mx-0 leading-relaxed">
                 {config.desktop_hero_subheadline ||
                   'Peças personalizadas, chaveiros, decorações e articulados feitos com impressão 3D de alta precisão.'}

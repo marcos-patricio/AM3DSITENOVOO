@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createServerClient } from '@supabase/ssr';
+import { JSDOM } from 'jsdom';
+import sharp from 'sharp';
 import { startFixture, fixtureEnv, modelId, fileId } from './fixtures/studio-supabase.mjs';
 
 const fixture = await startFixture();
+fixture.tables.products = [{ id: 'b0000000-0000-4000-8000-000000000099', name: 'Peça de homologação SSR', description: 'Descrição real do serviço isolado de testes, renderizada sem JavaScript.', price: 25, filters: [], active: true, featured: true, image_url: '/images/am3d-logo.webp', created_at: new Date().toISOString() }];
 const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', '3011'], { env: { ...process.env, ...fixtureEnv }, stdio: ['ignore', 'pipe', 'pipe'] });
 let output = '';
 server.stdout.on('data', data => { output = (output + data).slice(-5000); });
@@ -27,7 +30,29 @@ try {
   assert.doesNotMatch(draftHtml, /Rascunho protegido/);
   assert.match(draftHtml, /noindex/);
   assert.equal((await fetch(`${base}/api/studio/models/rascunho-local`)).status, 404);
-  for (const [oldPath, target] of [['/modelos', '/modelos-3d'], ['/modelos/homologacao-local', '/modelos-3d/homologacao-local'], ['/admin/modelos', '/admin/studio']]) { const r = await fetch(base + oldPath, { redirect: 'manual' }); assert.equal(r.status, 308); assert.ok(r.headers.get('location')?.endsWith(target)); }
+  for (const [oldPath, target] of [['/modelos', '/modelos-3d'], ['/modelos/homologacao-local', '/modelos-3d/homologacao-local'], ['/admin/modelos', '/admin/studio']]) { const r = await fetch(base + oldPath, { redirect: 'manual' }); assert.equal(r.status, oldPath.startsWith('/admin') ? 308 : 301); assert.ok(r.headers.get('location')?.endsWith(target)); }
+  const robots = await (await fetch(base + '/robots.txt')).text();
+  assert.ok(robots.includes('GPTBot') && robots.includes('Allow: /') && robots.includes('/sitemap.xml'));
+  const sitemap = await (await fetch(base + '/sitemap.xml')).text();
+  assert.ok(sitemap.includes('/modelos-3d/homologacao-local'));
+  assert.ok(!sitemap.includes('/rascunho-local'));
+  const titles = new Set(), descriptions = new Set();
+  for (const path of ['/', '/produtos', '/produtos/b0000000-0000-4000-8000-000000000099', '/categorias', '/contato', '/orcamento', '/como-funciona', '/projetos', '/modelos-3d', '/modelos-3d/homologacao-local', '/modelos-3d/personalizar', '/modelos-3d/personalizar/chaveiro-nfc']) {
+    const response = await fetch(base + path);
+    const document = new JSDOM(await response.text()).window.document;
+    assert.equal(document.querySelectorAll('h1').length, 1, `H1 único no HTML SSR: ${path}`);
+    const title = document.title, description = document.querySelector('meta[name="description"]')?.content;
+    assert.ok(title && description && !titles.has(title) && !descriptions.has(description), `Metadados únicos: ${path}`);
+    titles.add(title); descriptions.add(description);
+    assert.equal(document.querySelector('link[rel="canonical"]')?.href, base + path);
+    assert.ok(!/noindex/i.test(document.querySelector('meta[name="robots"]')?.content || ''));
+    for (const block of document.querySelectorAll('script[type="application/ld+json"]')) JSON.parse(block.textContent);
+    for (const image of document.querySelectorAll('img')) assert.ok(image.hasAttribute('alt'), `ALT: ${path}`);
+    if (path === '/contato') assert.ok(document.body.textContent.includes('5500000000000'), 'Contato real presente sem executar JavaScript');
+    if (['/', '/produtos'].includes(path)) assert.ok(document.querySelector('main').textContent.includes('Peça de homologação SSR'), `Produto no conteúdo HTML sem executar JavaScript: ${path}`);
+  }
+  const denied = await fetch(base + '/api/quotes', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
+  assert.equal(denied.status, 403, 'CSRF antes de processar a solicitação');
   for (const path of ['/', '/produtos', '/catalogo', '/categorias', '/carrinho', '/orcamento', '/contato', '/projetos', '/como-funciona', '/modelos-3d/personalizar', '/modelos-3d/personalizar/chaveiro-nfc', '/admin/login']) assert.equal((await fetch(base + path)).status, 200, path);
   assert.equal((await fetch(`${base}/api/admin/studio/overview`)).status, 401);
   assert.equal((await fetch(`${base}/admin/studio`, { redirect: 'manual' })).status, 307);
@@ -66,9 +91,10 @@ try {
   const uploaded = await admin('/api/admin/studio/files', { method: 'POST', body: upload }); assert.equal(uploaded.status, 200);
   const storedFile = (await uploaded.json()).file; assert.equal(storedFile.storage_bucket, 'digital-files');
   const photoIds = [];
+  const photoBytes = await sharp({ create: { width: 16, height: 16, channels: 3, background: '#f97316' } }).png().toBuffer();
   for (let index = 0; index < 2; index++) {
     const photo = new FormData(); photo.set('modelId', createdModel.id); photo.set('kind', 'cover_image');
-    photo.set('file', new File([new Uint8Array([137,80,78,71,13,10,26,10])], `photo-${index}.png`, { type: 'image/png' }));
+    photo.set('file', new File([photoBytes], `photo-${index}.png`, { type: 'image/png' }));
     const response = await admin('/api/admin/studio/files', { method: 'POST', body: photo }); assert.equal(response.status, 200);
     const saved = await response.json(); photoIds.push(saved.image.id); assert.equal(saved.url, `/api/studio/images/${saved.image.id}`);
   }

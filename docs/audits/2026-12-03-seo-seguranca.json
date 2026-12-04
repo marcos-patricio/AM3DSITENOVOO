@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-03",
+  "status": "reviewed",
+  "standard": "OWASP Top 10:2025",
+  "reviewer": "Codex — revisão técnica solicitada pelo proprietário",
+  "scope": [
+    "Autorização e RLS versionada",
+    "APIs e limites de payload",
+    "Storage e uploads",
+    "Downloads e privacidade",
+    "ERP e preços",
+    "CAD e exportações",
+    "SSR e SEO",
+    "Dependências e CI"
+  ],
+  "evidence": [
+    "TypeScript e lint aprovados",
+    "Build de produção Node.js 22 aprovado",
+    "Testes HTTP de SSR, SEO, auth, upload e downloads aprovados",
+    "Testes de negócio, XSS e mídia aprovados",
+    "6 testes CAD aprovados",
+    "npm audit: 0 vulnerabilidades"
+  ],
+  "findings": [
+    {
+      "id": "UPLOAD-STREAM",
+      "severity": "moderate",
+      "status": "fixed",
+      "resolution": "Limite durante leitura multipart e JSON administrativo."
+    },
+    {
+      "id": "ACTIVE-MEDIA",
+      "severity": "moderate",
+      "status": "fixed",
+      "resolution": "SVG ativo recusado; imagens decodificadas, limitadas e regravadas em WebP."
+    },
+    {
+      "id": "CSRF",
+      "severity": "moderate",
+      "status": "fixed",
+      "resolution": "Origin e Fetch Metadata conferidos para mutações em todas as APIs."
+    },
+    {
+      "id": "SSR-CACHE",
+      "severity": "moderate",
+      "status": "fixed",
+      "resolution": "QueryClient criado por instância, sem singleton compartilhado entre usuários SSR."
+    },
+    {
+      "id": "JSON-LD-XSS",
+      "severity": "moderate",
+      "status": "fixed",
+      "resolution": "Serialização segura e teste contra encerramento de script."
+    },
+    {
+      "id": "PUBLICATION-GUARD",
+      "severity": "low",
+      "status": "fixed",
+      "resolution": "Consulta pública de produto filtra active=true como defesa adicional à RLS."
+    },
+    {
+      "id": "INLINE-CSP",
+      "severity": "low",
+      "status": "accepted",
+      "resolution": "CSP legada compatível com Next e CAD preservada; nonce requer homologação separada. Nenhum HTML dinâmico sem escape foi introduzido."
+    }
+  ],
+  "files": {
+    ".github/CODEOWNERS": "6557df62e0f317b9491e55a265f145a73a0f21061180364d227955dd519fc0b9",
+    ".github/dependabot.yml": "06c866a85cd0a1c3d033f0d3774ae43993506bca4984d095de7e6ab53cac95c6",
+    ".github/pull_request_template.md": "8034ecc0ad6f80d191051e0e4686e0820a94eb8d222648f24896af529dbec36d",
+    ".github/workflows/ci.yml": "848aeaa250f10975ed4f4f264a8f498543abac3c586eb747e4fdd917d9d3acb3",
+    ".github/workflows/security.yml": "755443674d80ca8c0b15cd7e76bf568c4a3fc273181a21c1248bfb694f4b09dc",
+    "app/api/admin/orders/route.ts": "a67fdd541c3582b7d07ab41df16bbae875a738225e56ae6533d5e83e72eceaa4",
+    "app/api/admin/products/route.ts": "8c307a949e3ca4e1124c695a863f2228dcbb481456cf1903edfd248b147066cc",
+    "app/api/admin/projects/route.ts": "89fae3ac952d415e526163a89473398dddb0e8f54245bdda5e93f8759229404b",
+    "app/api/admin/quotes/route.ts": "8a3de5bb3618561ddcc42caae29971fa2c32cefea8a8ac1db68d4093c63ca26d",
+    "app/api/admin/studio/entitlements/route.ts": "d6962c9c7397f719ef029474b1775ed10ff37999f06bb2a7ecdfe87a1acdb33c",
+    "app/api/admin/studio/files/route.ts": "97b8320b0871f6cd3dedf63823a49e2930fafd413f822137e9c21eb9974b6ce9",
+    "app/api/admin/studio/generators/route.ts": "89fc133029e7884e5a9cf9ee8f1d7df6e2b22ee56c7ddd083e87b8d4cfbca84e",
+    "app/api/admin/studio/models/route.ts": "bc80a8a1f6b9f2d4e4265da4381ad0579a92b22c5c478198b09595ce3e3ac52b",
+    "app/api/admin/studio/taxonomies/route.ts": "22132f3864cc75207e52c8c978ebe6aac010d58798d0a1184c2fe7be2d3f0bb3",
+    "app/api/admin/upload/route.ts": "99de0b46053da3d6336474711213c8b6a9a84d8614dfc6a57ad561b638afeacf",
+    "app/layout.tsx": "5436e8a31e61f30515674ef12c865fc87c478490cf41afadae18470b6bebbd85",
+    "components/Providers.tsx": "9cd2e16345591ef426a523879c6bd2bb2772d2f32271db568c5d8da9ef662f67",
+    "components/providers/Providers.tsx": "95601b00a546b71fa5dca495c48c3947a72de85c82f0e6ac18233ab7e9902dff",
+    "components/providers/QueryProvider.tsx": "8074ebfef78f56a18ba333982f9631a47e7b4d4ac92df57998de140b531849db",
+    "components/seo/JsonLd.tsx": "3671097532751ce0188cee989b2a22862535cde1e3a8eb4fa27b57725e8742bd",
+    "components/seo/PrintingFaq.tsx": "ed6be77e9f4fdeaae5087f00de87ed89eb51fc8fbc02a7fb233940e140b61d08",
+    "components/seo/PublicDataBoundary.tsx": "fe9ce43b2eb01cc3d6e7abbf71348657d97193a6c30cd3f6f59cbea8f1e594d5",
+    "lib/constants.ts": "20dff8a1da00643a06f4ff19b5698aa6ecc5ba0d87e0c1049e2eb5ce13606937",
+    "lib/media-upload.ts": "81743ad544c4b2c35788732a2056cefc94561e016b03b58a2995e0b0c0d4cbe4",
+    "lib/public-data.ts": "c79b3069955f1b0254c6352ebca43e1d9c60d5ff4b6a7da3f214456a90940f48",
+    "lib/query-client.ts": "7ae054c3963ff2c4a7e399215ab63ef3eef173f8ada6428bb02526763247322e",
+    "lib/request-origin.ts": "9dce35cd2addc842d205779950cd1cfff0c48e825e8546175016ad3f42d46857",
+    "lib/seo.ts": "920b28c0a1e788a44642812194dce77cf44ad8c3d349ce79d1c6892120c985ad",
+    "middleware.ts": "d3365b7c7c25432177c44c049fb25fc328ca215515226119244daecf5b4e0b5f",
+    "next.config.ts": "4fcda882e59595e698401307819e504b873d5233f9ae023afeb1c20133760e6e",
+    "package-lock.json": "33fdbb39155224c391806ee3ab4707f80d477ea7eee03e5fded55fee0f353573",
+    "package.json": "97dedfb887d1ec35d2f59c34dfc6a9edb48845a51915c86826b4e6b3ad9b1b6b",
+    "scripts/check-codeql.mjs": "00382b7f0773f165759e6b755895fc637d2b990a7b4b5d3dc646fffd5b5945a4",
+    "scripts/check-critical-audit.mjs": "c1d5f6849b73277dda3d2d3d85094c182dff4bfb58262876178c0fd055e22db7",
+    "tests/business.test.mjs": "934265837777ea80b4b6a4079e95ae29b901a8b9fe440baf331bf49341da9eea",
+    "tests/security.test.mjs": "8a5eb4d4926c5cd2856aa35e5c7becb3f5bbb6e79b9a4a9f0fe3c6fb22118835",
+    "tests/seo-security.test.mjs": "eaeed7c7b321b173fae8a48a2e12e9be5eb40e5ff5145bb6dba08e0137be29b6",
+    "tests/studio-http.test.mjs": "07180d7d4ac452637f4ffc965133baa0e721246be0534ddcdfe385ea8feffa01"
+  }
+}

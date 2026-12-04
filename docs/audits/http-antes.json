@@ -1,0 +1,210 @@
+{
+  "checkedAt": "2026-12-04T02:35:08.054Z",
+  "origin": "https://am3dimpressoes.com.br",
+  "pages": [
+    {
+      "path": "/",
+      "status": 200,
+      "location": null,
+      "type": "text/html; charset=utf-8",
+      "title": "AM3D Impressões | Loja de Impressão 3D Personalizada",
+      "h1": 2,
+      "canonical": [],
+      "robots": [],
+      "jsonLd": [
+        "Store"
+      ],
+      "security": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';, upgrade-insecure-requests",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": null
+      }
+    },
+    {
+      "path": "/robots.txt",
+      "status": 404,
+      "location": null,
+      "type": "text/html; charset=utf-8",
+      "title": "AM3D Impressões | Loja de Impressão 3D Personalizada",
+      "h1": 1,
+      "canonical": [],
+      "robots": [
+        "<meta name=\"robots\" content=\"noindex\"/>"
+      ],
+      "jsonLd": [
+        "Store"
+      ],
+      "security": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';, upgrade-insecure-requests",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": null
+      }
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 404,
+      "location": null,
+      "type": "text/html; charset=utf-8",
+      "title": "AM3D Impressões | Loja de Impressão 3D Personalizada",
+      "h1": 1,
+      "canonical": [],
+      "robots": [
+        "<meta name=\"robots\" content=\"noindex\"/>"
+      ],
+      "jsonLd": [
+        "Store"
+      ],
+      "security": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';, upgrade-insecure-requests",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": null
+      }
+    },
+    {
+      "path": "/produtos",
+      "status": 200,
+      "location": null,
+      "type": "text/html; charset=utf-8",
+      "title": "AM3D Impressões | Loja de Impressão 3D Personalizada",
+      "h1": 1,
+      "canonical": [],
+      "robots": [],
+      "jsonLd": [
+        "Store"
+      ],
+      "security": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';, upgrade-insecure-requests",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": null
+      }
+    },
+    {
+      "path": "/contato",
+      "status": 200,
+      "location": null,
+      "type": "text/html; charset=utf-8",
+      "title": "AM3D Impressões | Loja de Impressão 3D Personalizada",
+      "h1": 1,
+      "canonical": [],
+      "robots": [],
+      "jsonLd": [
+        "Store"
+      ],
+      "security": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';, upgrade-insecure-requests",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": null
+      }
+    },
+    {
+      "path": "/como-funciona",
+      "status": 200,
+      "location": null,
+      "type": "text/html; charset=utf-8",
+      "title": "AM3D Impressões | Loja de Impressão 3D Personalizada",
+      "h1": 1,
+      "canonical": [],
+      "robots": [],
+      "jsonLd": [
+        "Store"
+      ],
+      "security": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';, upgrade-insecure-requests",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": null
+      }
+    },
+    {
+      "path": "/modelos",
+      "status": 308,
+      "location": "/modelos-3d",
+      "type": null,
+      "security": {
+        "content-security-policy": "upgrade-insecure-requests",
+        "strict-transport-security": null,
+        "x-content-type-options": null,
+        "x-robots-tag": null
+      }
+    },
+    {
+      "path": "/catalogo",
+      "status": 200,
+      "location": null,
+      "type": "text/html; charset=utf-8",
+      "title": "AM3D Impressões | Loja de Impressão 3D Personalizada",
+      "h1": 1,
+      "canonical": [],
+      "robots": [],
+      "jsonLd": [
+        "Store"
+      ],
+      "security": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';, upgrade-insecure-requests",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": null
+      }
+    },
+    {
+      "path": "/modelos-3d",
+      "status": 200,
+      "location": null,
+      "type": "text/html; charset=utf-8",
+      "title": "AM3D Impressões | Loja de Impressão 3D Personalizada",
+      "h1": 1,
+      "canonical": [],
+      "robots": [],
+      "jsonLd": [
+        "Store"
+      ],
+      "security": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';, upgrade-insecure-requests",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": null
+      }
+    },
+    {
+      "path": "/admin",
+      "status": 307,
+      "location": "/admin/login",
+      "type": null,
+      "security": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';, upgrade-insecure-requests",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": null
+      }
+    },
+    {
+      "path": "/api/admin/products",
+      "status": 401,
+      "location": null,
+      "type": "application/json",
+      "security": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';, upgrade-insecure-requests",
+        "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": null
+      }
+    },
+    {
+      "path": "/.env",
+      "status": 403,
+      "location": null,
+      "type": "text/plain",
+      "security": {
+        "content-security-policy": null,
+        "strict-transport-security": null,
+        "x-content-type-options": null,
+        "x-robots-tag": null
+      }
+    }
+  ]
+}

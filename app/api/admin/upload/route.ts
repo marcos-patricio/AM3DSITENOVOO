@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/supabase-server';
 import { sanitizeInput } from '@/lib/security';
+import { readBoundedForm, PayloadTooLargeError } from '@/lib/request-body';
+import { preparePublicMedia } from '@/lib/media-upload';
+import { randomUUID } from 'node:crypto';
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -10,7 +13,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Acesso não autorizado' }, { status: 401 });
   }
 
-  const formData = await request.formData().catch(() => null);
+  let formData;
+  try { formData = await readBoundedForm(request, MAX_UPLOAD_BYTES + 64 * 1024); }
+  catch (error) { return NextResponse.json({ error: 'Envio inválido ou maior que 10 MB.' }, { status: error instanceof PayloadTooLargeError ? 413 : 400 }); }
   const file = formData?.get('file');
   const folder = sanitizeInput(formData?.get('folder') || 'general', 40).replace(/[^a-zA-Z0-9_-]/g, '');
 
@@ -21,24 +26,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'O arquivo excede o limite de 10 MB.' }, { status: 400 });
   }
 
-  const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const allowed = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'mp4', 'webm']);
-  if (!allowed.has(ext)) {
-    return NextResponse.json({ error: 'Extensão de mídia não permitida.' }, { status: 400 });
-  }
+  let media;
+  try { media = await preparePublicMedia(file); }
+  catch { return NextResponse.json({ error: 'Mídia inválida. Use PNG, JPG, WEBP, GIF, MP4 ou WEBM. SVG não é permitido.' }, { status: 400 }); }
+  const filePath = `${folder || 'general'}/${randomUUID()}.${media.extension}`;
 
-  await auth.supabase.storage.createBucket('images', { public: true }).catch(() => {});
-
-  const filePath = `${folder || 'general'}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const buffer = await file.arrayBuffer();
-
-  const { error: uploadError } = await auth.supabase.storage.from('images').upload(filePath, buffer, {
-    contentType: file.type || 'application/octet-stream',
+  const { error: uploadError } = await auth.supabase.storage.from('images').upload(filePath, media.data, {
+    contentType: media.contentType,
     upsert: false,
   });
 
   if (uploadError) {
-    return NextResponse.json({ error: uploadError.message }, { status: 500 });
+    return NextResponse.json({ error: 'Não foi possível enviar a mídia.' }, { status: 503 });
   }
 
   const {

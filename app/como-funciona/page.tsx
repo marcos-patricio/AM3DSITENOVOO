@@ -5,6 +5,7 @@ import Link from 'next/link';
 import StoreLayout from '@/components/store/StoreLayout';
 import { useViewport } from '@/hooks/use-viewport';
 import { FileUp, MessageSquare, Printer, Truck, Layers, Clock, ArrowRight } from 'lucide-react';
+import PrintingFaq from '@/components/seo/PrintingFaq';
 
 const STEPS = [
   {
@@ -128,6 +129,7 @@ function ComoFuncionaContent() {
           </div>
         </div>
       </div>
+      <PrintingFaq />
     </div>
   );
 }

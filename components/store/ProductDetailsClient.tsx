@@ -69,6 +69,7 @@ export default function ProductDetailsClient({
         .from('products')
         .select('*, categories(*)')
         .eq('id', productId)
+        .eq('active', true)
         .maybeSingle();
       if (error) return initialProduct;
       return (data as Product) || initialProduct;
@@ -343,7 +344,7 @@ export default function ProductDetailsClient({
                       activeImageIndex === idx ? 'border-[#ffad47]' : 'border-white/10'
                     }`}
                   >
-                    <Image src={url} alt="" fill className="object-cover" referrerPolicy="no-referrer" />
+                    <Image src={url} alt={`${product.name} — foto ${idx + 1}`} fill className="object-cover" referrerPolicy="no-referrer" />
                   </button>
                 ))}
               </div>

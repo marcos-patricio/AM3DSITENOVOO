@@ -1,3 +1,4 @@
+import { readBoundedJson } from '@/lib/request-body';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/supabase-server';
 import { isUuid } from '@/lib/studio/server';
@@ -10,7 +11,8 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
   }
 
-  const body = await req.json();
+  const body = await readBoundedJson(req, 64 * 1024).catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: 'Solicitação inválida ou maior que o limite permitido.' }, { status: 400 });
   if (body.kind === 'settings') {
     const { data, error } = await auth.supabase
       .from('studio_settings')

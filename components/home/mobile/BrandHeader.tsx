@@ -16,7 +16,6 @@ export default function BrandHeader({ config }: { config: StoreSettings }) {
 
   return (
     <header className="flex flex-col items-center text-center">
-      <h1 className="sr-only">AM3DBR Impressões</h1>
       <div className="flex items-center justify-center">
         <div className="relative h-44 w-44 shrink-0 sm:h-48 sm:w-48">
           <Image

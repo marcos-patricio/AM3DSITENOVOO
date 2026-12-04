@@ -1,9 +1,10 @@
-import { readBoundedForm } from '@/lib/request-body';
+import { readBoundedForm, readBoundedJson } from '@/lib/request-body';
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/supabase-server';
 import { isUuid } from '@/lib/studio/server';
 import { downloadName, validateUpload } from '@/lib/studio/upload-validation';
+import { preparePublicMedia } from '@/lib/media-upload';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -14,11 +15,16 @@ export async function POST(req: NextRequest) {
   if (!auth.authorized) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
   try {
     const form = await readBoundedForm(req, 51 * 1024 * 1024);
-    const file = form.get('file');
+    let file = form.get('file');
     const modelId = String(form.get('modelId') || '');
     const image = form.get('kind') === 'cover_image';
     if (!(file instanceof File) || !isUuid(modelId)) throw new Error('Salve o rascunho antes de enviar arquivos.');
-    const ext = await validateUpload(file, image);
+    let ext = await validateUpload(file, image);
+    if (image) {
+      const media = await preparePublicMedia(file);
+      file = new File([new Uint8Array(media.data)], `${file.name.replace(/\.[^.]+$/, '')}.webp`, { type: 'image/webp' });
+      ext = 'webp';
+    }
     const db = auth.supabase;
     const { data: model, error: modelError } = await db.from('digital_models').select('id,cover_image_url').eq('id', modelId).maybeSingle();
     if (modelError || !model) throw new Error('Modelo não encontrado.');
@@ -65,7 +71,8 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const auth = await requireAdminUser();
   if (!auth.authorized) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
-  const body = await req.json();
+  const body = await readBoundedJson(req, 64 * 1024).catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: 'Solicitação inválida ou maior que o limite permitido.' }, { status: 400 });
   const db = auth.supabase;
   if (body.kind === 'image' && Array.isArray(body.orderedIds)) {
     if (!isUuid(body.modelId || '') || !body.orderedIds.every((id: unknown) => typeof id === 'string' && isUuid(id))) return NextResponse.json({ error: 'Ordem inválida.' }, { status: 400 });
