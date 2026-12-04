@@ -18,7 +18,7 @@
     "Suítes existentes de segurança, negócio, categorias, downloads, SQL e SEO aprovadas",
     "6 casos CAD existentes aprovados",
     "4 casos de projetos incluindo duas referências privadas e geometrias sintéticas aprovados",
-    "5 testes v2 de botão compartilhado, whitelist, schema, IDOR e acesso a versões aprovados",
+    "7 testes v2 de protocolo de Worker, bloqueio SARIF, botão compartilhado, whitelist, schema, IDOR e versões aprovados",
     "Migration v2 reaplicada em PostgreSQL isolado: preservação, RLS, quota, referências e limpeza aprovadas",
     "npm audit: zero vulnerabilidades conhecidas",
     "WASM público idêntico ao pacote instalado por SHA-256"
@@ -60,6 +60,11 @@
       "resolution": "Somente servidor usa service role e segredo de hash; arquivos pessoais privados e DTOs sem paths de Storage."
     },
     {
+      "id": "CODEQL-GATE",
+      "status": "fixed",
+      "resolution": "Seleção de miniaturas ancorada e origem explícita nos Workers. O parser SARIF também resolve regras de tool.extensions e bloqueia alertas moderados/altos e regras sem metadados, com testes de regressão."
+    },
+    {
       "id": "SLICER-HOMOLOGATION",
       "status": "accepted",
       "resolution": "Comparação geométrica e leitura 3MF automatizadas passaram; importação na interface do Bambu Studio e impressão física ainda exigem homologação manual. Não há promessa de suporte integral a extensões desconhecidas."
@@ -92,6 +97,7 @@
     "app/api/studio/template-source/route.ts": "927c1c7bee699d7f8edc8b54e5450bcf090c38b8f844b2a96cc8cf83916546e8",
     "app/api/studio/templates/[id]/route.ts": "d9aa455ccb9e1f40f90f8d66889c01552b6224c233f0e127e16de02d0b6cee9e",
     "lib/store-settings.ts": "33b2392588a34e9fc7a0f565020d99140d686d15dbaf5e52d2350cce8f020ae3",
+    "lib/studio/cad/cad.worker.ts": "e2416303a38ee0c23ba8d5b27003b30ca33966ce9214cda3b0fc37c6da0ce649",
     "lib/studio/cad/fontVector.ts": "cd0ecd328c8d99c1d2354d85821b43f48b9c96df571ac795fa035f56c67e79c4",
     "lib/studio/cad/workerClient.ts": "6da2e2f5b327edc6666811b2fc282552aee080ee11831a07e9443aaa1534e3d8",
     "lib/studio/constants.ts": "c9d9f87d2cb48617c218dac17d277a5167d1f15d9ad12a12151dd888336ade8e",
@@ -100,9 +106,9 @@
     "lib/studio/project/customize.ts": "4b87076ff1bccb3b5e547361f38a74b7ed2d8cb477c659654cecdc1326daa7f3",
     "lib/studio/project/exporter.ts": "134de590f29140658bae8756241fc1050db6d33c07ec37ecb104cf8a446d7799",
     "lib/studio/project/importer.ts": "6d488554a54ccc0563ab5de22837a792a6001dff7fe27645052692ce3f413db4",
-    "lib/studio/project/metadata.ts": "97c5eef7b2f5d85c40d5f2d64c599449a6055b85025f3d923eb8e97df50f69d0",
+    "lib/studio/project/metadata.ts": "a29ddf987c76a6b87427bb2dc85807f3e9733b05ce8588fbc97ad0e265a9665d",
     "lib/studio/project/package.ts": "d0f671c9be9dfd6fc82e7d5588b924dc4967060acd87fecc51501eeebd1a5fe8",
-    "lib/studio/project/project.worker.ts": "e608e5f0c7b61f5abf6994858eb0ffc8b14667b43f5bb32c323e2ab13d15503e",
+    "lib/studio/project/project.worker.ts": "1bb82bbbd892cda0139ef5c9ffb671a943e5763d1c3c4209dde301e2f458c1ea",
     "lib/studio/project/region-assistant.ts": "abfdb2985e899d569d61c4047fe1eb3eb0b2881c60380c2bb57e047c2ac5050a",
     "lib/studio/project/types.ts": "0aab7bd8ce1e4e4e384a1d67eb97b641d30877fa008941f977de34cab9320686",
     "lib/studio/project/vector.ts": "99248227979baeed22c7db8cf844a2b3bf6ccaa474d30ecf4ff89f1aa1ab55db",
@@ -113,11 +119,12 @@
     "lib/types.ts": "7e92243db0001b9d3f3791e6316249ac25722a97f515581cc21afa27f9ee9c09",
     "package-lock.json": "06cfaa6779c46d6d2a2ceede0a8d620fb768e03d2660b1610611dafc447636c1",
     "package.json": "4832631b314744ed6789783d33ec4d0fb9c820dfa89029b31ef4d1b3c6786a8b",
+    "scripts/check-codeql.mjs": "522195169d6f19c3409fd7bcbd91e216b5f7351e6426f91d7b04ace7db178a73",
     "supabase/diagnostics/studio_v2_readonly.sql": "d64d02dd842bb90f41e4dab2eaae697522fd5605206844dd89a5ce9335c77495",
     "supabase/migrations/202612040001_am3d_studio_v2.sql": "dc775a045239e665da19b249998e8f8d9329fd65c17b35fc25ac79eeee7c04dd",
     "tests/integration-sql.test.mjs": "f50464e36d98a86de9f15b9b4fce762a6d381159170145c46c961bb0863382a3",
     "tests/studio-http.test.mjs": "c5b682baad95e20a42f8e530c0cbb16d948174e3fb21b02b900a68d27ef2fd61",
     "tests/studio-project.test.mjs": "68eb6ccd041bdf911f98e5aa9b3fc01b04ad7bd7b68954fdb869da135e171380",
-    "tests/studio-v2.test.mjs": "85479af83902e99235d4ebad6a52a2df1c5bd20855afe5e95c9ca868b80a62f5"
+    "tests/studio-v2.test.mjs": "c1419becdaa03591f94697f0b3da0c5d613bbe10b0d581287af545da04af806d"
   }
 }

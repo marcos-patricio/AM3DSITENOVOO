@@ -9,6 +9,9 @@ import {readPackageEntry} from './package';
 let source:ImportedProject|null=null;
 interface Request {id:number;action:'load'|'edit'|'export';bytes?:Uint8Array;format?:'stl'|'3mf';regions?:EditableRegion[];edits?:ProjectEdit[];exportFormat?:'original'|'stl'|'3mf'|'zip';plateId?:string}
 self.onmessage=async(event:MessageEvent<Request>)=>{
+  // Dedicated Workers normally report an empty origin. Reject window contexts
+  // and any explicit foreign origin without breaking the dedicated channel.
+  if(typeof document!=='undefined'||(event.origin!==''&&event.origin!==self.location.origin))return;
   const request=event.data;
   try{
     let result:unknown;

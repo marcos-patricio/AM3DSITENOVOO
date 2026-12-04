@@ -9,15 +9,30 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import * as slot from '@radix-ui/react-slot';
 import * as cva from 'class-variance-authority';
 import * as icons from 'lucide-react';
-function load(file,deps={}){
+import {inspectSarif} from '../scripts/check-codeql.mjs';
+function load(file,deps={},globals={}){
  const exports={};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
- vm.runInNewContext(code,{exports,require:name=>{if(!(name in deps))throw Error(`Unexpected dependency ${name}`);return deps[name];},process,URL,Request,Response,Headers,File,Buffer,Uint8Array,TextDecoder,TextEncoder,console,crypto:globalThis.crypto},{filename:file});return exports;
+ vm.runInNewContext(code,{exports,require:name=>{if(!(name in deps))throw Error(`Unexpected dependency ${name}`);return deps[name];},process,URL,Request,Response,Headers,File,Buffer,Uint8Array,TextDecoder,TextEncoder,console,crypto:globalThis.crypto,...globals},{filename:file});return exports;
 }
 const next={'next/server':{NextResponse:{json:(body,options={})=>({body,status:options.status||200})}}};
 const constants=load('lib/constants.ts');
 const settings=load('lib/store-settings.ts',{'./constants':constants});
 const bounded=load('lib/request-body.ts');
 const uuid='c0000000-0000-4000-8000-000000000001',other='c0000000-0000-4000-8000-000000000002';
+test('security gate resolves CodeQL extension rules and fails closed for missing metadata',()=>{
+ const sarif={runs:[{tool:{driver:{name:'CodeQL'},extensions:[{name:'diff'},{name:'queries',rules:[{id:'medium',properties:{'security-severity':'5'}},{id:'high',properties:{'security-severity':'7.8'}}]}]},results:[{ruleId:'medium',rule:{toolComponent:{index:1},index:0},level:'warning'},{ruleId:'high',rule:{toolComponent:{index:1},index:1},level:'warning'}]}]};
+ assert.equal(inspectSarif(sarif).length,2);
+ assert.equal(inspectSarif({runs:[{tool:{driver:{name:'CodeQL'}},results:[{ruleId:'unknown',level:'warning'}]}]}).length,1);
+ assert.deepEqual(inspectSarif({runs:[{tool:{driver:{name:'CodeQL'}},results:[]}]}),[]);
+});
+test('dedicated project worker rejects foreign origins before loading any geometry',async()=>{
+ let imported=0;const messages=[],self={location:{origin:'https://am3dimpressoes.com.br'},postMessage:value=>messages.push(value)};
+ load('lib/studio/project/project.worker.ts',{'./importer':{importPrintProject:async()=>{imported++;return {project:{parts:[],entries:[]}};}},'./customize':{},'./exporter':{},'../cad/exporters':{},'jszip':{},'./package':{}},{self});
+ const data={id:1,action:'load',bytes:new Uint8Array([1]),format:'stl'};
+ await self.onmessage({origin:'https://evil.invalid',data});assert.equal(imported,0);
+ await self.onmessage({origin:'',data});assert.equal(imported,1);assert.equal(messages[0].ok,true);
+ await self.onmessage({origin:self.location.origin,data});assert.equal(imported,2);
+});
 test('shared button preserves its single slotted child and accessible loading states',()=>{
  const{Button}=load('components/ui/button.tsx',{'react':React,'react/jsx-runtime':jsxRuntime,'@radix-ui/react-slot':slot,'class-variance-authority':cva,'lucide-react':icons,'@/lib/utils':{cn:(...values)=>values.filter(Boolean).join(' ')}});
  const link=renderToStaticMarkup(React.createElement(Button,{asChild:true,disabled:true},React.createElement('a',{href:'/modelos-3d'},'Modelos 3D')));

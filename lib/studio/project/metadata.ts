@@ -6,7 +6,7 @@ export interface PrintMetadata {
 export function projectPrintMetadata(project:PrintProject):PrintMetadata{return {
  kind:project.kind,sourceSha256:project.sourceSha256,printer:project.printer,settings:project.settings,bounds:project.bounds,plates:project.plates,
  components:project.parts.map(part=>({name:part.name,subtype:part.subtype,plateId:part.plateId,bounds:part.bounds})),warnings:project.warnings,
- thumbnails:project.entries.filter(name=>/thumbnail|Metadata\/plate_\d+\.png$/i.test(name)).slice(0,32),
+ thumbnails:project.entries.filter(name=>/^(?:Metadata\/(?:plate_\d+|thumbnail)\.png|Auxiliaries\/\.thumbnails\/[^/]+\.png)$/i.test(name)).slice(0,32),
 };}
 export function parsePrintMetadata(raw:string):PrintMetadata {
  if(raw.length>65536)throw new Error('Metadados acima de 64 KB.');
