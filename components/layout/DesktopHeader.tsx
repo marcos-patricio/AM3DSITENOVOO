@@ -3,12 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
 import { ShoppingCart, Search, Menu, X } from 'lucide-react';
 import { useCart } from '@/hooks/use-cart';
 import { motion, AnimatePresence } from 'motion/react';
 import { Category, StoreSettings } from '@/lib/types';
-import { BRAND_LOGO_URL } from '@/lib/constants';
+import BrandLogo from '@/components/brand/BrandLogo';
 import { normalizeCategoryName, resolveCategoryReference } from '@/lib/categories';
 
 interface DesktopHeaderProps {
@@ -72,16 +71,7 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
           <div className="flex items-center h-16 md:h-20 gap-4">
             {/* Logo */}
             <Link href="/" className="shrink-0 flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="AM3D — Início">
-              <div className="relative h-12 w-12 md:h-14 md:w-14">
-                <Image
-                  src={BRAND_LOGO_URL}
-                  alt="AM3D Impressões"
-                  fill
-                  className="object-contain"
-                  sizes="(min-width: 768px) 56px, 48px"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
+              <BrandLogo size="header" />
             </Link>
 
             {/* Desktop navigation */}

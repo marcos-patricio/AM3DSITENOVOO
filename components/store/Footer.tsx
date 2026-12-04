@@ -2,9 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { Phone, Mail, Instagram } from 'lucide-react';
-import { BRAND_LOGO_URL } from '@/lib/constants';
+import BrandLogo from '@/components/brand/BrandLogo';
 import { StoreSettings } from '@/lib/types';
 import { buildWhatsAppLink } from '@/lib/whatsapp';
 
@@ -19,18 +18,7 @@ export default function Footer({ settings }: { settings?: Partial<StoreSettings>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 md:gap-10">
           {/* Brand */}
           <div className="sm:col-span-2 md:col-span-1">
-            <div className="relative h-24 w-24 mb-4">
-              <div className="relative h-full w-full">
-                <Image
-                  src={BRAND_LOGO_URL}
-                  alt="AM3D Impressões"
-                  fill
-                  className="object-contain"
-                  sizes="96px"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-            </div>
+            <BrandLogo size="footer" className="mb-4" />
             <p className="text-xs md:text-sm text-gray-400 leading-relaxed max-w-xs">
               Impressão 3D de alta qualidade. Peças personalizadas, articuladas, decorativas e muito mais.
             </p>

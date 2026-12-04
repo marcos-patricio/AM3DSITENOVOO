@@ -3,11 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import Image from 'next/image';
 import { LayoutDashboard, Package, FolderOpen, Tag, Settings, SlidersHorizontal, Menu, X, LogOut, ExternalLink, ChevronRight, Loader2, Users, ShoppingCart, Box, BarChart3, FileText, Layers, Sparkles } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
-import { BRAND_LOGO_URL } from '@/lib/constants';
+import BrandLogo from '@/components/brand/BrandLogo';
 
 const navItems = [
   { path: '/admin', icon: LayoutDashboard, label: 'Dashboard', exact: true },
@@ -96,15 +95,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Logo */}
         <div className="p-5 border-b border-gray-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="relative h-9 w-9">
-              <Image 
-                src={BRAND_LOGO_URL} 
-                alt="AM3D" 
-                fill
-                className="object-contain" 
-                referrerPolicy="no-referrer"
-              />
-            </div>
+            <BrandLogo size="admin" />
             <div>
               <p className="font-heading font-bold text-xs text-gray-900">AM3D</p>
               <p className="text-xs text-gray-400">Painel Admin</p>
@@ -167,15 +158,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           >
             <Menu className="h-5 w-5" />
           </button>
-          <div className="relative h-7 w-7 ml-2">
-            <Image 
-              src={BRAND_LOGO_URL} 
-              alt="AM3D" 
-              fill
-              className="object-contain" 
-              referrerPolicy="no-referrer"
-            />
-          </div>
+          <BrandLogo size="compact" className="ml-2" />
           <span className="ml-1.5 text-xs font-semibold text-gray-400">Admin</span>
         </header>
         <main className="flex-1 p-4 md:p-8 overflow-auto">

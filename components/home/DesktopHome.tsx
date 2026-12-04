@@ -10,6 +10,7 @@ import ProductModal from '@/components/store/ProductModal';
 import { Product, Category, StoreSettings } from '@/lib/types';
 import { BRAND_LOGO_URL, DEFAULT_SITE_SETTINGS } from '@/lib/constants';
 import { buildWhatsAppLink } from '@/lib/whatsapp';
+import BrandLogo, { isBrandLogoSource } from '@/components/brand/BrandLogo';
 
 const perks = [
   { icon: Truck, title: 'Envio rápido', desc: 'Entregamos para todo o Brasil', color: 'text-blue-500', bg: 'bg-blue-50' },
@@ -34,9 +35,8 @@ export default function DesktopHome({
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const config = settings || DEFAULT_SITE_SETTINGS;
   const displayFeatured = featuredProducts.length > 0 ? featuredProducts : allProducts.slice(0, 4);
-  const heroImage = config.desktop_hero_image_url && config.desktop_hero_image_url !== '/images/am3d-logo.svg'
-    ? config.desktop_hero_image_url
-    : BRAND_LOGO_URL;
+  const heroImage = config.desktop_hero_image_url?.trim() || BRAND_LOGO_URL;
+  const brandHero = isBrandLogoSource(heroImage);
   const whatsappUrl = buildWhatsAppLink(
     config.whatsapp,
     'Olá! Gostaria de pedir uma peça personalizada na AM3D Impressões.'
@@ -89,8 +89,9 @@ export default function DesktopHome({
               transition={{ duration: 0.5, delay: 0.1 }}
               className="flex-1 flex justify-center"
             >
-              <div className="relative">
-                <div className="absolute inset-0 bg-primary/20 rounded-full blur-3xl scale-125" />
+              {brandHero ? (
+                <BrandLogo size="hero" shadow priority />
+              ) : (
                 <div className="relative w-64 h-64 md:w-80 md:h-80 rounded-3xl shadow-2xl shadow-primary/20 overflow-hidden">
                   <Image
                     src={heroImage}
@@ -102,7 +103,7 @@ export default function DesktopHome({
                     priority
                   />
                 </div>
-              </div>
+              )}
             </motion.div>
           </div>
         </div>

@@ -2,11 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Home, Boxes, Box, FileText, Phone, ShoppingBag, ChevronLeft } from 'lucide-react';
 import { useCart } from '@/hooks/use-cart';
-import { BRAND_LOGO_URL } from '@/lib/constants';
+import BrandLogo from '@/components/brand/BrandLogo';
 import { cn } from '@/lib/utils';
 
 interface MobileNavigationProps {
@@ -53,16 +52,7 @@ export function MobileTopBar({ onCartOpen, primaryColor = '#ffad47' }: MobileNav
       <div className="mx-auto flex h-full max-w-lg items-center justify-between px-3.5">
         {isHome ? (
           <Link href="/" className="flex items-center gap-2 focus-visible:outline-none">
-            <div className="relative h-9 w-9 shrink-0">
-              <Image
-                src={BRAND_LOGO_URL}
-                alt="AM3D Impressões"
-                fill
-                className="object-contain"
-                sizes="36px"
-                referrerPolicy="no-referrer"
-              />
-            </div>
+            <BrandLogo size="compact" />
             <div className="leading-none">
               <span className="block text-[13px] font-bold tracking-tight text-white">AM3D</span>
               <span className="block text-[9px] uppercase tracking-[0.16em] text-white/45">Impressões 3D</span>
