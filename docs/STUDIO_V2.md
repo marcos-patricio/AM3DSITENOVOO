@@ -36,6 +36,12 @@ Habilite o provedor Email, cadastro e confirmação de e-mail para oferecer a cr
 
 ## Como publicar um modelo gratuito
 
+### Logo e links dos e-mails de autenticação
+
+Use `https://am3dimpressoes.com.br/images/am3d-email-logo.png` no atributo `src` da imagem dos templates. O PNG tem 512 × 512 pixels, recorte circular e transparência externa, derivado da logo original. É servido como arquivo público, sem otimização WebP ou autenticação; não substitui a logo da interface.
+
+Nos botões de confirmação e recuperação, preserve `href="{{ .ConfirmationURL }}"` para manter o fluxo gerado pelo Supabase. O código envia confirmação e Google para `/auth/callback?next=...`; recuperação usa `/auth/callback?next=%2Fconta%3Fmode%3Dpassword`. O callback troca o código pela sessão e aceita somente destinos internos. Cadastro e definição de nova senha exigem **12 caracteres** na interface; mantenha o mesmo mínimo no Supabase.
+
 Em `/admin/studio`, cadastre título, descrição, categoria/coleção, licença, créditos e instruções. Salve o rascunho, envie imagens e STL/3MF/ZIP com o gerenciador existente, selecione capa e ordem. Publique e copie o link individual. `/modelos` e seus links antigos continuam redirecionando para `/modelos-3d`.
 
 Não existe cadastro obrigatório para visualizar, personalizar ou baixar um modelo público gratuito. Arquivos comerciais históricos não são convertidos em gratuitos. O modo comercial global começa desligado; o administrador pode habilitá-lo explicitamente nas configurações do Studio no futuro.

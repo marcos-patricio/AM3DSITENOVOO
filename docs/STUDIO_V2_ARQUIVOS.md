@@ -1,5 +1,7 @@
 # Arquivos desta entrega
 
+- `public/images/am3d-email-logo.png` — PNG circular com transparência externa para os e-mails de autenticação; logo da interface preservada.
+
 Lista das alterações na branch `feat/am3d-studio-v2`, além deste índice e do relatório `docs/audits/2026-12-04-studio-v2.json`. A main e o repositório antigo não foram alterados.
 
 - `.github/workflows/ci.yml`
