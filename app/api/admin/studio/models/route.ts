@@ -1,3 +1,4 @@
+import { readBoundedJson } from '@/lib/request-body';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/supabase-server';
 import { isUuid, slugifyStudio } from '@/lib/studio/server';
@@ -10,7 +11,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
   }
 
-  const body = await req.json();
+  const body = await readBoundedJson(req, 64 * 1024).catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: 'Solicitação inválida ou maior que o limite permitido.' }, { status: 400 });
   if (body.id && (typeof body.id !== 'string' || !isUuid(body.id))) return NextResponse.json({ error: 'Identificador inválido.' }, { status: 400 });
   const title = String(body.title || '').trim().slice(0, 160);
   if (!title) {

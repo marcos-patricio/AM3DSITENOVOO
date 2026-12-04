@@ -1,16 +1,16 @@
 import { StoreSettings } from './types';
 
-export const BRAND_LOGO_URL = '/images/am3d-logo.png';
+export const BRAND_LOGO_URL = '/images/am3d-logo.webp';
 
 export const MEDIA_ASSETS = {
   logo: BRAND_LOGO_URL,
-  mobileHero: '/images/mobile-hero-3d.svg',
-  mobileBanner: '/images/mobile-banner-3d.svg',
+  mobileHero: '/images/mobile-hero-3d.webp',
+  mobileBanner: '/images/mobile-banner-3d.webp',
   categories: {
-    chaveiros: '/images/cat-chaveiros.svg',
-    decoracoes: '/images/cat-decoracoes.svg',
-    articulados: '/images/cat-articulados.svg',
-    default: '/images/cat-default.svg',
+    chaveiros: '/images/cat-chaveiros.webp',
+    decoracoes: '/images/cat-decoracoes.webp',
+    articulados: '/images/cat-articulados.webp',
+    default: '/images/cat-default.webp',
   },
 } as const;
 

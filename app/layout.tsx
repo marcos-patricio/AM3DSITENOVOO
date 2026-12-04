@@ -2,12 +2,16 @@ import type { Metadata, Viewport } from 'next';
 import Providers from '@/components/providers/Providers';
 import ChunkErrorHandler from '@/components/ChunkErrorHandler';
 import { BRAND_LOGO_URL } from '@/lib/constants';
+import { siteOrigin } from '@/lib/seo';
+import { getPublicSettings } from '@/lib/public-data';
+import JsonLd from '@/components/seo/JsonLd';
+import PublicDataBoundary from '@/components/seo/PublicDataBoundary';
 import './globals.css';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const SITE_URL = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://am3dimpressoes.com.br';
+const SITE_URL = siteOrigin();
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -27,6 +31,7 @@ export const metadata: Metadata = {
   },
   description:
     'AM3D Impressões: peças personalizadas em impressão 3D, chaveiros, decorações, articulados e orçamentos sob medida para todo o Brasil.',
+  robots: { index: true, follow: true },
   keywords: [
     'impressão 3D',
     'peças personalizadas 3D',
@@ -65,27 +70,26 @@ export const metadata: Metadata = {
   },
 };
 
-const organizationJsonLd = {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const settings = await getPublicSettings();
+  const organizationJsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'Store',
-  name: 'AM3D Impressões',
+  '@type': 'Organization',
+  '@id': `${SITE_URL}/#organization`,
+  name: settings.store_name,
   url: SITE_URL,
   logo: `${SITE_URL}${BRAND_LOGO_URL}`,
   description:
     'Impressão 3D sob medida, peças decorativas, chaveiros personalizados, articulados e protótipos.',
-  sameAs: ['https://www.instagram.com/am3dbr/'],
+  ...(settings.whatsapp ? { telephone: settings.whatsapp } : {}),
+  ...(settings.contact_email ? { email: settings.contact_email } : {}),
+  ...(settings.address ? { address: settings.address } : {}),
+  sameAs: [settings.instagram_url, settings.facebook_url].filter((url): url is string => Boolean(url && /^https:\/\//.test(url))),
 };
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
       <body suppressHydrationWarning>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(organizationJsonLd),
-          }}
-        />
+        <JsonLd data={organizationJsonLd} />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -148,7 +152,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <Providers>
           <ChunkErrorHandler />
-          {children}
+          <PublicDataBoundary>{children}</PublicDataBoundary>
         </Providers>
       </body>
     </html>

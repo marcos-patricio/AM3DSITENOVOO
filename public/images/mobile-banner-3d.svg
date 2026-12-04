@@ -4,7 +4,7 @@
       <stop offset="0%" stop-color="#ffad47" stop-opacity="0.32"/>
       <stop offset="70%" stop-color="#f97316" stop-opacity="0.06"/>
       <stop offset="100%" stop-color="#141414" stop-opacity="0"/>
-    </linearGradient>
+    </radialGradient>
   </defs>
   <rect width="800" height="360" fill="#141414"/>
   <rect width="800" height="360" fill="url(#bannerGlow)"/>

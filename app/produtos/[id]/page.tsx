@@ -6,6 +6,9 @@ import { Product } from '@/lib/types';
 import { BRAND_LOGO_URL } from '@/lib/constants';
 import { getProductBasePrice } from '@/lib/pricing';
 import ProductDetailsClient from '@/components/store/ProductDetailsClient';
+import { notFound } from 'next/navigation';
+import { pageMetadata, breadcrumbSchema } from '@/lib/seo';
+import JsonLd from '@/components/seo/JsonLd';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +20,7 @@ async function getProductById(id: string): Promise<Product | null> {
       .from('products')
       .select('*, categories(*)')
       .eq('id', id)
+      .eq('active', true)
       .maybeSingle();
     return (data as Product) || null;
   } catch {
@@ -34,8 +38,8 @@ export async function generateMetadata({
 
   if (!product) {
     return {
-      title: 'Produto',
-      description: 'Detalhes da peça em impressão 3D da AM3D Impressões.',
+      title: 'Produto não encontrado',
+      robots: { index: false, follow: false },
     };
   }
 
@@ -44,8 +48,7 @@ export async function generateMetadata({
   const desc = (product.description || product.full_description || 'Peça personalizada em impressão 3D.') + priceDesc;
 
   return {
-    title: product.name,
-    description: desc.slice(0, 160),
+    ...pageMetadata(product.name, desc.slice(0, 160), `/produtos/${product.id}`),
     openGraph: {
       title: `${product.name} | AM3D Impressões`,
       description: desc.slice(0, 160),
@@ -61,6 +64,7 @@ export default async function ProductDetailsPage({
 }) {
   const { id } = await params;
   const initialProduct = await getProductById(id);
+  if (!initialProduct) notFound();
 
   const jsonLd = initialProduct
     ? {
@@ -91,7 +95,8 @@ export default async function ProductDetailsPage({
 
   return (
     <>
-      {jsonLd && <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>}
+      {jsonLd && <JsonLd data={jsonLd} />}
+      <JsonLd data={breadcrumbSchema([{ name: 'Início', path: '/' }, { name: 'Produtos', path: '/produtos' }, { name: initialProduct.name, path: `/produtos/${id}` }])} />
       <Suspense fallback={null}>
         <ProductDetailsClient productId={id} initialProduct={initialProduct} />
       </Suspense>

@@ -1,19 +1,28 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { isAllowedMutation } from '@/lib/request-origin';
 
 export async function middleware(request: NextRequest) {
+  if (!isAllowedMutation(request)) return NextResponse.json({ error: 'Origem não autorizada.' }, { status: 403, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
   let response = NextResponse.next({
     request: {
       headers: request.headers,
     },
   });
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  response.headers.set('Cache-Control', 'private, no-store');
+  if (!request.nextUrl.pathname.startsWith('/admin') && !request.nextUrl.pathname.startsWith('/api/admin')) return response;
   const recreateResponse = () => {
     const pendingCookies = response.cookies.getAll();
+    const pendingHeaders = new Headers(response.headers);
     response = NextResponse.next({ request: { headers: request.headers } });
     pendingCookies.forEach(cookie => response.cookies.set(cookie));
+    pendingHeaders.forEach((value, key) => { if (!key.startsWith('x-middleware')) response.headers.set(key, value); });
   };
   const withSessionCookies = (result: NextResponse) => {
     response.cookies.getAll().forEach(cookie => result.cookies.set(cookie));
+    result.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    result.headers.set('Cache-Control', 'private, no-store');
     return result;
   };
 
@@ -99,5 +108,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*'],
+  matcher: ['/admin/:path*', '/api/:path*'],
 };

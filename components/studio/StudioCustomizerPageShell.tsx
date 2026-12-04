@@ -68,6 +68,7 @@ export default function StudioCustomizerPageShell({
             })}
           </div>
 
+          <h1 className="text-xl font-bold">{GENERATOR_REGISTRY[generatorSlug as keyof typeof GENERATOR_REGISTRY]?.title || 'Personalize sua peça 3D'}</h1>
           <ParametricCustomizer
             generatorSlug={generatorSlug}
             dark={dark}

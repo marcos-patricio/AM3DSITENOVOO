@@ -194,7 +194,7 @@ export default function StudioModelDetailClient({
           </div>
 
           {!adminPreview && isMobile && entitled && files.length > 0 && <div className="rounded-2xl border border-white/10 bg-[#1a1a1f] p-4">
-            <h1 className="text-base font-bold text-white">{model.title}</h1>
+            <h2 className="text-base font-bold text-white">{model.title}</h2>
             <p className="mt-1 text-xs text-white/60">{isFree ? 'Download gratuito, sem cadastro' : 'Arquivos liberados para sua conta'}</p>
             <button type="button" disabled={adminPreview || downloadingId !== null} onClick={() => handleDownloadFile(files.find(file => file.is_primary)?.id || files[0].id)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#ffad47] px-4 py-3 text-sm font-bold text-[#111114] disabled:opacity-50"><Download className="h-4 w-4" />{downloadingId ? 'Preparando arquivo...' : 'Baixar modelo'}</button>
           </div>}

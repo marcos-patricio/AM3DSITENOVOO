@@ -1,3 +1,4 @@
+import { readBoundedJson } from '@/lib/request-body';
 import { NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/supabase-server';
 import { isValidUUID } from '@/lib/security';

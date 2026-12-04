@@ -167,12 +167,13 @@ function cookieStore() {
     getAll: () => [...values.values()] };
 }
 const { middleware: refreshMiddleware } = load('middleware.ts', {
+  '@/lib/request-origin': load('lib/request-origin.ts'),
   '@supabase/ssr': { createServerClient: (_url, _key, options) => ({ auth: { getUser: async () => {
     options.cookies.set('session.0', 'chunk-a', { httpOnly: true });
     options.cookies.set('session.1', 'chunk-b', { httpOnly: true });
     return { data: { user: { email: process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'marcos.patricio1998@gmail.com' } } };
   } } }) },
-  'next/server': { NextResponse: { next: () => ({ cookies: cookieStore() }) } },
+  'next/server': { NextResponse: { next: () => ({ cookies: cookieStore(), headers: new Headers() }) } },
 });
 const refreshed = await refreshMiddleware({ headers: new Headers(), cookies: cookieStore(), nextUrl: { pathname: '/admin/studio' }, url: 'https://am3d.example/admin/studio' });
 assert.equal(refreshed.cookies.getAll().length, 2, 'Every refreshed cookie chunk must reach the browser');

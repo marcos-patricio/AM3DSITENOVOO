@@ -7,9 +7,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: process.cwd(),
   redirects: async () => [
-    { source: '/images/am3d-logo.svg', destination: '/images/am3d-logo.png', permanent: true },
-    { source: '/modelos', destination: '/modelos-3d', permanent: true },
-    { source: '/modelos/:slug', destination: '/modelos-3d/:slug', permanent: true },
+    { source: '/:path*', has: [{ type: 'host', value: 'www.am3dimpressoes.com.br' }], destination: 'https://am3dimpressoes.com.br/:path*', statusCode: 301 },
+    { source: '/catalogo', destination: '/produtos', statusCode: 301 },
+    { source: '/images/am3d-logo.svg', destination: '/images/am3d-logo.webp', statusCode: 301 },
+    { source: '/images/am3d-logo.png', destination: '/images/am3d-logo.webp', statusCode: 301 },
+    ...['cat-articulados', 'cat-chaveiros', 'cat-decoracoes', 'cat-default', 'mobile-hero-3d', 'mobile-banner-3d'].map(name => ({ source: `/images/${name}.svg`, destination: `/images/${name}.webp`, statusCode: 301 })),
+    { source: '/modelos', destination: '/modelos-3d', statusCode: 301 },
+    { source: '/modelos/:slug', destination: '/modelos-3d/:slug', statusCode: 301 },
     { source: '/admin/modelos', destination: '/admin/studio', permanent: true },
   ],
   headers: async () => {
@@ -148,6 +152,7 @@ const nextConfig: NextConfig = {
     return config;
   },
   images: {
+    formats: ['image/webp'],
     dangerouslyAllowSVG: true,
     contentDispositionType: 'attachment',
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",

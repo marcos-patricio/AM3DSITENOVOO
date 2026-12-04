@@ -116,8 +116,9 @@ await runTest('Codebase contains no PARSER_MEDIA_TYPE or application/xhtml+xml c
 await runTest('All dangerouslySetInnerHTML usages are strictly audited', () => {
   const rootDir = path.resolve('.');
   const allowedOccurrences = [
-    // The only authorized usage is the hardcoded error event listener in app/layout.tsx
+    // Static recovery script and the JSON-LD serializer covered by executable XSS tests.
     path.normalize('app/layout.tsx'),
+    path.normalize('components/seo/JsonLd.tsx'),
   ];
 
   function checkDir(dir) {
@@ -138,7 +139,7 @@ await runTest('All dangerouslySetInnerHTML usages are strictly audited', () => {
         const content = fs.readFileSync(fullPath, 'utf8');
         if (content.includes('dangerouslySetInnerHTML')) {
           const relative = path.relative(rootDir, fullPath);
-          const isAllowed = allowedOccurrences.some(allowed => relative.endsWith(allowed));
+          const isAllowed = allowedOccurrences.includes(relative);
           assert.equal(
             isAllowed,
             true,
