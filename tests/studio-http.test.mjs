@@ -24,6 +24,14 @@ try {
   assert.match(html, /Content-Security-Policy|Modelos 3D/);
   assert.equal((await fetch(`${base}/modelos-3d/homologacao-local`)).status, 200);
   assert.equal((await fetch(`${base}/conta`)).status,200);
+  const emailLogo=await fetch(`${base}/images/am3d-email-logo.png`,{redirect:'manual',headers:{Accept:'image/avif,image/webp,image/*,*/*;q=0.8'}});
+  assert.equal(emailLogo.status,200);
+  assert.match(emailLogo.headers.get('content-type'),/^image\/png(?:;|$)/);
+  assert.equal(emailLogo.headers.get('location'),null);
+  assert.match(emailLogo.headers.get('cache-control'),/no-transform/);
+  assert.match(emailLogo.headers.get('cdn-cache-control'),/no-transform/);
+  const emailLogoMetadata=await sharp(Buffer.from(await emailLogo.arrayBuffer())).metadata();
+  assert.equal(emailLogoMetadata.format,'png');assert.equal(emailLogoMetadata.hasAlpha,true);
   for(const path of ['/api/studio/assets','/api/studio/profile','/api/studio/projects','/api/admin/studio/templates','/api/admin/studio/users','/api/admin/studio/metrics','/api/admin/settings'])assert.equal((await fetch(base+path)).status,401,`private endpoint ${path}`);
   assert.equal((await fetch(`${base}/api/studio/templates/invalid`)).status,400);
   assert.equal((await fetch(`${base}/api/studio/template-source`,{method:'POST',headers:{Origin:'https://evil.invalid','Content-Type':'application/json'},body:JSON.stringify({versionId:modelId})})).status,403);
