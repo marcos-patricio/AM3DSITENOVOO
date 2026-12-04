@@ -54,6 +54,8 @@ No envio de STL/3MF, o navegador tenta extrair os metadados automaticamente. Exp
 
 Cada revisão aponta para origem/hash e limites imutáveis. Substituir ou remover o cadastro de arquivo não apaga os bytes usados por revisões. Modelos com revisões devem ser despublicados; sua exclusão é bloqueada para preservar projetos salvos. Despublicar o template impede novos acessos públicos, mas o dono de um projeto existente pode reabrir sua revisão. Não há tela administrativa que abra arquivos ou parâmetros privados de terceiros.
 
+Ao importar uma nova origem dentro de um template aberto, o assistente mantém sua identidade e pede uma nova configuração de regiões. “Criar outro template” inicia um cadastro distinto. Apenas um template por modelo fica ativo publicamente; publicar outro desativa o anterior na mesma transação, preservando todas as revisões e projetos existentes.
+
 ## Personalizar e guardar projetos
 
 No modelo, **Personalizar** abre o editor com texto, quatro fontes TTF reais, SVG, posição, escala, rotação, relevo e paleta permitida pelo template. As operações produzem geometria; não são decalques visuais. Desfazer/refazer e restaurar preservam a origem. Os geradores paramétricos existentes continuam disponíveis.

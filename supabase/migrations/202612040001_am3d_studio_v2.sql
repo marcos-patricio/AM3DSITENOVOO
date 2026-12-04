@@ -276,7 +276,7 @@ ALTER TABLE public.digital_templates ADD COLUMN IF NOT EXISTS draft_version_id u
 CREATE OR REPLACE FUNCTION public.studio_save_template(p_template_id uuid,p_model_id uuid,p_title text,p_file_id uuid,p_sha256 text,p_manifest jsonb,p_regions jsonb,p_publish boolean)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE tid uuid; revision integer; vid uuid:=gen_random_uuid(); source public.digital_model_files; BEGIN
- PERFORM pg_advisory_xact_lock(hashtextextended(coalesce(p_template_id,p_model_id)::text,721));
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_model_id::text,721));
  SELECT * INTO source FROM public.digital_model_files WHERE id=p_file_id AND model_id=p_model_id FOR SHARE;
  IF source.id IS NULL OR source.format NOT IN('stl','3mf') THEN RAISE EXCEPTION 'Arquivo inválido'; END IF;
  IF p_template_id IS NULL THEN
@@ -288,6 +288,7 @@ DECLARE tid uuid; revision integer; vid uuid:=gen_random_uuid(); source public.d
  INSERT INTO public.digital_template_versions(id,template_id,revision,file_id,source_bucket,source_path,source_sha256,source_format,manifest,regions)
  VALUES(vid,tid,revision,p_file_id,source.storage_bucket,source.storage_path,p_sha256,source.format,p_manifest,p_regions);
  IF p_publish THEN
+ UPDATE public.digital_templates SET active=false,updated_at=now() WHERE model_id=p_model_id AND id<>tid AND active;
  UPDATE public.digital_templates SET title=p_title,current_version_id=vid,draft_version_id=NULL,active=true,updated_at=now() WHERE id=tid;
  UPDATE public.digital_models SET is_customizable=true WHERE id=p_model_id;
  ELSE UPDATE public.digital_templates SET title=p_title,draft_version_id=vid,updated_at=now() WHERE id=tid;

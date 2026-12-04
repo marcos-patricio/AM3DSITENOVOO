@@ -234,7 +234,7 @@ export const getStudioModelBySlug = cache(async (slug: string, adminPreview = fa
     ]);
 
     if (filesRes.error || versionsRes.error || ('error' in favRes && favRes.error)) throw new Error('Não foi possível carregar os arquivos do modelo.');
-    const { data: template, error: templateError } = await db.from('digital_templates').select('id').eq('model_id', model.id).eq('active', true).limit(1).maybeSingle();
+    const { data: template, error: templateError } = await db.from('digital_templates').select('id').eq('model_id', model.id).eq('active', true).order('updated_at',{ascending:false}).limit(1).maybeSingle();
     if (templateError && !isMissingTableError(templateError)) throw new Error('Não foi possível consultar o template.');
     files = entitled
       ? ((filesRes.data as DigitalModelFile[] | null) || []).map(sanitizePublicFile)

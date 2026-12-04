@@ -345,6 +345,13 @@ test('Studio v2 migration is additive, idempotent and isolates personal data', a
   await assert.rejects(db.query('SELECT public.studio_save_project(null,$1,$2,$3,$4,$5)',[id(91),id(94),'Asset alheio',JSON.stringify(params),[id(92)]]),/outro proprietário/);
   const copied=(await db.query('SELECT public.studio_duplicate_project($1,$2) project',[saved.id,id(90)])).rows[0].project;
   assert.notEqual(copied.id,saved.id);assert.equal(copied.template_version_id,saved.template_version_id);
+  const publishArgs=[id(93),original.model_id,'Template atualizado',file,'a'.repeat(64),'{}','[{}]'];
+  const published=(await db.query('SELECT public.studio_save_template($1,$2,$3,$4,$5,$6,$7,true) template',publishArgs)).rows[0].template;
+  assert.equal(published.id,id(93));assert.equal(published.revision,2);
+  const alternate=(await db.query('SELECT public.studio_save_template(null,$1,$2,$3,$4,$5,$6,true) template',[original.model_id,'Outro template',file,'a'.repeat(64),'{}','[{}]'])).rows[0].template;
+  assert.notEqual(alternate.id,published.id);
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.digital_templates WHERE model_id=$1 AND active',[original.model_id])).rows[0].n,1);
+  assert.equal((await db.query('SELECT template_version_id FROM public.model_configurations WHERE id=$1',[saved.id])).rows[0].template_version_id,id(94),'publishing a different template never migrates existing private projects');
   assert.equal((await db.query('SELECT count(*)::int n FROM public.studio_project_assets WHERE configuration_id=$1',[copied.id])).rows[0].n,1);
   await assert.rejects(db.query('DELETE FROM public.studio_user_assets WHERE id=$1',[id(92)]),/foreign key/);
   for(let attempt=1;attempt<=120;attempt++)assert.equal((await db.query('SELECT public.studio_preview_budget($1) ok',['c'.repeat(64)])).rows[0].ok,true);
