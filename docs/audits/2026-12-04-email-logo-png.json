@@ -7,7 +7,8 @@
   ],
   "evidence": [
     "PNG e pixels originais verificados em produção; CDN observada convertendo para WebP por Accept",
-    "Teste direcionado confirma Content-Type image/png e no-transform somente no endereço do PNG; CSP e demais regras preservadas"
+    "Teste direcionado confirma Content-Type image/png e no-transform somente no endereço do PNG; CSP e demais regras preservadas",
+    "Teste HTTP de produção isolada exige PNG público transparente, sem redirect e com no-transform mesmo ao aceitar WebP."
   ],
   "findings": [
     {
@@ -17,6 +18,7 @@
     }
   ],
   "files": {
-    "next.config.ts": "e9b244eea27bec041d2b4f9928c0996270c1ac39a495ebeaf2ed937e0618c19b"
+    "next.config.ts": "e9b244eea27bec041d2b4f9928c0996270c1ac39a495ebeaf2ed937e0618c19b",
+    "tests/studio-http.test.mjs": "a94b94836848d8f90dcaf04712a53aa8e5f4a2f67ed2f8cbb4450d61a2c95e88"
   }
 }
