@@ -1,8 +1,7 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   Archive,
   ArrowLeft,
@@ -18,9 +17,6 @@ import {
   Share2,
   Instagram,
   Thermometer,
-  Box,
-  ChevronLeft,
-  ChevronRight,
   Weight,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -29,6 +25,8 @@ import { useViewport } from '@/hooks/use-viewport';
 import LazyModel3DViewer from './LazyModel3DViewer';
 import ParametricCustomizer from './ParametricCustomizer';
 import SaveModelButton from './SaveModelButton';
+import ModelPhotoGallery from './ModelPhotoGallery';
+import ModelMarkdown from './ModelMarkdown';
 import DigitalModelCard from './DigitalModelCard';
 import { isSupportedGenerator } from '@/lib/studio/cad/generators/registry';
 import type {
@@ -70,9 +68,6 @@ export default function StudioModelDetailClient({
   const [previewFormat, setPreviewFormat] = useState<'stl' | '3mf'>('stl');
   const [filamentColor, setFilamentColor] = useState('#f97316');
   const images=[...new Set([model.cover_image_url,...model.gallery_images].filter(Boolean))];
-  const [selectedImage, setSelectedImage] = useState(images[0]||'');
-  const touch=useRef<[number,number]|null>(null);
-  const navigateImage=(delta:number)=>{if(!images.length)return;setSelectedImage(images[(Math.max(0,images.indexOf(selectedImage))+delta+images.length)%images.length]);setPreviewUrl(null);};
   const originalAllowed=model.original_download_allowed!==false;
   const [requestingAccess, setRequestingAccess] = useState(false);
 
@@ -255,42 +250,23 @@ export default function StudioModelDetailClient({
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Left Gallery / 3D Viewer */}
               <div className="space-y-4 lg:col-span-7">
-                {previewUrl ? (
-                  <LazyModel3DViewer
+                <ModelPhotoGallery images={images} title={model.title} onSelect={() => setPreviewUrl(null)}>
+                  {previewUrl ? <LazyModel3DViewer
                     modelUrl={previewUrl}
                     modelFormat={previewFormat}
                     dark={dark}
                     activeColor={filamentColor}
                     onColorChange={setFilamentColor}
                     boundsLabel={model.dimensions_mm}
-                  />
-                ) : (
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-current/10 bg-zinc-900" onTouchStart={e=>{touch.current=[e.touches[0].clientX,e.touches[0].clientY];}} onTouchEnd={e=>{const start=touch.current;touch.current=null;if(start){const dx=e.changedTouches[0].clientX-start[0],dy=e.changedTouches[0].clientY-start[1];if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)navigateImage(dx<0?1:-1);}}}>
-                    {selectedImage ? <Image
-                      src={selectedImage}
-                      unoptimized={selectedImage.startsWith('/api/')}
-                      alt={model.title}
-                      fill
-                      className="object-cover"
-                      referrerPolicy="no-referrer"
-                    /> : <div className="flex h-full items-center justify-center text-zinc-500"><Box className="h-16 w-16" aria-label="Modelo sem foto publicada"/></div>}
-                    {images.length>1&&<><button type="button" aria-label="Foto anterior" onClick={()=>navigateImage(-1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/65 p-3 text-white focus-visible:ring-2 focus-visible:ring-primary"><ChevronLeft className="h-5 w-5"/></button><button type="button" aria-label="Próxima foto" onClick={()=>navigateImage(1)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/65 p-3 text-white focus-visible:ring-2 focus-visible:ring-primary"><ChevronRight className="h-5 w-5"/></button></>}
-                  </div>
-                )}
-
-
-                {images.length > 1 && <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Galeria do modelo">
-                  {images.map((url, index) => <button key={url} type="button" onClick={() => { setSelectedImage(url); setPreviewUrl(null); }} aria-label={`Ver foto ${index + 1}`} aria-pressed={selectedImage === url} className={`relative h-20 w-24 shrink-0 overflow-hidden rounded-xl border-2 ${selectedImage === url ? 'border-primary' : 'border-transparent'}`}><Image src={url} alt={`${model.title} — foto ${index + 1}`} fill sizes="96px" unoptimized={url.startsWith('/api/')} className="object-cover" /></button>)}
-                </div>}
+                  /> : null}
+                </ModelPhotoGallery>
 
                 {/* Technical print guide */}
                 <div className={surfaceCls}>
                   <h2 className={`text-sm font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
                     Descrição & Orientações de Impressão
                   </h2>
-                  <p className={`mt-2 text-xs leading-relaxed ${dark ? 'text-white/75' : 'text-gray-600'}`}>
-                    {model.description}
-                  </p>
+                  <ModelMarkdown className={`mt-2 ${dark ? 'text-white/75' : 'text-gray-600'}`}>{model.description || ''}</ModelMarkdown>
                   {model.print_instructions && (
                     <div
                       className={`mt-3 rounded-xl border p-3 text-xs ${
@@ -302,7 +278,7 @@ export default function StudioModelDetailClient({
                       <strong className={dark ? 'text-[#ffad47]' : 'text-primary'}>
                         Perfil sugerido:
                       </strong>{' '}
-                      {model.print_instructions}
+                      <ModelMarkdown className="mt-2">{model.print_instructions}</ModelMarkdown>
                     </div>
                   )}
                 </div>
@@ -527,8 +503,8 @@ export default function StudioModelDetailClient({
                 {(model.author || model.credits || model.license_text || model.license_url) && <div className={surfaceCls}>
                   <h3 className="text-xs font-bold">Autoria e créditos</h3>
                   {model.author && <p className="mt-2 text-xs">Autor: {model.author}</p>}
-                  {model.credits && <p className="mt-2 whitespace-pre-line text-xs opacity-70">{model.credits}</p>}
-                  {model.license_text && <p className="mt-2 text-xs">Licença: {model.license_text}</p>}
+                  {model.credits && <ModelMarkdown className="mt-2 opacity-70">{model.credits}</ModelMarkdown>}
+                  {model.license_text && <ModelMarkdown className="mt-2">{model.license_text}</ModelMarkdown>}
                   {model.license_url && /^https?:\/\//i.test(model.license_url) && <a href={model.license_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-primary underline">Consultar licença</a>}
                 </div>}
                 {/* License Box */}
@@ -540,9 +516,7 @@ export default function StudioModelDetailClient({
                         Licença: {model.digital_licenses.name}
                       </h3>
                     </div>
-                    <p className={`mt-1.5 text-[11.5px] leading-relaxed ${dark ? 'text-white/60' : 'text-gray-500'}`}>
-                      {model.digital_licenses.summary}
-                    </p>
+                    <ModelMarkdown className={`mt-2 ${dark ? 'text-white/60' : 'text-gray-500'}`}>{model.digital_licenses.summary || ''}</ModelMarkdown>
                   </div>
                 )}
 
@@ -557,7 +531,7 @@ export default function StudioModelDetailClient({
                           <strong className={dark ? 'text-[#ffad47]' : 'text-primary'}>
                             {v.version_label}
                           </strong>{' '}
-                          — {v.changelog || 'Atualização do modelo.'}
+                          <ModelMarkdown>{v.changelog || 'Atualização do modelo.'}</ModelMarkdown>
                         </li>
                       ))}
                     </ul>
