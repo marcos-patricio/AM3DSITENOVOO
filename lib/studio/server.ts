@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { createSupabaseAdminClient, createSupabaseServerClient, getAuthorizedAdminEmail, requireAdminUser } from '@/lib/supabase-server';
 import { DEFAULT_STUDIO_SETTINGS } from '@/lib/studio/constants';
+import { digitalCommerceEnabled } from '@/lib/studio/mode';
 import type {
   DigitalCategory,
   DigitalCollection,
@@ -67,6 +68,7 @@ export async function checkUserEntitlement(
     return true;
   }
   if (!userId) return false;
+  if (!await digitalCommerceEnabled()) return false;
   if (userEmail && userEmail.toLowerCase().trim() === getAuthorizedAdminEmail()) {
     return true;
   }
@@ -123,7 +125,7 @@ export async function getStudioCatalogServerData() {
       .select('*')
       .eq('active', true)
       .order('sort_order', { ascending: true }),
-    db.from('studio_settings').select('*').maybeSingle(),
+    db.from('studio_settings').select('*').order('id').limit(1).maybeSingle(),
     user
       ? db.from('digital_favorites').select('model_id').eq('user_id', user.id)
       : Promise.resolve({ data: [], error: null }),
@@ -147,7 +149,8 @@ export async function getStudioCatalogServerData() {
     ((entitlementsRes.data as Array<{ model_id: string }> | null) || []).map((e) => e.model_id)
   );
 
-  const rawModels = (modelsRes.data || []) as DigitalModel[];
+  const commerce = settingsRes.data?.digital_commerce_enabled === true;
+  const rawModels = ((modelsRes.data || []) as DigitalModel[]).filter(model => commerce || (model.is_free && Number(model.price||0)===0));
 
   const models = rawModels.map((m) => ({
     ...m,
@@ -204,7 +207,7 @@ export const getStudioModelBySlug = cache(async (slug: string, adminPreview = fa
   let versions: DigitalModelVersion[] = [];
 
   if (error) throw new Error('Não foi possível carregar o modelo.');
-  if (dbModel) {
+  if (dbModel && (adminPreview || (dbModel.is_free && Number(dbModel.price||0)===0) || await digitalCommerceEnabled())) {
     model = dbModel as DigitalModel;
     const entitled = await checkUserEntitlement(model, user?.id, user?.email);
 
@@ -231,6 +234,8 @@ export const getStudioModelBySlug = cache(async (slug: string, adminPreview = fa
     ]);
 
     if (filesRes.error || versionsRes.error || ('error' in favRes && favRes.error)) throw new Error('Não foi possível carregar os arquivos do modelo.');
+    const { data: template, error: templateError } = await db.from('digital_templates').select('id').eq('model_id', model.id).eq('active', true).limit(1).maybeSingle();
+    if (templateError && !isMissingTableError(templateError)) throw new Error('Não foi possível consultar o template.');
     files = entitled
       ? ((filesRes.data as DigitalModelFile[] | null) || []).map(sanitizePublicFile)
       : ((filesRes.data as DigitalModelFile[] | null) || []).map((f) => ({
@@ -247,6 +252,7 @@ export const getStudioModelBySlug = cache(async (slug: string, adminPreview = fa
     versions = (versionsRes.data as DigitalModelVersion[] | null) || [];
     model = {
       ...model,
+      prepared_template_id: template?.id || null,
       price: Number(model.price || 0),
       is_free: Boolean(model.is_free) && Number(model.price || 0) === 0,
       tags: Array.isArray(model.tags) ? model.tags : [],
@@ -267,5 +273,5 @@ export const getStudioModelBySlug = cache(async (slug: string, adminPreview = fa
 export async function getRelatedStudioModels(modelId: string): Promise<DigitalModel[]> {
   const db = createSupabaseAdminClient() || await createSupabaseServerClient();
   const { data } = await db.from('digital_models').select('*,digital_categories(*),digital_licenses(*)').eq('active', true).eq('archived_demo', false).neq('id', modelId).order('created_at', { ascending: false }).limit(3);
-  return (data || []) as DigitalModel[];
+  return ((data || []) as DigitalModel[]).filter(model => model.is_free && Number(model.price||0)===0);
 }

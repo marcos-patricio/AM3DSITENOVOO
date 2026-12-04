@@ -9,7 +9,7 @@ import { MEDIA_ASSETS } from '@/lib/constants';
 
 export default function BannerOrcamento({ config }: { config: StoreSettings }) {
   const accentColor = config.mobile_primary_color || '#ffad47';
-  const bannerImg = config.mobile_banner_image_url || MEDIA_ASSETS.mobileBanner;
+  const bannerImg = config.mobile_banner_image_url && config.mobile_banner_image_url !== MEDIA_ASSETS.mobileBanner ? config.mobile_banner_image_url : null;
   const title = config.mobile_banner_title || 'Tem uma ideia';
   const highlight = config.mobile_banner_highlight || 'ou arquivo 3D?';
   const description =
@@ -21,7 +21,7 @@ export default function BannerOrcamento({ config }: { config: StoreSettings }) {
       aria-labelledby="titulo-orcamento-mobile"
       className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#1f1f1f]"
     >
-      <Image
+      {bannerImg && <><Image
         src={bannerImg}
         alt=""
         fill
@@ -30,8 +30,8 @@ export default function BannerOrcamento({ config }: { config: StoreSettings }) {
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-[#0b0b0b] via-[#0b0b0b]/90 to-[#0b0b0b]/40"
-      />
+        className="absolute inset-0 bg-black/65"
+      /></>}
 
       <div className="relative flex flex-col justify-center p-4">
         <h2 id="titulo-orcamento-mobile" className="text-[17px] font-semibold leading-[1.2]">

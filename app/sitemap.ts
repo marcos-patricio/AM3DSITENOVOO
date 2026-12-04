@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { publicDatabase } from '@/lib/public-data';
 import { PUBLIC_PAGES, siteOrigin } from '@/lib/seo';
+import { digitalCommerceEnabled } from '@/lib/studio/mode';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const table of ['products', 'digital_models'] as const) {
     for (let offset = 0; ; offset += 1000) {
       let query = publicDatabase().from(table).select(table === 'products' ? 'id,created_at' : 'slug,updated_at,created_at').eq('active', true).order('id').range(offset, offset + 999);
-      if (table === 'digital_models') query = query.eq('archived_demo', false);
+      if (table === 'digital_models') {
+        query = query.eq('archived_demo', false);
+        if (!await digitalCommerceEnabled()) query = query.eq('is_free', true).eq('price',0);
+      }
       const { data, error } = await query;
       if (error) throw new Error('Sitemap temporariamente indisponível.');
       for (const row of (data || []) as unknown as Array<{ id?: string; slug?: string; updated_at?: string; created_at?: string }>) {

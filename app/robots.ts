@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: ['*', 'Googlebot', 'Google-Extended', 'GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'Claude-SearchBot', 'PerplexityBot'],
       allow: '/',
-      disallow: ['/admin', '/api/', '/auth/', '/carrinho', '/modelos-3d/biblioteca', '/modelos-3d/favoritos'],
+      disallow: ['/admin', '/api/', '/auth/', '/conta', '/carrinho', '/modelos-3d/projetos/', '/modelos-3d/biblioteca', '/modelos-3d/favoritos'],
     },
     sitemap: `${siteOrigin()}/sitemap.xml`,
   };

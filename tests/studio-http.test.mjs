@@ -23,6 +23,10 @@ try {
   const html = await catalog.text(); assert.match(html, /homologação local/); assert.doesNotMatch(html, /Rascunho protegido/);
   assert.match(html, /Content-Security-Policy|Modelos 3D/);
   assert.equal((await fetch(`${base}/modelos-3d/homologacao-local`)).status, 200);
+  assert.equal((await fetch(`${base}/conta`)).status,200);
+  for(const path of ['/api/studio/assets','/api/studio/profile','/api/studio/projects','/api/admin/studio/templates','/api/admin/studio/users','/api/admin/studio/metrics','/api/admin/settings'])assert.equal((await fetch(base+path)).status,401,`private endpoint ${path}`);
+  assert.equal((await fetch(`${base}/api/studio/templates/invalid`)).status,400);
+  assert.equal((await fetch(`${base}/api/studio/template-source`,{method:'POST',headers:{Origin:'https://evil.invalid','Content-Type':'application/json'},body:JSON.stringify({versionId:modelId})})).status,403);
   const draftPage = await fetch(`${base}/modelos-3d/rascunho-local`);
   const draftHtml = await draftPage.text();
   // Next's streamed loading boundary may already have sent HTTP 200 before notFound.

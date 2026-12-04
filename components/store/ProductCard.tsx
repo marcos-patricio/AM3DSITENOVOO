@@ -9,6 +9,7 @@ import { useCart } from '@/hooks/use-cart';
 import { formatBRL, getProductBasePrice, getProductPreviousPrice } from '@/lib/pricing';
 import { toast } from 'sonner';
 import CartToast from './CartToast';
+import {buttonVariants} from '@/components/ui/button';
 
 interface ProductCardProps {
   product: Product;
@@ -98,11 +99,11 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
 
   return (
     <motion.div
-      whileHover={{ y: -4, boxShadow: '0 20px 40px rgba(0,0,0,0.10)' }}
+      whileHover={{ y: -2 }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       transition={{ duration: 0.2 }}
-      className="bg-white rounded-2xl overflow-hidden border border-gray-100 cursor-pointer group h-full flex flex-col"
+      className="bg-white rounded-xl overflow-hidden border border-gray-200 cursor-pointer group h-full flex flex-col transition-shadow hover:shadow-sm"
       onClick={() => onClick(product)}
     >
       <div className="aspect-square bg-gray-50 relative overflow-hidden">
@@ -116,14 +117,14 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
               loop
               playsInline
               controls={false}
-              preload="auto"
+              preload="metadata"
             />
           ) : (
             <Image
               src={product.image_url}
               alt={product.name}
               fill
-              className="object-cover group-hover:scale-105 transition-transform duration-500"
+              className="object-cover group-hover:scale-[1.02] transition-transform duration-200"
               referrerPolicy="no-referrer"
             />
           )
@@ -159,13 +160,13 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
           )}
         </div>
 
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-all duration-300 flex items-center justify-center">
+        <button type="button" aria-label={`Ver ${product.name}`} className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-150 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
           <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
             <span className="bg-white text-gray-800 text-xs font-semibold px-4 py-2 rounded-full shadow-lg flex items-center gap-1.5">
               <Eye className="h-3.5 w-3.5" /> Ver produto
             </span>
           </div>
-        </div>
+        </button>
       </div>
 
       <div className="p-3 sm:p-4 flex-1 flex flex-col">
@@ -187,7 +188,8 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
           <button
             type="button"
             onClick={handleAddToCart}
-            className="bg-primary/10 text-primary hover:bg-primary hover:text-white text-[10px] sm:text-xs font-bold px-2 sm:px-3 py-1 sm:py-1.5 rounded-full transition-all flex items-center gap-1 group/btn"
+            aria-label={product.out_of_stock || unitPrice === null || hasVariations ? `Ver opções de ${product.name}` : `Adicionar ${product.name} ao carrinho`}
+            className={`${buttonVariants({variant:'tertiary'})} px-3 max-sm:h-11 max-sm:w-11`}
           >
             {product.out_of_stock || unitPrice === null || hasVariations ? (
               <>

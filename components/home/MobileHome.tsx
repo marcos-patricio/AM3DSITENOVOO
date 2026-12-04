@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'motion/react';
 import { Category, StoreSettings } from '@/lib/types';
 import { DEFAULT_SITE_SETTINGS } from '@/lib/constants';
 import BrandHeader from './mobile/BrandHeader';
@@ -19,12 +18,7 @@ export default function MobileHome({ categories, settings }: MobileHomeProps) {
   const displayCategories = categories;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
-      className="flex flex-col gap-6"
-    >
+    <div className="flex flex-col gap-5">
       <BrandHeader config={resolvedConfig} />
       <QuickLinks config={resolvedConfig} />
       <CategoriasDestaque
@@ -32,6 +26,6 @@ export default function MobileHome({ categories, settings }: MobileHomeProps) {
         accentColor={resolvedConfig.mobile_primary_color || '#ffad47'}
       />
       <BannerOrcamento config={resolvedConfig} />
-    </motion.div>
+    </div>
   );
 }

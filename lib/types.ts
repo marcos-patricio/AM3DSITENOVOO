@@ -303,6 +303,7 @@ export interface ModelGeneratorRecord {
 }
 
 export interface DigitalModel {
+  prepared_template_id?: string | null;
   author?: string | null;
   credits?: string | null;
   license_text?: string | null;
@@ -353,6 +354,7 @@ export interface DigitalModel {
 }
 
 export interface DigitalModelFile {
+  print_metadata?: import('./studio/project/metadata').PrintMetadata | null;
   storage_bucket?: string;
   id: string;
   model_id: string;
@@ -410,6 +412,8 @@ export interface DigitalDownload {
 }
 
 export interface ModelConfiguration {
+  template_version_id?: string | null;
+  format_version?: number;
   id: string;
   user_id: string;
   model_id?: string | null;
@@ -421,6 +425,8 @@ export interface ModelConfiguration {
 }
 
 export interface StudioSettings {
+  digital_commerce_enabled?: boolean;
+  user_asset_quota_bytes?: number;
   id?: string;
   studio_name: string;
   hero_title: string;

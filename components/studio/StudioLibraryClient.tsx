@@ -1,299 +1,37 @@
 'use client';
-
-import React, { useEffect, useState } from 'react';
+import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Bookmark, Clock, Heart, Loader2, LogIn, SlidersHorizontal, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
+import {toast} from 'sonner';
 import StoreLayout from '@/components/store/StoreLayout';
-import { useViewport } from '@/hooks/use-viewport';
-import { supabase } from '@/lib/supabase';
-import DigitalModelCard from './DigitalModelCard';
+import {useViewport} from '@/hooks/use-viewport';
+import {Button,buttonVariants} from '@/components/ui/button';
 import StudioAccountBar from './StudioAccountBar';
-import type { DigitalDownload, DigitalEntitlement, DigitalModel, ModelConfiguration } from '@/lib/types';
-
-interface StudioLibraryClientProps {
-  initialTab: 'biblioteca' | 'favoritos';
-  initialUser: { id: string; email: string } | null;
-}
-
-export default function StudioLibraryClient({
-  initialTab,
-  initialUser,
-}: StudioLibraryClientProps) {
-  const { isMobile } = useViewport();
-  const dark = isMobile;
-
-  const [tab, setTab] = useState<'favoritos' | 'liberacoes' | 'downloads' | 'custom'>(
-    initialTab === 'favoritos' ? 'favoritos' : 'liberacoes'
-  );
-  const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState(initialUser);
-  const [favorites, setFavorites] = useState<Array<{ id: string; digital_models?: DigitalModel }>>([]);
-  const [entitlements, setEntitlements] = useState<DigitalEntitlement[]>([]);
-  const [downloads, setDownloads] = useState<DigitalDownload[]>([]);
-  const [configs, setConfigs] = useState<ModelConfiguration[]>([]);
-
-  const loadLibrary = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/studio/library');
-      const json = await res.json();
-      setUser(json.user || null);
-      setFavorites(json.favorites || []);
-      setEntitlements(json.entitlements || []);
-      setDownloads(json.downloads || []);
-      setConfigs(json.configurations || []);
-    } catch {
-      toast.error('Erro ao carregar sua biblioteca.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadLibrary();
-  }, []);
-
-  const handleGoogleSignIn = async () => {
-    const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-      initialTab === 'favoritos' ? '/modelos-3d/favoritos' : '/modelos-3d/biblioteca'
-    )}`;
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: callbackUrl },
-    });
-  };
-
-  const handleDeleteConfig = async (id: string) => {
-    await fetch(`/api/studio/configurations?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-    setConfigs((prev) => prev.filter((c) => c.id !== id));
-    toast.success('Configuração removida.');
-  };
-
-  const surfaceCls = dark
-    ? 'rounded-2xl border border-white/10 bg-[#1a1a1f] p-4'
-    : 'rounded-2xl border border-gray-200 bg-white p-6 shadow-2xs';
-
-  return (
-    <StoreLayout>
-      <div className={dark ? 'space-y-4 pb-8' : 'min-h-screen bg-gray-50/60 py-8 pb-20'}>
-        <div className={dark ? 'space-y-4' : 'mx-auto max-w-6xl px-4 sm:px-6 space-y-5'}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link
-              href="/modelos-3d"
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                dark ? 'text-white/75 hover:text-[#ffad47]' : 'text-gray-600 hover:text-primary'
-              }`}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Voltar ao AM3D Studio</span>
-            </Link>
-            <StudioAccountBar user={user} dark={dark} redirectPath="/modelos-3d/biblioteca" />
-          </div>
-
-          <div className={surfaceCls}>
-            <h1 className={`text-lg font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
-              {initialTab === 'favoritos' ? 'Meus Modelos Favoritos' : 'Minha Biblioteca Digital AM3D'}
-            </h1>
-            <p className={`mt-1 text-xs ${dark ? 'text-white/60' : 'text-gray-500'}`}>
-              Acesse modelos liberados, favoritos, histórico de downloads e peças personalizadas salvas.
-            </p>
-
-            {!user && !loading ? (
-              <div className="mt-6 text-center py-6 space-y-3">
-                <p className={`text-xs ${dark ? 'text-white/70' : 'text-gray-600'}`}>
-                  Faça login com sua conta Google para sincronizar sua biblioteca entre celular e computador.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold ${
-                    dark ? 'bg-[#ffad47] text-[#111114]' : 'bg-primary text-white'
-                  }`}
-                >
-                  <LogIn className="h-4 w-4" />
-                  <span>Entrar com Google</span>
-                </button>
-              </div>
-            ) : loading ? (
-              <div className="py-12 flex justify-center">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              </div>
-            ) : (
-              <>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {[
-                    { id: 'favoritos', label: `Favoritos (${favorites.length})`, icon: Heart },
-                    { id: 'liberacoes', label: `Acessos (${entitlements.length})`, icon: Bookmark },
-                    { id: 'downloads', label: `Downloads (${downloads.length})`, icon: Clock },
-                    { id: 'custom', label: `Customizações (${configs.length})`, icon: SlidersHorizontal },
-                  ].map((item) => {
-                    const Icon = item.icon;
-                    const active = tab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setTab(item.id as typeof tab)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold ${
-                          active
-                            ? dark
-                              ? 'bg-[#ffad47] text-[#111114]'
-                              : 'bg-primary text-white'
-                            : dark
-                            ? 'border border-white/10 bg-[#121215] text-white/75'
-                            : 'border border-gray-200 bg-gray-50 text-gray-700'
-                        }`}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-5">
-                  {tab === 'favoritos' && (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                      {favorites.map((fav) =>
-                        fav.digital_models ? (
-                          <DigitalModelCard
-                            key={fav.id}
-                            model={{ ...fav.digital_models, user_is_favorite: true }}
-                            dark={dark}
-                          />
-                        ) : null
-                      )}
-                      {favorites.length === 0 && (
-                        <p className={`col-span-full text-xs ${dark ? 'text-white/55' : 'text-gray-500'}`}>
-                          Você ainda não favoritou nenhum modelo 3D.
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {tab === 'liberacoes' && (
-                    <div className="space-y-2.5">
-                      {entitlements.map((ent) => (
-                        <div
-                          key={ent.id}
-                          className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
-                            dark ? 'border-white/10 bg-[#121215]' : 'border-gray-200 bg-gray-50'
-                          }`}
-                        >
-                          <div>
-                            <p className={`text-xs font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
-                              {ent.digital_models?.title || ent.model_id}
-                            </p>
-                            <span className="text-[11px] uppercase opacity-70">
-                              Status: {ent.status} • Origem: {ent.source}
-                            </span>
-                          </div>
-                          {ent.digital_models?.slug && (
-                            <Link
-                              href={`/modelos-3d/${ent.digital_models.slug}`}
-                              className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-                                dark ? 'bg-[#ffad47] text-[#111114]' : 'bg-primary text-white'
-                              }`}
-                            >
-                              Abrir
-                            </Link>
-                          )}
-                        </div>
-                      ))}
-                      {entitlements.length === 0 && (
-                        <p className={`text-xs ${dark ? 'text-white/55' : 'text-gray-500'}`}>
-                          Nenhuma licença ou solicitação registrada nesta conta ainda.
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {tab === 'downloads' && (
-                    <div className="space-y-2">
-                      {downloads.map((dl) => (
-                        <div
-                          key={dl.id}
-                          className={`flex items-center justify-between rounded-xl border p-3 text-xs ${
-                            dark ? 'border-white/10 bg-[#121215]' : 'border-gray-200 bg-gray-50'
-                          }`}
-                        >
-                          <div>
-                            <p className={`font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
-                              {dl.digital_models?.title || dl.model_id}
-                            </p>
-                            <span className="text-[11px] opacity-65">
-                              Formato {dl.format.toUpperCase()} • {new Date(dl.created_at).toLocaleDateString('pt-BR')}
-                            </span>
-                          </div>
-                          {dl.digital_models?.slug && (
-                            <Link
-                              href={`/modelos-3d/${dl.digital_models.slug}`}
-                              className="text-xs font-bold text-primary hover:underline"
-                            >
-                              Ver modelo
-                            </Link>
-                          )}
-                        </div>
-                      ))}
-                      {downloads.length === 0 && (
-                        <p className={`text-xs ${dark ? 'text-white/55' : 'text-gray-500'}`}>
-                          Nenhum download registrado nesta conta ainda.
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {tab === 'custom' && (
-                    <div className="space-y-2.5">
-                      {configs.map((cfg) => (
-                        <div
-                          key={cfg.id}
-                          className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
-                            dark ? 'border-white/10 bg-[#121215]' : 'border-gray-200 bg-gray-50'
-                          }`}
-                        >
-                          <div>
-                            <p className={`text-xs font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
-                              {cfg.title}
-                            </p>
-                            <span className="text-[11px] opacity-65">
-                              Gerador: {cfg.generator_slug} • {new Date(cfg.created_at).toLocaleDateString('pt-BR')}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Link
-                              href={`/modelos-3d/personalizar/${cfg.generator_slug}`}
-                              className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-                                dark ? 'bg-[#ffad47] text-[#111114]' : 'bg-primary text-white'
-                              }`}
-                            >
-                              Reabrir
-                            </Link>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteConfig(cfg.id)}
-                              className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"
-                              title="Excluir"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                      {configs.length === 0 && (
-                        <p className={`text-xs ${dark ? 'text-white/55' : 'text-gray-500'}`}>
-                          Você ainda não salvou nenhuma peça customizada.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </StoreLayout>
-  );
+import DigitalModelCard from './DigitalModelCard';
+import type {DigitalModel,ModelConfiguration} from '@/lib/types';
+type Item={model_id:string;created_at:string;digital_models:{slug:string;title:string}};
+type Download={id:string;format:string;created_at:string;digital_models?:{slug:string;title:string}};
+type Asset={id:string;file_name:string;kind:string;size_bytes:number;created_at:string};
+export default function StudioLibraryClient({initialTab,initialUser}:{initialTab:'biblioteca'|'favoritos';initialUser:{id:string;email:string}|null}){
+ const{isMobile:dark}=useViewport(),[user,setUser]=useState(initialUser),[tab,setTab]=useState(initialTab==='favoritos'?'favoritos':'salvos'),[loading,setLoading]=useState(true),[error,setError]=useState('');
+ const[favorites,setFavorites]=useState<Array<{id:string;digital_models:DigitalModel}>>([]),[items,setItems]=useState<Item[]>([]),[projects,setProjects]=useState<ModelConfiguration[]>([]),[downloads,setDownloads]=useState<Download[]>([]),[assets,setAssets]=useState<Asset[]>([]),[usage,setUsage]=useState({usedBytes:0,quotaBytes:0}),[order,setOrder]=useState('recentes'),[busy,setBusy]=useState(false);
+ async function load(){setLoading(true);setError('');try{
+  const response=await fetch('/api/studio/library'),data=await response.json();if(!response.ok)throw new Error(data.error);setUser(data.user);setFavorites(data.favorites||[]);setDownloads(data.downloads||[]);
+  if(data.user){const responses=await Promise.all([fetch('/api/studio/saved'),fetch('/api/studio/projects'),fetch('/api/studio/assets')]),values=await Promise.all(responses.map(r=>r.json()));if(responses.some(r=>!r.ok))throw new Error(values.find(v=>v.error)?.error||'Sua biblioteca está temporariamente indisponível.');setItems(values[0].items||[]);setProjects(values[1].projects||[]);setAssets(values[2].assets||[]);setUsage(values[2]);}
+ }catch(e){setError((e as Error).message);}finally{setLoading(false);}}
+ useEffect(()=>{load();},[]);
+ async function action(url:string,method:string,body?:unknown){setBusy(true);try{const response=await fetch(url,{method,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined}),data=await response.json();if(!response.ok)throw new Error(data.error);await load();toast.success('Biblioteca atualizada.');}catch(e){toast.error((e as Error).message);}finally{setBusy(false);}}
+ const box=`rounded-xl border p-4 ${dark?'border-white/10 bg-[#1b1b1b]':'border-gray-200 bg-white'}`;
+ const ordered=[...projects].sort((a,b)=>order==='nome'?a.title.localeCompare(b.title,'pt-BR'):Date.parse(b.updated_at||b.created_at)-Date.parse(a.updated_at||a.created_at));
+ return <StoreLayout><div className={`mx-auto max-w-6xl space-y-5 py-6 ${dark?'':'px-4 sm:px-6'}`}>
+  <StudioAccountBar user={user} dark={dark} redirectPath="/modelos-3d/biblioteca"/><header><h1 className="text-2xl font-bold">{initialTab==='favoritos'?'Meus favoritos':'Minha biblioteca'}</h1><p className="mt-2 text-sm opacity-65">Modelos guardados, projetos editáveis e seus arquivos privados em um só lugar.</p></header>
+  {error&&<div role="alert" className={`${box} text-red-500`}>{error}<Button variant="ghost" onClick={load}>Tentar novamente</Button></div>}
+  {loading?<p role="status">Carregando sua biblioteca…</p>:!user?<div className={box}><p className="mb-4 text-sm">Entre para sincronizar sua biblioteca. Você pode baixar e personalizar modelos públicos sem cadastro.</p><Link className={buttonVariants()} href="/conta?next=/modelos-3d/biblioteca">Entrar / Criar conta</Link></div>:<>
+  <nav aria-label="Seções da biblioteca" className="flex flex-wrap gap-1">{[['salvos',`Salvos (${items.length})`],['favoritos',`Favoritos (${favorites.length})`],['projetos',`Projetos (${projects.length})`],['downloads','Histórico'],['arquivos','Meus arquivos']].map(([id,label])=><Button key={id} variant={tab===id?'tertiary':'ghost'} selected={tab===id} onClick={()=>setTab(id)}>{label}</Button>)}</nav>
+  {tab==='salvos'&&<div className="grid gap-3 sm:grid-cols-2">{items.length?items.map(item=><article key={item.model_id} className={box}><h2 className="font-semibold">{item.digital_models.title}</h2><div className="mt-3 flex flex-wrap gap-2"><Link className={buttonVariants({variant:'outline'})} href={`/modelos-3d/${item.digital_models.slug}`}>Abrir modelo</Link><Button variant="ghost" disabled={busy} onClick={()=>action('/api/studio/saved','POST',{modelId:item.model_id,remove:true})}>Remover da biblioteca</Button></div></article>):<p className="text-sm opacity-60">Abra um modelo e toque em “Salvar na biblioteca”.</p>}</div>}
+  {tab==='favoritos'&&<div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{favorites.map(item=><DigitalModelCard key={item.id} model={{...item.digital_models,user_is_favorite:true}} dark={dark}/>)}{!favorites.length&&<p className="col-span-full text-sm opacity-60">Seus favoritos aparecerão aqui.</p>}</div>}
+  {tab==='projetos'&&<><label className="block text-sm">Ordenar <select className={`ml-2 rounded-lg border p-2 ${dark?'border-white/20 bg-[#191919]':'bg-white'}`} value={order} onChange={e=>setOrder(e.target.value)}><option value="recentes">Alterados recentemente</option><option value="nome">Nome</option></select></label><div className="grid gap-3 sm:grid-cols-2">{ordered.map(project=><article key={project.id} className={box}><h2 className="font-semibold">{project.title}</h2><p className="mt-1 text-xs opacity-60">{project.template_version_id?'Template com revisão preservada':'Gerador paramétrico'} · {new Date(project.updated_at||project.created_at).toLocaleDateString('pt-BR')}</p><div className="mt-3 flex flex-wrap gap-1"><Link className={buttonVariants({variant:'outline'})} href={`/modelos-3d/projetos/${project.id}`}>Continuar editando</Link><Button variant="ghost" disabled={busy} onClick={()=>{const title=window.prompt('Nome do projeto',project.title);if(title?.trim())action('/api/studio/projects','PATCH',{id:project.id,title});}}>Renomear</Button><Button variant="ghost" disabled={busy} onClick={()=>action('/api/studio/projects','PATCH',{id:project.id,duplicate:true})}>Duplicar</Button><Button variant="ghost" disabled={busy} onClick={()=>{if(window.confirm(`Excluir o projeto “${project.title}”?`))action(`/api/studio/projects?id=${project.id}`,'DELETE');}}>Excluir</Button></div></article>)}{!projects.length&&<p className="text-sm opacity-60">Suas personalizações salvas aparecerão aqui.</p>}</div></>}
+  {tab==='downloads'&&<section className="space-y-3"><p className="text-xs opacity-60">Solicitações de download; o navegador não confirma a conclusão da transferência.</p>{downloads.map(item=><article key={item.id} className={`${box} flex flex-wrap items-center justify-between gap-2`}><Link href={`/modelos-3d/${item.digital_models?.slug}`} className="font-semibold">{item.digital_models?.title||'Modelo'}</Link><span className="text-xs opacity-60">{item.format.toUpperCase()} · {new Date(item.created_at).toLocaleDateString('pt-BR')}</span></article>)}{!downloads.length&&<p className="text-sm opacity-60">Nenhuma solicitação registrada na sua conta.</p>}</section>}
+  {tab==='arquivos'&&<section className="space-y-3"><p className="text-sm">{(usage.usedBytes/1048576).toFixed(2)} MB de {(usage.quotaBytes/1048576).toFixed(0)} MB usados</p><p className="text-xs opacity-60">Somente você pode acessar seus SVGs e avatares. Arquivos utilizados por um projeto não podem ser excluídos.</p>{assets.map(asset=><article key={asset.id} className={`${box} flex flex-wrap items-center justify-between gap-2`}><div className="min-w-0"><h2 className="break-all text-sm font-semibold">{asset.file_name}</h2><p className="text-xs opacity-60">{asset.kind} · {(asset.size_bytes/1024).toFixed(1)} KB</p></div><Button variant="ghost" disabled={busy} onClick={()=>{if(window.confirm('Excluir este arquivo privado?'))action(`/api/studio/assets?id=${asset.id}`,'DELETE');}}>Excluir</Button></article>)}{!assets.length&&<p className="text-sm opacity-60">Nenhum arquivo pessoal armazenado.</p>}</section>}
+  </>}
+ </div></StoreLayout>;
 }

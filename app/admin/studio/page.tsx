@@ -188,7 +188,7 @@ export default function AdminStudioPage() {
               <span>AM3D Studio — Modelos Digitais & CAD</span>
             </h1>
             <p className="text-sm text-gray-500">
-              Gerencie arquivos STL/3MF privados, categorias digitais, liberações premium e geradores paramétricos.
+              Publique modelos gratuitos, organize arquivos e prepare experiências de personalização.
             </p>
           </div>
           <button
@@ -237,7 +237,7 @@ export default function AdminStudioPage() {
             { id: 'taxonomias', label: `Categorias & Coleções (${categories.length + collections.length})` },
             { id: 'liberacoes', label: `Liberações & Downloads (${entitlements.length})` },
             { id: 'geradores', label: `Geradores CAD & Ajustes (${generators.length})` },
-          ].map((t) => (
+          ].filter(t=>t.id!=='liberacoes'||settings?.digital_commerce_enabled).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -337,7 +337,7 @@ export default function AdminStudioPage() {
                           ))}
                         </select>
                       </div>
-                      <div>
+                      {settings?.digital_commerce_enabled && <div>
                         <label className="mb-1 block text-xs font-bold text-gray-600">Preço (R$ — 0 = Grátis)</label>
                         <input
                           type="number"
@@ -354,7 +354,7 @@ export default function AdminStudioPage() {
                           }}
                           className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
                         />
-                      </div>
+                      </div>}
                     </div>
 
                     <div>
@@ -370,7 +370,7 @@ export default function AdminStudioPage() {
                     </div>
 
                     <StudioModelFields model={editingModel} collections={collections} generators={generators} onChange={(patch) => setEditingModel((current) => ({ ...current, ...patch }))} />
-                    {editingModel.id ? <StudioAssetsManager key={editingModel.id} modelId={editingModel.id} coverUrl={editingModel.cover_image_url} images={images.filter((image) => image.model_id === editingModel.id)} files={files.filter((file) => file.model_id === editingModel.id)} onRefresh={() => fetchOverview(period)} onCoverChanged={(url) => setEditingModel((current) => ({ ...current, cover_image_url: url }))} onBusyChange={setUploading} /> : <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">Salve o rascunho para enviar fotos e arquivos. Depois, revise e publique.</p>}
+                    {editingModel.id ? <StudioAssetsManager key={editingModel.id} modelId={editingModel.id} coverUrl={editingModel.cover_image_url} images={images.filter((image) => image.model_id === editingModel.id)} files={files.filter((file) => file.model_id === editingModel.id)} onRefresh={() => fetchOverview(period)} onCoverChanged={(url) => setEditingModel((current) => ({ ...current, cover_image_url: url }))} onBusyChange={setUploading} onPrintMetadata={patch=>setEditingModel(current=>({...current,...patch}))} /> : <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">Salve o rascunho para enviar fotos e arquivos. Depois, revise e publique.</p>}
                     <label className="block text-xs font-bold text-gray-600">Visibilidade<select disabled={!editingModel.id || uploading} value={editingModel.active ? 'published' : 'draft'} onChange={(event) => setEditingModel((current) => ({ ...current, active: event.target.value === 'published' }))} className="mt-1 block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"><option value="draft">Rascunho — privado</option><option value="published">Publicado — visível no catálogo</option></select></label>
                     <button
                       type="submit"
@@ -401,7 +401,7 @@ export default function AdminStudioPage() {
                                   : 'bg-amber-50 text-amber-700'
                               }`}
                             >
-                              {m.is_free ? 'Grátis' : `R$ ${Number(m.price).toFixed(2)}`}
+                              {m.is_free ? 'Grátis' : settings?.digital_commerce_enabled ? `R$ ${Number(m.price).toFixed(2)}` : 'Comercial arquivado'}
                             </span>
                             <span className="rounded-lg bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-600">{m.active ? 'Publicado' : 'Rascunho'}</span>
                             {m.is_customizable && (
@@ -554,10 +554,11 @@ export default function AdminStudioPage() {
                         className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
                       />
                     </div>
-                    <label className="block text-xs font-bold text-gray-600">Mensagem para solicitações comerciais<textarea rows={2} value={settings.whatsapp_commercial_text || ''} onChange={(event) => setSettings({ ...settings, whatsapp_commercial_text: event.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" /></label>
+                    {settings.digital_commerce_enabled && <label className="block text-xs font-bold text-gray-600">Mensagem para solicitações comerciais<textarea rows={2} value={settings.whatsapp_commercial_text || ''} onChange={(event) => setSettings({ ...settings, whatsapp_commercial_text: event.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" /></label>}
                     <div className="flex flex-wrap gap-4 text-xs text-gray-600">
                       <label className="flex items-center gap-2"><input type="checkbox" checked={settings.enable_customizer} onChange={(event) => setSettings({ ...settings, enable_customizer: event.target.checked })} className="accent-primary" />Personalizador ativo</label>
-                      <label className="flex items-center gap-2"><input type="checkbox" checked={settings.enable_paid_requests} onChange={(event) => setSettings({ ...settings, enable_paid_requests: event.target.checked })} className="accent-primary" />Solicitações premium ativas</label>
+                      <label className="flex items-center gap-2"><input type="checkbox" checked={Boolean(settings.digital_commerce_enabled)} onChange={(event) => setSettings({ ...settings, digital_commerce_enabled: event.target.checked })} className="accent-primary" />Ativar recursos comerciais digitais</label>
+                      {settings.digital_commerce_enabled && <label className="flex items-center gap-2"><input type="checkbox" checked={settings.enable_paid_requests} onChange={(event) => setSettings({ ...settings, enable_paid_requests: event.target.checked })} className="accent-primary" />Permitir solicitações comerciais</label>}
                     </div>
                     <button type="submit" disabled={saving} className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white disabled:opacity-40">Salvar Configurações</button>
                   </form>

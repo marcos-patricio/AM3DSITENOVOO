@@ -14,15 +14,18 @@ export async function PATCH(req: NextRequest) {
   const body = await readBoundedJson(req, 64 * 1024).catch(() => null);
   if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: 'Solicitação inválida ou maior que o limite permitido.' }, { status: 400 });
   if (body.kind === 'settings') {
+    const{data:existing,error:readError}=await auth.supabase.from('studio_settings').select('id').order('id').limit(1).maybeSingle();
+    if(readError)return NextResponse.json({error:'Não foi possível identificar as configurações do Studio.'},{status:503});
     const { data, error } = await auth.supabase
       .from('studio_settings')
       .upsert(
         {
-          id: body.id && isUuid(String(body.id)) ? body.id : undefined,
+          id: existing?.id || '00000000-0000-4000-8000-000000000002',
           studio_name: String(body.studio_name || 'AM3D Studio'),
           hero_title: String(body.hero_title || ''),
           hero_subtitle: String(body.hero_subtitle || ''),
           enable_paid_requests: Boolean(body.enable_paid_requests),
+          digital_commerce_enabled: body.digital_commerce_enabled === true,
           enable_customizer: Boolean(body.enable_customizer),
           whatsapp_commercial_text: String(body.whatsapp_commercial_text || ''),
           updated_at: new Date().toISOString(),

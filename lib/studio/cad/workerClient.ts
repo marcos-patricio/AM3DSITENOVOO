@@ -1,73 +1,18 @@
 'use client';
-
-import type { CadGenerationResult } from './types';
-import { runGenerator } from './generators/registry';
-
-let workerInstance: Worker | null = null;
-let workerFailed = false;
-let nextId = 1;
-
-const pending = new Map<
-  number,
-  { resolve: (res: CadGenerationResult) => void; reject: (err: Error) => void }
->();
-
-function getCadWorker(): Worker | null {
-  if (workerFailed || typeof Worker === 'undefined') return null;
-  if (!workerInstance) {
-    try {
-      workerInstance = new Worker(new URL('./cad.worker.ts', import.meta.url), {
-        type: 'module',
-      });
-      workerInstance.onmessage = (event) => {
-        const { id, ok, result, error } = event.data as {
-          id: number;
-          ok: boolean;
-          result?: CadGenerationResult;
-          error?: string;
-        };
-        const handler = pending.get(id);
-        if (!handler) return;
-        pending.delete(id);
-        if (ok && result) {
-          handler.resolve(result);
-        } else {
-          handler.reject(new Error(error || 'Falha no cálculo CAD.'));
-        }
-      };
-      workerInstance.onerror = () => {
-        workerFailed = true;
-        workerInstance?.terminate();
-        workerInstance = null;
-        for (const [id, handler] of pending.entries()) {
-          pending.delete(id);
-          handler.reject(new Error('Worker fallback'));
-        }
-      };
-    } catch {
-      workerFailed = true;
-      return null;
-    }
-  }
-  return workerInstance;
-}
-
-export async function generateCadInWorker(
-  generatorSlug: string,
-  params: Record<string, unknown>
-): Promise<CadGenerationResult> {
-  const worker = getCadWorker();
-  if (!worker) {
-    return runGenerator(generatorSlug, params);
-  }
-
-  try {
-    return await new Promise<CadGenerationResult>((resolve, reject) => {
-      const id = nextId++;
-      pending.set(id, { resolve, reject });
-      worker.postMessage({ id, generatorSlug, params });
-    });
-  } catch {
-    return runGenerator(generatorSlug, params);
-  }
+import type {CadGenerationResult} from './types';
+export function generateCadInWorker(generatorSlug:string,params:Record<string,unknown>,signal?:AbortSignal):Promise<CadGenerationResult>{
+ return new Promise((resolve,reject)=>{
+  if(typeof Worker==='undefined'){reject(new Error('Este navegador não suporta o editor. Abra no navegador externo.'));return;}
+  if(signal?.aborted){reject(new Error('Processamento cancelado.'));return;}
+  let worker:Worker;try{worker=new Worker(new URL('./cad.worker.ts',import.meta.url),{type:'module'});}catch{reject(new Error('Não foi possível iniciar o editor neste navegador.'));return;}
+  let finished=false;
+  const cleanup=()=>{worker.terminate();clearTimeout(timer);signal?.removeEventListener('abort',cancel);};
+  const fail=(message:string)=>{if(finished)return;finished=true;cleanup();reject(new Error(message));};
+  const cancel=()=>fail('Processamento cancelado.');
+  const timer=setTimeout(()=>fail('O cálculo excedeu o limite deste dispositivo. Reduza a complexidade ou use outro dispositivo.'),45000);
+  signal?.addEventListener('abort',cancel,{once:true});
+  worker.onerror=()=>fail('Não foi possível calcular a geometria. Tente no navegador externo.');
+  worker.onmessage=event=>{if(finished)return;const{ok,result,error}=event.data;if(!ok||!result){fail(error||'Falha na geometria.');return;}finished=true;cleanup();resolve(result);};
+  worker.postMessage({id:1,generatorSlug,params});
+ });
 }

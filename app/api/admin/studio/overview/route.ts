@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
     db.from('digital_model_files').select('*').order('created_at', { ascending: false }),
     db.from('digital_entitlements').select('*,digital_models(id,title,slug)').order('created_at', { ascending: false }).limit(100),
     db.from('digital_downloads').select('id,model_id,file_id,format,source,created_at,digital_models(id,title,slug)').order('created_at', { ascending: false }).limit(50),
-    db.from('studio_settings').select('*').maybeSingle(),
+    db.from('studio_settings').select('*').order('id').limit(1).maybeSingle(),
     db.from('digital_model_images').select('*').order('position').order('id'),
     db.rpc('studio_stats', { p_from: from, p_to: to }),
   ]);

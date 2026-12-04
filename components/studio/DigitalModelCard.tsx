@@ -19,9 +19,7 @@ export default function DigitalModelCard({
 }: DigitalModelCardProps) {
   const isFree = model.is_free && Number(model.price || 0) === 0;
   const formats = [...new Set(model.digital_model_files?.map(file => file.format.toUpperCase()) || [])];
-  const priceLabel = isFree
-    ? 'Grátis'
-    : `R$ ${Number(model.price || 0).toFixed(2).replace('.', ',')}`;
+  const priceLabel = isFree ? 'Gratuito' : 'Arquivo da biblioteca';
 
   return (
     <article
@@ -40,7 +38,7 @@ export default function DigitalModelCard({
             alt={model.title}
             fill
             sizes="(max-width: 768px) 50vw, 25vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            className="object-cover transition-transform duration-200 group-hover:scale-[1.02]"
             referrerPolicy="no-referrer"
           />
         </Link>
@@ -74,7 +72,8 @@ export default function DigitalModelCard({
                 onToggleFavorite(model.id);
               }}
               aria-label="Salvar nos favoritos"
-              className={`pointer-events-auto flex h-7 w-7 items-center justify-center rounded-lg border backdrop-blur-md transition-colors ${
+              aria-pressed={Boolean(model.user_is_favorite)}
+              className={`pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border backdrop-blur-md transition-colors ${
                 model.user_is_favorite
                   ? 'border-red-500/40 bg-red-500/20 text-red-400'
                   : 'border-white/15 bg-black/55 text-white/75 hover:text-white'

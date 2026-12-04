@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import {test} from 'node:test';
+function load(file,deps={}){
+ const exports={};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ vm.runInNewContext(code,{exports,require:name=>{if(!(name in deps))throw Error(`Unexpected dependency ${name}`);return deps[name];},process,URL,Request,Response,Headers,File,Buffer,Uint8Array,TextDecoder,TextEncoder,console,crypto:globalThis.crypto},{filename:file});return exports;
+}
+const next={'next/server':{NextResponse:{json:(body,options={})=>({body,status:options.status||200})}}};
+const constants=load('lib/constants.ts');
+const settings=load('lib/store-settings.ts',{'./constants':constants});
+const bounded=load('lib/request-body.ts');
+const uuid='c0000000-0000-4000-8000-000000000001',other='c0000000-0000-4000-8000-000000000002';
+test('settings whitelist prevents schema drift, coercions and unsafe URLs',()=>{
+ assert.throws(()=>settings.validateStoreSettings({id:uuid}),/não editável/);
+ assert.throws(()=>settings.validateStoreSettings({mobile_bg_color:'red'}),/Cor inválida/);
+ assert.throws(()=>settings.validateStoreSettings({pickup_enabled:'false'}),/inválido/);
+ assert.throws(()=>settings.validateStoreSettings({shipping_cost:-1}),/inválido/);
+ for(const url of ['javascript:alert(1)','//evil.test/path','https://user:pass@example.com'])assert.throws(()=>settings.validateStoreSettings({banner_image_url:url}));
+ const value=settings.validateStoreSettings({mobile_bg_color:'#101010',shipping_cost:9.9,pickup_enabled:false});
+ assert.equal(value.mobile_bg_color,'#101010');assert.equal(value.pickup_enabled,false);
+ assert.ok(!Object.hasOwn(settings.editableSettings({...constants.DEFAULT_SITE_SETTINGS,id:uuid,injected:true}),'injected'));
+ assert.equal(settings.resolvedSettings({mobile_bg_color:null}).mobile_bg_color,constants.DEFAULT_SITE_SETTINGS.mobile_bg_color,'historical NULL values do not prevent unrelated settings from being saved');
+});
+test('settings API blocks unauthorized access and reports missing migration instead of replacing data',async()=>{
+ let authorized=false,upserts=0;
+ const chain={select:()=>chain,order:()=>chain,limit:()=>chain,maybeSingle:async()=>({data:{id:uuid,store_name:'Loja real'},error:null}),upsert:()=>{upserts++;return chain;}};
+ const api=load('app/api/admin/settings/route.ts',{...next,'@/lib/supabase-server':{requireAdminUser:async()=>({authorized,supabase:{from:()=>chain}})},'@/lib/request-body':bounded,'@/lib/store-settings':settings,'@/lib/constants':constants});
+ assert.equal((await api.GET()).status,401);authorized=true;
+ const result=await api.GET();assert.equal(result.status,503);assert.equal(result.body.migrationNeeded,true);
+ const response=await api.PATCH(new Request('https://local.test',{method:'PATCH',body:JSON.stringify({id:uuid,store_name:'Invasão'})}));assert.equal(response.status,400);assert.equal(upserts,0);
+});
+test('project API never reads or mutates another owner and refuses private SVG references',async()=>{
+ let owner,queryId,inserted=false;
+ const chain={select:()=>chain,eq:(key,value)=>{if(key==='user_id')owner=value;if(key==='id')queryId=value;return chain;},order:()=>chain,limit:()=>chain,maybeSingle:async()=>({data:queryId===other?null:{id:uuid,user_id:uuid},error:null}),then:resolve=>resolve({data:[],error:null})};
+ const db={from:()=>chain,rpc:async()=>{inserted=true;return {data:{},error:null};}};
+ const region={id:'surface',modes:['raised'],maxWidthMm:20,maxHeightMm:10,minReliefMm:.2,maxReliefMm:.4,minRotationDeg:-20,maxRotationDeg:20,fonts:['real'],colors:['#000000']};
+ const api=load('app/api/studio/projects/route.ts',{...next,'@/lib/studio/user':{studioUser:async()=>({user:{id:uuid},db}),userRequestAllowed:()=>true},'@/lib/studio/templates':{templateAccess:async()=>({version:{id:uuid,regions:[region]}})},'@/lib/studio/server':{isUuid:v=>/^[a-f0-9-]{36}$/.test(v)},'@/lib/request-body':bounded});
+ assert.equal((await api.GET(new Request('https://local.test'))).status,200);assert.equal(owner,uuid);
+ assert.equal((await api.PATCH(new Request('https://local.test',{method:'PATCH',body:JSON.stringify({id:other,title:'Changed'})}))).status,404);
+ const edit={regionId:'surface',mode:'raised',widthMm:8,heightMm:4,offsetX:0,offsetY:0,rotationDeg:0,reliefMm:.2,letterSpacingMm:0,font:'real',color:'#000000',text:'AM3D',svgContent:'<svg/>'};
+ assert.equal((await api.POST(new Request('https://local.test',{method:'POST',body:JSON.stringify({templateVersionId:uuid,title:'Project',edits:[edit]})}))).status,400);assert.equal(inserted,false);
+});
+test('immutable template source remains private when unpublished, except for its owner project',async()=>{
+ let user=null,saved=false,active=false;
+ const records={digital_template_versions:{id:uuid,template_id:uuid},digital_templates:{id:uuid,model_id:uuid,current_version_id:uuid},digital_models:{id:uuid,active:false,archived_demo:false},model_configurations:{id:uuid}};
+ const db={from:table=>{const chain={select:()=>chain,eq:()=>chain,limit:()=>chain,maybeSingle:async()=>({data:table==='model_configurations'?(saved?records[table]:null):table==='digital_models'?{...records[table],active}:table==='digital_templates'?{...records[table],active}:records[table],error:null})};return chain;}};
+ const api=load('lib/studio/templates.ts',{'server-only':{},'@/lib/supabase-server':{createSupabaseAdminClient:()=>db,createSupabaseServerClient:async()=>({auth:{getUser:async()=>({data:{user}})}}),getAuthorizedAdminEmail:()=> 'admin@test.invalid'},'@/lib/studio/server':{checkUserEntitlement:async()=>true}});
+ assert.equal(await api.templateAccess(uuid),null);user={id:other,email:'visitor@test.invalid'};assert.equal(await api.templateAccess(uuid),null);
+ saved=true;assert.ok(await api.templateAccess(uuid));saved=false;active=true;assert.ok(await api.templateAccess(uuid));
+ const dto=api.publicTemplateVersion({id:uuid,source_bucket:'private',source_path:'hidden.stl',source_sha256:'a'.repeat(64),source_format:'stl',regions:[],manifest:{}});assert.ok(!JSON.stringify(dto).includes('hidden.stl'));
+});
