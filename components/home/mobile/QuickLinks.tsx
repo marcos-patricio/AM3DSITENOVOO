@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Box, Boxes, FileText, Layers, MessageCircle } from 'lucide-react';
+import { Box, Boxes, FileText, Layers, MessageCircle, SlidersHorizontal, Phone } from 'lucide-react';
 import { StoreSettings } from '@/lib/types';
 import { buildWhatsAppLink } from '@/lib/whatsapp';
 
@@ -49,9 +49,11 @@ export default function QuickLinks({ config }: { config: StoreSettings }) {
         <ShortcutContent icon={Box} label="Modelos 3D" accentColor="currentColor" />
       </Link>
 
-      <Link href="/produtos" className={ITEM_CLASS}>
+      {config.store_enabled ? <Link href="/produtos" className={ITEM_CLASS}>
         <ShortcutContent icon={Boxes} label="Catálogo" accentColor={accentColor} />
-      </Link>
+      </Link> : <Link href="/modelos-3d/personalizar" className={ITEM_CLASS}>
+        <ShortcutContent icon={SlidersHorizontal} label="Personalizar" accentColor={accentColor} />
+      </Link>}
 
       {whatsappUrl ? (
         <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className={ITEM_CLASS}>
@@ -67,9 +69,11 @@ export default function QuickLinks({ config }: { config: StoreSettings }) {
         <ShortcutContent icon={FileText} label="Orçamento Rápido" accentColor={accentColor} />
       </Link>
 
-      <Link href="/projetos" className={ITEM_CLASS}>
+      {config.store_enabled ? <Link href="/projetos" className={ITEM_CLASS}>
         <ShortcutContent icon={Layers} label="Projetos" accentColor={accentColor} />
-      </Link>
+      </Link> : <Link href="/contato" className={ITEM_CLASS}>
+        <ShortcutContent icon={Phone} label="Contato" accentColor={accentColor} />
+      </Link>}
     </nav>
   );
 }

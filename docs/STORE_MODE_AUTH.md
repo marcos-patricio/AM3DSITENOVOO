@@ -31,7 +31,7 @@ Referência: [Supabase SSR para Next.js](https://supabase.com/docs/guides/auth/s
 ## Supabase Auth e Google: conferência manual
 
 - Site URL: `https://am3dimpressoes.com.br`.
-- Na lista de Redirect URLs, mantenha `https://am3dimpressoes.com.br/auth/callback`. Como os fluxos enviam `next`, permita também o padrão de query `https://am3dimpressoes.com.br/auth/callback\?next=**`, com domínio e caminho fixos. Não utilize um curinga para qualquer domínio. Confira o retorno real ao modelo e a recuperação de senha no painel/provedor atual.
+- Na lista de Redirect URLs, mantenha `https://am3dimpressoes.com.br/auth/callback`. Como os fluxos enviam `next`, permita também o padrão de query `https://am3dimpressoes.com.br/auth/callback?next=**`, com domínio e caminho fixos. Não utilize um curinga para qualquer domínio. Confira o retorno real ao modelo e a recuperação de senha no painel/provedor atual.
 - Google Cloud: mantenha como URI de redirecionamento OAuth a URL **do projeto Supabase**, `https://<seu-project-ref>.supabase.co/auth/v1/callback`, exibida no provedor Google. Essa é diferente do callback Next.js. A origem JavaScript de produção deve corresponder ao domínio canônico.
 - Preserve Google habilitado, cadastro por e-mail e confirmação de e-mail. Configure a senha mínima de **12 caracteres no próprio Supabase Auth**, além da validação da aplicação.
 - Preserve `{{ .ConfirmationURL }}` nos botões dos templates e a logo PNG atual. Não substitua os templates por um link fixo para a home.
@@ -57,7 +57,7 @@ A conta oferece edição de perfil, métodos de acesso, recuperação/alteraçã
 Em **Administração → Configurações → Disponibilidade da loja**, selecione:
 
 - **Ativada — Loja + Studio:** experiência comercial e ferramentas digitais disponíveis.
-- **Desativada — Somente Studio:** home digital com catálogo real, navegação digital, conta, modelos, editor, templates, geradores e downloads.
+- **Desativada — Somente Studio:** a mesma home e identidade visual, com logo, hero e botões existentes; oculta produtos, categorias e carrinho. Permanecem modelos, personalização, WhatsApp, contato e perfil.
 
 A prévia desktop/mobile usa a seleção ainda não salva. Clique **Salvar alterações** para persistir. Ao desativar, a confirmação informa o bloqueio comercial e a preservação dos dados. Reativar usa o mesmo controle.
 
@@ -102,3 +102,13 @@ PGlite serializa conexões: a ordem transacional e os locks foram verificados, m
 Os arquivos geométricos, motor STL/3MF, WASM, templates e mecanismos de exportação não foram remodelados nesta atualização.
 
 Verificações locais concluídas em 04/12/2026: TypeScript, lint sem erros/avisos, build de produção, suíte principal (incluindo 8 testes de autenticação/modo e 16 testes SQL), projetos/Studio v2, SEO/segurança, os 6 testes CAD/exportação e integração HTTP com sessão renovada, dois modos da loja e bloqueio administrativo sem logout. O build e os testes HTTP usaram serviços isolados, sem credenciais ou gravações de produção. O ambiente local executou Node 26.13.0; o projeto permanece configurado para Node 22 e o workflow do PR verifica essa versão.
+
+## Ajuste de layout com loja desativada
+
+A home alternativa foi removida. Desktop e mobile usam os mesmos componentes nos dois modos; o mobile mantém o tema escuro e os atalhos grandes. A prévia administrativa acompanha essa mesma composição. A navegação inferior sem loja continua com quatro itens e o avatar concentra os acessos pessoais. Não há nova migration nem alteração de RLS, Auth, checkout ou arquivos CAD.
+
+`/orcamento` permanece acessível como atendimento institucional. Com a loja desativada, abre uma conversa no WhatsApp com nome/descrição opcionais; não envia arquivos ao site, não grava orçamento nem cria pedido. A API comercial `/api/quotes` continua bloqueada, assim como carrinho, cupons e pedidos. Com a loja ativa, o formulário comercial existente permanece disponível.
+
+Homologação: desligar a loja e conferir home, atalhos, avatar, busca digital, contatos e orçamento pelo WhatsApp em desktop/mobile; tentar URLs/APIs comerciais; reativar e conferir catálogo, categorias, carrinho e formulário de orçamento. A conferência visual e o Google real continuam manuais, sem automação visual.
+
+Validação deste ajuste: TypeScript, lint, build final de produção, 9 testes de autenticação/modo, suíte SEO/segurança e integração HTTP aprovados. Serviços isolados, sem escrita em produção.

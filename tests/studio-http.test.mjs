@@ -145,18 +145,38 @@ try {
   assert.equal((await admin('/api/auth/session')).status,200);
   const settingsApi=await admin('/api/admin/settings');assert.equal(settingsApi.status,200);
   const mode=enabled=>admin('/api/admin/settings',{method:'PATCH',headers:{'content-type':'application/json',origin:base},body:JSON.stringify({store_enabled:enabled})});
+  const openHome=new JSDOM(await(await fetch(base)).text()).window.document;
+  assert.ok(openHome.querySelector('nav[aria-label="Atalhos rápidos"] a[href="/produtos"]'));
+  const productReads=fixture.requestCounts['/rest/v1/products']||0;
   assert.equal((await mode(false)).status,200);
   const studioHome=new JSDOM(await (await fetch(base)).text()).window.document;
-  assert.ok(studioHome.querySelector('h1').textContent.includes('Sua próxima criação'));
-  assert.ok(studioHome.querySelector('main').textContent.includes('Chaveiro — homologação local'));
+  const shortcuts=studioHome.querySelector('nav[aria-label="Atalhos rápidos"]');assert.ok(shortcuts,'Same mobile home is preserved');
+  assert.deepEqual([...shortcuts.querySelectorAll('a')].map(a=>a.textContent),['Modelos 3D','Personalizar','WhatsApp','Orçamento Rápido','Contato']);
+  assert.equal(shortcuts.querySelector('a').className,openHome.querySelector('nav[aria-label="Atalhos rápidos"] a').className,'Same large button styling');
+  assert.equal(studioHome.querySelector('main h2').textContent,openHome.querySelector('main h2').textContent,'Same desktop hero');
+  assert.ok(!studioHome.querySelector('main').textContent.includes('Sua próxima criação começa aqui'));
+  assert.ok(!studioHome.querySelector('main').textContent.includes('Peça de homologação SSR'));
+  assert.equal(fixture.requestCounts['/rest/v1/products']||0,productReads,'Closed home does not query physical products');
+  assert.ok(studioHome.querySelector('input[aria-label="Pesquisar modelos 3D"]'));
+  assert.ok(studioHome.querySelector('button[aria-label="Entrar ou criar conta"]'));
+  assert.deepEqual([...studioHome.querySelectorAll('nav[aria-label="Navegação principal mobile"] a')].map(a=>a.textContent),['Início','Explorar','Personalizar','Perfil']);
   assert.equal(studioHome.querySelector('a[href="/produtos"]'),null);assert.equal(studioHome.querySelector('button[aria-label^="Abrir carrinho"]'),null);
-  for(const path of ['/produtos','/catalogo','/categorias','/carrinho','/orcamento']){
+  for(const path of ['/produtos','/produtos/qualquer-produto','/catalogo','/categorias','/carrinho','/checkout']){
     const r=await fetch(base+path,{redirect:'manual'});assert.ok([301,307].includes(r.status));if(r.status===307)assert.ok(r.headers.get('location').endsWith('/modelos-3d'));
   }
+  const contactQuote=await fetch(base+'/orcamento');assert.equal(contactQuote.status,200);
+  const quotePage=new JSDOM(await contactQuote.text()).window.document;
+  assert.ok(quotePage.querySelector('main a[href^="https://wa.me/"]'));
+  assert.equal(quotePage.querySelector('main form'),null,'Institutional quote does not submit commercial requests');
+  assert.equal(quotePage.querySelector('main input[type="file"]'),null);
   for(const [path,method]of [['/api/cart','GET'],['/api/cart','PUT'],['/api/orders','POST'],['/api/coupons/validate','POST'],['/api/quotes','POST']])assert.equal((await fetch(base+path,{method,headers:{origin:base}})).status,423);
   assert.equal((await fetch(base+'/api/studio/models')).status,200);assert.equal((await admin('/api/studio/library')).status,200);
-  const closedSitemap=await(await fetch(base+'/sitemap.xml')).text();assert.ok(!closedSitemap.includes('/produtos'));assert.ok(closedSitemap.includes('/modelos-3d/homologacao-local'));
+  const closedSitemap=await(await fetch(base+'/sitemap.xml')).text();assert.ok(!closedSitemap.includes('/produtos'));assert.ok(closedSitemap.includes('/modelos-3d/homologacao-local'));assert.ok(closedSitemap.includes('/orcamento'));
   assert.equal((await mode(true)).status,200);assert.equal((await fetch(base+'/produtos')).status,200);assert.equal(fixture.tables.products[0].active,true);
+  const reopenedHome=new JSDOM(await(await fetch(base)).text()).window.document;
+  assert.ok(reopenedHome.querySelector('nav[aria-label="Atalhos rápidos"] a[href="/produtos"]'));
+  assert.ok(reopenedHome.querySelector('button[aria-label^="Abrir carrinho"]'));
+  assert.ok(reopenedHome.querySelector('main').textContent.includes('Peça de homologação SSR'));
   fixture.controls.settingsUnavailable=true;
   assert.equal((await fetch(base+'/api/orders',{method:'POST',headers:{origin:base}})).status,503);
   assert.equal((await fetch(base+'/api/studio/models')).status,200);

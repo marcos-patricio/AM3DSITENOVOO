@@ -22,6 +22,11 @@ const origin=load('lib/request-origin.ts');
 const bounded=load('lib/request-body.ts');
 const user={id:'c0000000-0000-4000-8000-000000000001',email:'visitor@example.com',email_confirmed_at:'2026-01-01',user_metadata:{role:'admin'}};
 
+test('institutional contact remains public without opening commercial APIs or checkout',()=>{
+  for(const path of ['/orcamento','/contato','/modelos-3d','/modelos-3d/personalizar'])assert.equal(paths.commercialPath(path),false);
+  for(const path of ['/produtos/item','/carrinho','/checkout','/api/quotes','/api/orders','/api/cart','/api/coupons/validate'])assert.equal(paths.commercialPath(path),true);
+});
+
 test('return destinations reject external URLs, encoded slashes, controls and callback loops',()=>{
   for(const bad of ['https://evil.invalid','//evil.invalid','/\\evil.invalid','/\nevil','/%2f%2fevil','/%5cevil','/auth/callback/'])assert.equal(redirects.safeAuthNext(bad),'/modelos-3d/biblioteca');
   assert.equal(redirects.safeAuthNext('/modelos-3d/peca?q=ola%20mundo'),'/modelos-3d/peca?q=ola%20mundo');

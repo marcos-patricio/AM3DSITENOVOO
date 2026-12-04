@@ -126,7 +126,7 @@ function ContatoContent() {
           </div>
         </div>
 
-        {config.store_enabled && <Link
+        <Link
           href="/orcamento"
           className={
             dark
@@ -136,7 +136,7 @@ function ContatoContent() {
         >
           <FileText className="h-4 w-4" />
           Solicitar Orçamento Personalizado
-        </Link>}
+        </Link>
       </div>
     </div>
   );

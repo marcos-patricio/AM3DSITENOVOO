@@ -21,10 +21,10 @@ export default function MobileHome({ categories, settings }: MobileHomeProps) {
     <div className="flex flex-col gap-5">
       <BrandHeader config={resolvedConfig} />
       <QuickLinks config={resolvedConfig} />
-      <CategoriasDestaque
+      {resolvedConfig.store_enabled && <CategoriasDestaque
         categories={displayCategories}
         accentColor={resolvedConfig.mobile_primary_color || '#ffad47'}
-      />
+      />}
       <BannerOrcamento config={resolvedConfig} />
     </div>
   );

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Truck, Shield, Gift, Leaf, Target, Palette, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Truck, Shield, Gift, Leaf, Target, Palette, ShieldCheck, MessageCircle } from 'lucide-react';
 import { motion } from 'motion/react';
 import ProductCard from '@/components/store/ProductCard';
 import ProductModal from '@/components/store/ProductModal';
@@ -35,12 +35,19 @@ export default function DesktopHome({
 }: DesktopHomeProps) {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const config = settings || DEFAULT_SITE_SETTINGS;
+  const storeEnabled = config.store_enabled === true;
+  const visiblePerks = storeEnabled ? perks : [
+    perks[3],
+    { icon: Palette, title: 'Personalizar', desc: 'Geradores e editor para suas ideias', color: 'text-primary', bg: 'bg-orange-50' },
+    { icon: MessageCircle, title: 'Contato direto', desc: 'Converse com a AM3DBR pelo WhatsApp', color: 'text-primary', bg: 'bg-orange-50' },
+    { icon: ShieldCheck, title: 'Sua conta', desc: 'Biblioteca e projetos no seu perfil', color: 'text-primary', bg: 'bg-orange-50' },
+  ];
   const displayFeatured = featuredProducts.length > 0 ? featuredProducts : allProducts.slice(0, 4);
   const heroImage = config.desktop_hero_image_url?.trim() || BRAND_LOGO_URL;
   const brandHero = isBrandLogoSource(heroImage);
   const whatsappUrl = buildWhatsAppLink(
     config.whatsapp,
-    'Olá! Gostaria de pedir uma peça personalizada na AM3D Impressões.'
+    storeEnabled ? 'Olá! Gostaria de pedir uma peça personalizada na AM3D Impressões.' : 'Olá! Gostaria de conversar sobre uma ideia de impressão 3D.'
   );
 
   return (
@@ -68,10 +75,10 @@ export default function DesktopHome({
               </p>
               <div className="flex flex-wrap justify-center md:justify-start gap-3">
                 <Link
-                  href="/produtos"
+                  href={storeEnabled ? '/produtos' : '/modelos-3d'}
                   className={buttonVariants({size:'lg'})}
                 >
-                  Ver Produtos <ArrowRight className="h-4 w-4" />
+                  {storeEnabled ? 'Ver Produtos' : 'Modelos 3D'} <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/orcamento"
@@ -79,6 +86,7 @@ export default function DesktopHome({
                 >
                   Solicitar Orçamento
                 </Link>
+                {!storeEnabled && <Link href="/modelos-3d/personalizar" className={buttonVariants({variant:'outline',size:'lg'})}>Personalizar</Link>}
               </div>
             </motion.div>
 
@@ -112,7 +120,7 @@ export default function DesktopHome({
       <section className="border-y border-gray-100 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 md:py-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-            {perks.map((perk, i) => (
+            {visiblePerks.map((perk, i) => (
               <motion.div
                 key={i}
                 initial={{ opacity: 0, y: 15 }}
@@ -134,7 +142,7 @@ export default function DesktopHome({
       </section>
 
       {/* Categories */}
-      {categories.length > 0 && (
+      {storeEnabled && categories.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
           <div className="flex items-center justify-between mb-8">
             <div>
@@ -183,7 +191,7 @@ export default function DesktopHome({
       )}
 
       {/* Featured Products */}
-      <section className="bg-gray-50/60 py-14">
+      {storeEnabled && <section className="bg-gray-50/60 py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between mb-8">
             <div>
@@ -217,10 +225,10 @@ export default function DesktopHome({
             </div>
           )}
         </div>
-      </section>
+      </section>}
 
       {/* All products section */}
-      {allProducts.length > 4 && (
+      {storeEnabled && allProducts.length > 4 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
           <div className="flex items-center justify-between mb-8">
             <div>
@@ -247,7 +255,7 @@ export default function DesktopHome({
       )}
 
       {/* PLA & 3D Printing Benefits */}
-      <section className="py-16 bg-white border-t border-gray-100">
+      {storeEnabled && <section className="py-16 bg-white border-t border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-12">
             <h2 className="text-2xl md:text-3xl font-heading font-bold text-gray-900 mb-4">
@@ -300,13 +308,13 @@ export default function DesktopHome({
             </div>
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* CTA Banner */}
       <section className="bg-primary py-14">
         <div className="max-w-2xl mx-auto text-center px-4">
           <h2 className="text-2xl md:text-4xl font-heading font-bold text-white mb-4">
-            Peça algo personalizado! 🎨
+            {storeEnabled ? 'Peça algo personalizado! 🎨' : 'Vamos criar em 3D?'}
           </h2>
           <p className="text-white/90 mb-7 text-base">
             Tem uma ideia especial? Envie seu orçamento online ou fale direto conosco no WhatsApp.
@@ -330,7 +338,7 @@ export default function DesktopHome({
         </div>
       </section>
 
-      <ProductModal product={selectedProduct} open={!!selectedProduct} onClose={() => setSelectedProduct(null)} />
+      {storeEnabled && <ProductModal product={selectedProduct} open={!!selectedProduct} onClose={() => setSelectedProduct(null)} />}
     </div>
   );
 }
