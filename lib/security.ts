@@ -79,18 +79,28 @@ export function checkRateLimit(
 
 // 2. Input Sanitization Helpers (Anti-XSS, Anti-Injection)
 
-/**
- * Strips HTML tags, null bytes, and non-printable control characters.
- * Truncates to maxLen to prevent buffer/payload exhaustion.
- */
+// Linear plain-text extraction. Nested/unclosed delimiters cannot reconstruct
+// another tag, and hostile runs of '<' do not cause regex backtracking.
+// Callers must still use React/context-appropriate escaping when rendering.
+function boundedPlainText(input:string,maxLen:number,codeOnly=false):string {
+  if(!Number.isFinite(maxLen)||maxLen<=0)return '';
+  const limit=Math.floor(maxLen),output:string[]=[];
+  let insideTag=false,length=0;
+  for(const character of input){
+    if(character==='<'){insideTag=true;continue;}
+    if(character==='>'){insideTag=false;continue;}
+    if(insideTag||/[\x00-\x1F\x7F]/.test(character))continue;
+    const candidate=codeOnly?character.toUpperCase().replace(/[^A-Z0-9_-]/g,''):character;
+    if(!candidate||(!length&&!candidate.trim()))continue;
+    const chunk=candidate.slice(0,limit-length);output.push(chunk);length+=chunk.length;
+    if(length>=limit)break;
+  }
+  return output.join('').trim();
+}
+
+/** Converts input to bounded plain text without HTML or control characters. */
 export function sanitizeInput(input: unknown, maxLen: number = 255): string {
-  if (typeof input !== 'string') return '';
-  return input
-    .replace(/\0/g, '') // Strip null bytes
-    .replace(/<[^>]*>/g, '') // Strip HTML tags
-    .replace(/[\x00-\x1F\x7F]/g, '') // Strip ASCII control characters
-    .trim()
-    .slice(0, maxLen);
+  return typeof input==='string'?boundedPlainText(input,maxLen):'';
 }
 
 /**
@@ -98,13 +108,7 @@ export function sanitizeInput(input: unknown, maxLen: number = 255): string {
  * Allows only letters, numbers, hyphens and underscores.
  */
 export function sanitizeAlphaNumeric(input: unknown, maxLen: number = 40): string {
-  if (typeof input !== 'string') return '';
-  return input
-    .replace(/<[^>]*>/g, '') // Strip HTML tags first
-    .toUpperCase()
-    .replace(/[^A-Z0-9\-_]/g, '')
-    .trim()
-    .slice(0, maxLen);
+  return typeof input==='string'?boundedPlainText(input,maxLen,true):'';
 }
 
 /**

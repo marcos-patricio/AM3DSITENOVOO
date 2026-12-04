@@ -65,6 +65,11 @@
       "resolution": "Seleção de miniaturas ancorada e origem explícita nos Workers. O parser SARIF também resolve regras de tool.extensions e bloqueia alertas moderados/altos e regras sem metadados, com testes de regressão."
     },
     {
+      "id": "LEGACY-TEXT-SANITIZATION",
+      "status": "fixed",
+      "resolution": "Extração linear de texto puro substitui remoção parcial de tags por regex. Casos aninhados e entradas extensas testam o código real, eliminando também cópias defeituosas dos helpers nos testes."
+    },
+    {
       "id": "SLICER-HOMOLOGATION",
       "status": "accepted",
       "resolution": "Comparação geométrica e leitura 3MF automatizadas passaram; importação na interface do Bambu Studio e impressão física ainda exigem homologação manual. Não há promessa de suporte integral a extensões desconhecidas."
@@ -96,6 +101,7 @@
     "app/api/studio/saved/route.ts": "f1e653203ebdd5287aa64d9bce6a06870ebcc42e5d88857be77d1a4a130b78c6",
     "app/api/studio/template-source/route.ts": "927c1c7bee699d7f8edc8b54e5450bcf090c38b8f844b2a96cc8cf83916546e8",
     "app/api/studio/templates/[id]/route.ts": "d9aa455ccb9e1f40f90f8d66889c01552b6224c233f0e127e16de02d0b6cee9e",
+    "lib/security.ts": "abe528cb5460e152a6c6679982b73f5ed7aff1b9a662542c28db9971f9c97908",
     "lib/store-settings.ts": "33b2392588a34e9fc7a0f565020d99140d686d15dbaf5e52d2350cce8f020ae3",
     "lib/studio/cad/cad.worker.ts": "e2416303a38ee0c23ba8d5b27003b30ca33966ce9214cda3b0fc37c6da0ce649",
     "lib/studio/cad/fontVector.ts": "cd0ecd328c8d99c1d2354d85821b43f48b9c96df571ac795fa035f56c67e79c4",
@@ -123,6 +129,7 @@
     "supabase/diagnostics/studio_v2_readonly.sql": "d64d02dd842bb90f41e4dab2eaae697522fd5605206844dd89a5ce9335c77495",
     "supabase/migrations/202612040001_am3d_studio_v2.sql": "dc775a045239e665da19b249998e8f8d9329fd65c17b35fc25ac79eeee7c04dd",
     "tests/integration-sql.test.mjs": "f50464e36d98a86de9f15b9b4fce762a6d381159170145c46c961bb0863382a3",
+    "tests/security.test.mjs": "e0d46fb8e9dae9ebd020b9e44f14056d1fd3aa7e5895208fd5e844c66ef65121",
     "tests/studio-http.test.mjs": "c5b682baad95e20a42f8e530c0cbb16d948174e3fb21b02b900a68d27ef2fd61",
     "tests/studio-project.test.mjs": "68eb6ccd041bdf911f98e5aa9b3fc01b04ad7bd7b68954fdb869da135e171380",
     "tests/studio-v2.test.mjs": "c1419becdaa03591f94697f0b3da0c5d613bbe10b0d581287af545da04af806d"

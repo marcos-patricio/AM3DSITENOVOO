@@ -57,6 +57,7 @@ Lista das alterações na branch `feat/am3d-studio-v2`, além deste índice e do
 - `components/studio/StudioModelDetailClient.tsx`
 - `components/ui/button.tsx`
 - `docs/STUDIO_V2.md`
+- `lib/security.ts`
 - `lib/store-settings.ts`
 - `lib/studio/cad/cad.worker.ts`
 - `lib/studio/cad/fontVector.ts`
@@ -84,6 +85,7 @@ Lista das alterações na branch `feat/am3d-studio-v2`, além deste índice e do
 - `supabase/diagnostics/studio_v2_readonly.sql`
 - `supabase/migrations/202612040001_am3d_studio_v2.sql`
 - `tests/integration-sql.test.mjs`
+- `tests/security.test.mjs`
 - `tests/studio-http.test.mjs`
 - `tests/studio-project.test.mjs`
 - `tests/studio-v2.test.mjs`
