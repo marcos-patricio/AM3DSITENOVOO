@@ -7,8 +7,8 @@ import { BRAND_LOGO_URL, MEDIA_ASSETS } from '@/lib/constants';
 
 export default function BrandHeader({ config }: { config: StoreSettings }) {
   const primaryColor = config.mobile_primary_color || '#ffad47';
-  const instagramUrl = config.instagram_url || 'https://www.instagram.com/am3dimpressoes/';
-  const instagramHandle = config.instagram_handle || '@am3dimpressoes';
+  const instagramUrl = config.instagram_url || 'https://www.instagram.com/am3dbr/';
+  const instagramHandle = config.instagram_handle || '@am3dbr';
   const heroSubtitle =
     config.mobile_hero_subtitle ||
     'Peças em impressão 3D sob medida, articulados, decoração e presentes exclusivos.';

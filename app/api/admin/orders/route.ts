@@ -42,23 +42,11 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Dados inválidos.' }, { status: 400 });
   }
 
-  const { data, error } = await auth.supabase
-    .from('orders')
-    .update({ status: body.status })
-    .eq('id', body.id)
-    .select('*')
-    .single();
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  if (data?.sale_id) {
-    await auth.supabase
-      .from('sales')
-      .update({ sale_status: body.status })
-      .eq('id', data.sale_id);
-  }
+  const { data, error } = await auth.supabase.rpc('am3d_update_order_status', {
+    p_order_id: body.id,
+    p_status: body.status,
+  });
+  if (error || !data) return NextResponse.json({ error: 'Não foi possível atualizar o pedido e o ERP.' }, { status: 503 });
 
   return NextResponse.json({ order: data });
 }

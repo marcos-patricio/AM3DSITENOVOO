@@ -11,20 +11,36 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const title = String(body.title || '').trim();
+  if (body.id && (typeof body.id !== 'string' || !isUuid(body.id))) return NextResponse.json({ error: 'Identificador inválido.' }, { status: 400 });
+  const title = String(body.title || '').trim().slice(0, 160);
   if (!title) {
     return NextResponse.json({ error: 'Título do modelo é obrigatório.' }, { status: 400 });
   }
 
   const slug = slugifyStudio(body.slug ? String(body.slug) : title);
-  const price = Math.max(0, Number(body.price || 0));
+  const price = Number(body.price || 0);
+  if (!slug || !Number.isFinite(price) || price < 0) return NextResponse.json({ error: 'Endereço ou preço inválido.' }, { status: 400 });
+  const { data: storedModel, error: storedReadError } = body.id ? await auth.supabase.from('digital_models').select('cover_image_url,gallery_images').eq('id', body.id).maybeSingle() : { data: null, error: null };
+  if (storedReadError || (body.id && !storedModel)) return NextResponse.json({ error: 'Não foi possível carregar o modelo para edição.' }, { status: 503 });
+  const images: string[] = Array.isArray(storedModel?.gallery_images) ? storedModel.gallery_images : [];
+  if (body.active === true) {
+    const { data: files } = body.id && isUuid(body.id) ? await auth.supabase.from('digital_model_files').select('id').eq('model_id', body.id).limit(1) : { data: [] };
+    if (!files?.length && !(body.is_customizable && body.generator_slug)) return NextResponse.json({ error: 'Salve como rascunho e anexe os arquivos antes de publicar.' }, { status: 400 });
+  }
   const isFree = Boolean(body.is_free) || price === 0;
 
   const payload = {
     slug,
     title,
     subtitle: body.subtitle ? String(body.subtitle).trim() : null,
-    description: String(body.description || title).trim(),
+    description: String(body.description || title).trim().slice(0, 20000),
+    author: String(body.author || '').trim().slice(0, 300),
+    credits: String(body.credits || '').trim().slice(0, 2000),
+    license_text: String(body.license_text || '').trim().slice(0, 2000),
+    license_url: /^https?:\/\//i.test(String(body.license_url || '')) ? String(body.license_url).slice(0, 2000) : '',
+    nozzle_text: String(body.nozzle_text || '').slice(0, 300),
+    layer_height_text: String(body.layer_height_text || '').slice(0, 300),
+    supports_text: String(body.supports_text || '').slice(0, 300),
     print_instructions: body.print_instructions ? String(body.print_instructions).trim() : null,
     category_id: body.category_id && isUuid(String(body.category_id)) ? body.category_id : null,
     collection_id: body.collection_id && isUuid(String(body.collection_id)) ? body.collection_id : null,
@@ -35,10 +51,8 @@ export async function POST(req: NextRequest) {
           .split(',')
           .map((t) => t.trim())
           .filter(Boolean),
-    cover_image_url: String(body.cover_image_url || '/images/studio/model-desk-organizer.svg'),
-    gallery_images: Array.isArray(body.gallery_images)
-      ? body.gallery_images
-      : [String(body.cover_image_url || '/images/studio/model-desk-organizer.svg')],
+    cover_image_url: storedModel?.cover_image_url || images[0] || '',
+    gallery_images: images,
     is_free: isFree,
     price: isFree ? 0 : price,
     is_customizable: Boolean(body.is_customizable),
@@ -53,7 +67,7 @@ export async function POST(req: NextRequest) {
     infill_percent: body.infill_percent !== undefined ? Number(body.infill_percent) : 20,
     featured: Boolean(body.featured),
     is_new: body.is_new !== undefined ? Boolean(body.is_new) : true,
-    active: body.active !== undefined ? Boolean(body.active) : true,
+    active: body.active !== undefined ? Boolean(body.active) : false,
     sort_order: Number(body.sort_order || 0),
     updated_at: new Date().toISOString(),
   };
@@ -98,7 +112,24 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: 'ID inválido.' }, { status: 400 });
   }
 
-  const { error } = await auth.supabase.from('digital_models').delete().eq('id', id);
+  const db = auth.supabase;
+  const [files, images] = await Promise.all([
+    db.from('digital_model_files').select('storage_bucket,storage_path').eq('model_id', id),
+    db.from('digital_model_images').select('storage_bucket,storage_path').eq('model_id', id),
+  ]);
+  if (files.error || images.error) return NextResponse.json({ error: 'Não foi possível verificar os arquivos.' }, { status: 503 });
+  for (const bucket of ['digital-files', 'studio-images']) {
+    const paths = [...(files.data || []), ...(images.data || [])].filter(f => (f.storage_bucket || 'digital-files') === bucket).map(f => f.storage_path);
+    if (paths.length) {
+      const { data: shared, error: sharedError } = await db.from(bucket === 'studio-images' ? 'digital_model_images' : 'digital_model_files').select('storage_path').eq('storage_bucket', bucket).in('storage_path', paths).neq('model_id', id);
+      if (sharedError) return NextResponse.json({ error: 'Não foi possível verificar os arquivos compartilhados.' }, { status: 503 });
+      const removable = paths.filter(path => !shared?.some(row => row.storage_path === path));
+      const { error } = removable.length ? await db.storage.from(bucket).remove(removable) : { error: null };
+      if (error) return NextResponse.json({ error: 'Não foi possível remover os arquivos. Tente novamente.' }, { status: 503 });
+    }
+  }
+  // Shared legacy buckets are preserved for the backup site.
+  const { error } = await db.from('digital_models').delete().eq('id', id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ deleted: true });
 }

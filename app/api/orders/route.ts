@@ -1,5 +1,6 @@
+import { readBoundedJson } from '@/lib/request-body';
 import { NextResponse } from 'next/server';
-import { createSupabaseAdminClient, createSupabaseServerClient } from '@/lib/supabase-server';
+import { createSupabaseAdminClient } from '@/lib/supabase-server';
 import { checkRateLimit, getClientIp, isValidEmail, isValidUUID, sanitizeAlphaNumeric, sanitizeInput } from '@/lib/security';
 import { calculateOrderTotals, getProductUnitPrice } from '@/lib/pricing';
 import { buildOrderWhatsAppMessage, buildWhatsAppLink } from '@/lib/whatsapp';
@@ -17,13 +18,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json().catch(() => null);
-    if (!body || !Array.isArray(body.items) || body.items.length === 0) {
+    const body = await readBoundedJson(request, 262144).catch(() => null);
+    if (!body || !Array.isArray(body.items) || body.items.length === 0 || body.items.length > 40) {
       return NextResponse.json({ error: 'Seu carrinho está vazio.' }, { status: 400 });
     }
 
     const customerName = sanitizeInput(body.customerName, 120);
-    const customerWhatsapp = sanitizeInput(body.customerWhatsapp, 30);
+    const customerWhatsapp = sanitizeInput(body.customerWhatsapp, 30).replace(/\D/g, '');
     const customerEmail = body.customerEmail && isValidEmail(body.customerEmail) ? sanitizeInput(body.customerEmail, 120) : '';
     const cep = sanitizeInput(body.cep, 12);
     const city = sanitizeInput(body.city, 120);
@@ -42,7 +43,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Informe um WhatsApp válido.' }, { status: 400 });
     }
 
-    const dbClient = createSupabaseAdminClient() || (await createSupabaseServerClient());
+    const dbClient = createSupabaseAdminClient();
+    if (!dbClient) return NextResponse.json({ error: 'Registro de pedidos indisponível.' }, { status: 503 });
 
     const productIds = Array.from(
       new Set(
@@ -56,10 +58,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Nenhum produto válido informado.' }, { status: 400 });
     }
 
-    const [{ data: productsData, error: productsError }, { data: settingsRow }] = await Promise.all([
+    const [{ data: productsData, error: productsError }, { data: settingsRow, error: settingsError }] = await Promise.all([
       dbClient.from('products').select('*').in('id', productIds).eq('active', true),
-      dbClient.from('store_settings').select('*').maybeSingle(),
+      dbClient.from('store_settings').select('*').order('id', { ascending: true }).limit(1).maybeSingle(),
     ]);
+
+    if (settingsError || !settingsRow) return NextResponse.json({ error: 'Configurações da loja indisponíveis.' }, { status: 503 });
 
     if (productsError || !productsData || productsData.length === 0) {
       return NextResponse.json({ error: 'Produtos não encontrados no catálogo.' }, { status: 400 });
@@ -73,14 +77,17 @@ export async function POST(request: Request) {
       ...(settingsRow || {}),
     };
 
+    if (!settings.whatsapp?.replace(/\D/g, '')) return NextResponse.json({ error: 'Atendimento da loja indisponível.' }, { status: 503 });
+    if ((deliveryMode === 'retirada' && settings.pickup_enabled === false) || (deliveryMode === 'frete_fixo' && settings.fixed_shipping_enabled === false) || (deliveryMode === 'sob_consulta' && settings.shipping_on_request_enabled === false)) return NextResponse.json({ error: 'Modalidade de entrega indisponível.' }, { status: 400 });
     const authoritativeItems: OrderItemSnapshot[] = [];
     let subtotal = 0;
     let hasOnRequest = false;
 
-    for (const rawItem of body.items.slice(0, 40)) {
+    const quantitiesByProduct = new Map<string, number>();
+    for (const rawItem of body.items) {
       const productId = rawItem?.product_id || rawItem?.id;
       const product = productMap.get(productId);
-      if (!product) continue;
+      if (!product) return NextResponse.json({ error: 'Um produto do carrinho não está mais disponível.' }, { status: 400 });
 
       if (product.out_of_stock) {
         return NextResponse.json(
@@ -89,9 +96,12 @@ export async function POST(request: Request) {
         );
       }
 
-      const qty = Math.max(1, Math.min(99, Math.floor(Number(rawItem.quantity) || 1)));
+      const qty = Number(rawItem.quantity);
+      if (!Number.isSafeInteger(qty) || qty < 1 || qty > 99) return NextResponse.json({ error: 'Quantidade inválida.' }, { status: 400 });
+      const aggregateQty = (quantitiesByProduct.get(product.id) || 0) + qty;
+      quantitiesByProduct.set(product.id, aggregateQty);
 
-      if (typeof product.stock_quantity === 'number' && product.in_stock && !product.made_to_order && qty > product.stock_quantity) {
+      if (typeof product.stock_quantity === 'number' && product.in_stock && !product.made_to_order && aggregateQty > product.stock_quantity) {
         return NextResponse.json(
           { error: `Quantidade indisponível para "${product.name}". Estoque atual: ${product.stock_quantity}.` },
           { status: 400 }
@@ -103,14 +113,17 @@ export async function POST(request: Request) {
         matchedVariation =
           product.variations.find((v) => v.id === rawItem.variationId && v.active) || null;
       }
+      if (rawItem.variationId && rawItem.variationId !== 'main' && !matchedVariation) return NextResponse.json({ error: 'Variação indisponível.' }, { status: 400 });
 
       const sizeName = rawItem.size ? sanitizeInput(rawItem.size, 60) : '';
+      if (sizeName && (!Array.isArray(product.sizes) || !product.sizes.some(size => size.nome === sizeName))) return NextResponse.json({ error: 'Tamanho indisponível.' }, { status: 400 });
       const unitPrice = getProductUnitPrice(product, {
         variation: matchedVariation,
         sizeName,
       });
 
       const isOnRequest = unitPrice === null || Boolean(product.on_request);
+      if (unitPrice !== null && (!Number.isFinite(unitPrice) || unitPrice < 0)) return NextResponse.json({ error: 'Preço do produto inválido.' }, { status: 503 });
       if (isOnRequest) hasOnRequest = true;
 
       const lineSubtotal = isOnRequest || unitPrice === null ? null : Number((unitPrice * qty).toFixed(2));
@@ -163,105 +176,40 @@ export async function POST(request: Request) {
       applyPixDiscount: paymentMethod === 'pix',
     });
 
-    const referenceCode = `PED-${Date.now().toString(36).toUpperCase()}-${Math.random()
+    let referenceCode = `PED-${Date.now().toString(36).toUpperCase()}-${Math.random()
       .toString(36)
       .substring(2, 5)
       .toUpperCase()}`;
 
-    const adminClient = createSupabaseAdminClient();
-    let savedOrderId: string | null = null;
-    let savedSaleId: string | null = null;
-
-    if (adminClient) {
-      // 1. Upsert/find customer record
-      const { data: existingCustomer } = await adminClient
-        .from('customers')
-        .select('id')
-        .eq('whatsapp', customerWhatsapp)
-        .maybeSingle();
-
-      let customerId = existingCustomer?.id;
-      if (!customerId) {
-        const { data: newCustomer } = await adminClient
-          .from('customers')
-          .insert({
-            full_name: customerName,
-            whatsapp: customerWhatsapp,
-            email: customerEmail || null,
-          })
-          .select('id')
-          .single();
-        customerId = newCustomer?.id;
-      }
-
-      // 2. Insert ERP Sale snapshot when price is deterministic
-      if (customerId) {
-        const productSummary = authoritativeItems
-          .map((i) => `${i.name} x${i.quantity}`)
-          .join(', ')
-          .slice(0, 240);
-
-        const { data: newSale } = await adminClient
-          .from('sales')
-          .insert({
-            sale_number: referenceCode,
-            customer_id: customerId,
-            product_id: authoritativeItems[0]?.product_id || null,
-            product_name_snapshot: productSummary,
-            product_description_snapshot: notes || null,
-            sale_status: 'iniciado pelo site',
-            final_sale_price: totals.total ?? totals.subtotal,
-            coupon_code: validCoupon?.code || null,
-            discount_amount: totals.couponDiscount + totals.pixDiscountAmount,
-          })
-          .select('id')
-          .single();
-
-        savedSaleId = newSale?.id || null;
-      }
-
-      // 3. Insert detailed Order record
-      const { data: insertedOrder } = await adminClient
-        .from('orders')
-        .insert({
-          reference_code: referenceCode,
-          sale_id: savedSaleId,
-          customer_name: customerName,
-          customer_whatsapp: customerWhatsapp,
-          customer_email: customerEmail || null,
-          cep: cep || null,
-          city: city || null,
-          items: authoritativeItems,
-          subtotal: totals.subtotal,
-          discount_amount: totals.couponDiscount,
-          pix_discount_amount: totals.pixDiscountAmount,
-          coupon_code: validCoupon?.code || null,
-          delivery_mode: deliveryMode,
-          shipping_cost: totals.shippingCost,
-          total: hasOnRequest ? null : totals.total,
-          notes: notes || null,
-          status: 'iniciado pelo site',
-        })
-        .select('id')
-        .maybeSingle();
-
-      savedOrderId = insertedOrder?.id || null;
-
-      // 4. Decrement finite stock items
-      for (const item of authoritativeItems) {
-        const prod = productMap.get(item.product_id);
-        if (prod && typeof prod.stock_quantity === 'number' && prod.in_stock) {
-          const nextQty = Math.max(0, prod.stock_quantity - item.quantity);
-          await adminClient
-            .from('products')
-            .update({
-              stock_quantity: nextQty,
-              out_of_stock: nextQty === 0 && !prod.made_to_order,
-            })
-            .eq('id', prod.id);
-        }
-      }
+    const { data: persisted, error: persistenceError } = await dbClient.rpc('am3d_create_order', {
+      p_order: {
+        idempotency_key: isValidUUID(body.idempotencyKey) ? body.idempotencyKey : crypto.randomUUID(),
+        reference_code: referenceCode,
+        customer_name: customerName,
+        customer_whatsapp: customerWhatsapp,
+        customer_email: customerEmail || null,
+        cep: cep || null,
+        city: city || null,
+        items: authoritativeItems,
+        subtotal: totals.subtotal,
+        discount_amount: totals.couponDiscount,
+        pix_discount_amount: totals.pixDiscountAmount,
+        coupon_code: validCoupon?.code || null,
+        delivery_mode: deliveryMode,
+        shipping_cost: totals.shippingCost,
+        total: hasOnRequest ? null : totals.total,
+        notes: notes || null,
+        status: 'iniciado pelo site',
+      },
+    });
+    if (persistenceError || !persisted?.order_id) {
+      const unavailable = persistenceError?.code === 'PGRST202' || persistenceError?.code === '42883';
+      return NextResponse.json({ error: unavailable
+        ? 'Registro de pedidos aguardando configuração. Entre em contato pelo WhatsApp.'
+        : 'Não foi possível registrar o pedido. Atualize o carrinho e tente novamente.' }, { status: unavailable ? 503 : 409 });
     }
+    const savedOrderId: string = persisted.order_id;
+    referenceCode = persisted.reference_code || referenceCode;
 
     const message = buildOrderWhatsAppMessage({
       referenceCode,
@@ -278,7 +226,7 @@ export async function POST(request: Request) {
       shippingCost: totals.shippingCost,
       total: hasOnRequest ? null : totals.total,
       notes,
-      originUrl: body.originUrl ? sanitizeInput(body.originUrl, 300) : undefined,
+      originUrl: process.env.SITE_URL,
     });
 
     const whatsappUrl = buildWhatsAppLink(settings.whatsapp, message);

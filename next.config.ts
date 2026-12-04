@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
 
+const supabaseUrl = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://kyzpcxawbnmztichlwrl.supabase.co');
+const supabaseWs = `${supabaseUrl.protocol === 'http:' ? 'ws:' : 'wss:'}//${supabaseUrl.host}`;
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingRoot: process.cwd(),
+  redirects: async () => [
+    { source: '/modelos', destination: '/modelos-3d', permanent: true },
+    { source: '/modelos/:slug', destination: '/modelos-3d/:slug', permanent: true },
+    { source: '/admin/modelos', destination: '/admin/studio', permanent: true },
+  ],
   headers: async () => {
     return [
       {
@@ -43,7 +52,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://picsum.photos; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';",
+            value: `default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: ${supabaseUrl.origin} https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: ${supabaseUrl.origin} ${supabaseWs} https://api4.ipify.org https://viacep.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self';`,
           },
         ],
       },
@@ -82,7 +91,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kyzpcxawbnmztichlwrl.supabase.co https://www.gstatic.com https://picsum.photos; connect-src 'self' blob: https://kyzpcxawbnmztichlwrl.supabase.co wss://kyzpcxawbnmztichlwrl.supabase.co https://api4.ipify.org https://viacep.com.br; frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com; base-uri 'self'; form-action 'self';",
+            value: `default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: ${supabaseUrl.origin} https://www.gstatic.com https://media.base44.com; connect-src 'self' blob: ${supabaseUrl.origin} ${supabaseWs} https://api4.ipify.org https://viacep.com.br; frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com; base-uri 'self'; form-action 'self';`,
           },
         ],
       },
@@ -143,9 +152,9 @@ const nextConfig: NextConfig = {
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     remotePatterns: [
       {
-        protocol: 'https',
-        hostname: 'kyzpcxawbnmztichlwrl.supabase.co',
-        port: '',
+        protocol: supabaseUrl.protocol === 'http:' ? 'http' : 'https',
+        hostname: supabaseUrl.hostname,
+        port: supabaseUrl.port,
         pathname: '/**',
       },
       {
@@ -156,7 +165,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'picsum.photos',
+        hostname: 'media.base44.com',
         port: '',
         pathname: '/**',
       },

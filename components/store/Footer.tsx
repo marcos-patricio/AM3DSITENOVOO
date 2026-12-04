@@ -9,9 +9,9 @@ import { StoreSettings } from '@/lib/types';
 import { buildWhatsAppLink } from '@/lib/whatsapp';
 
 export default function Footer({ settings }: { settings?: Partial<StoreSettings> | null }) {
-  const whatsappLink = buildWhatsAppLink(settings?.whatsapp || '5547933851551');
-  const email = settings?.contact_email || 'am3dimpressoesofc@gmail.com';
-  const instagramUrl = settings?.instagram_url || 'https://www.instagram.com/am3dimpressoes/';
+  const whatsappLink = buildWhatsAppLink(settings?.whatsapp);
+  const email = settings?.contact_email || '';
+  const instagramUrl = settings?.instagram_url || 'https://www.instagram.com/am3dbr/';
 
   return (
     <footer className="bg-gray-900 text-gray-300 mt-20">
@@ -74,18 +74,18 @@ export default function Footer({ settings }: { settings?: Partial<StoreSettings>
           <div>
             <h4 className="font-heading font-semibold text-white text-sm mb-4 uppercase tracking-wider">Contato</h4>
             <ul className="space-y-3 text-sm">
-              <li className="flex items-start gap-2 text-gray-400">
+              {whatsappLink && <li className="flex items-start gap-2 text-gray-400">
                 <Phone className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
                 <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
-                  {settings?.whatsapp || '47 93385-1551'}
+                  {settings?.whatsapp}
                 </a>
-              </li>
-              <li className="flex items-start gap-2 text-gray-400">
+              </li>}
+              {email && <li className="flex items-start gap-2 text-gray-400">
                 <Mail className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
                 <a href={`mailto:${email}`} className="hover:text-primary transition-colors">
                   {email}
                 </a>
-              </li>
+              </li>}
             </ul>
           </div>
         </div>

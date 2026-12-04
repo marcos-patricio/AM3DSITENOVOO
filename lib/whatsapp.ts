@@ -2,7 +2,7 @@ import { formatBRL } from './pricing';
 import { OrderItemSnapshot } from './types';
 
 export function normalizeWhatsappNumber(raw?: string | null): string {
-  const digits = (raw || '5547933851551').replace(/\D/g, '');
+  const digits = (raw || '').replace(/\D/g, '');
   if (!digits) return '';
   if (digits.length === 10 || digits.length === 11) {
     return `55${digits}`;

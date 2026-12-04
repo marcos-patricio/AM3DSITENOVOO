@@ -18,6 +18,7 @@ export default function DigitalModelCard({
   onToggleFavorite,
 }: DigitalModelCardProps) {
   const isFree = model.is_free && Number(model.price || 0) === 0;
+  const formats = [...new Set(model.digital_model_files?.map(file => file.format.toUpperCase()) || [])];
   const priceLabel = isFree
     ? 'Grátis'
     : `R$ ${Number(model.price || 0).toFixed(2).replace('.', ',')}`;
@@ -30,10 +31,12 @@ export default function DigitalModelCard({
           : 'border-gray-200/80 bg-white hover:border-primary/40 hover:shadow-md'
       }`}
     >
+      {formats.length > 0 && <span className="order-last px-4 pb-3 text-[10px] font-semibold tracking-wider opacity-60">{formats.join(' · ')}</span>}
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-900">
         <Link href={`/modelos-3d/${model.slug}`} className="block h-full w-full">
           <Image
-            src={model.cover_image_url || '/images/studio/model-desk-organizer.svg'}
+            src={model.cover_image_url || '/images/cat-default.svg'}
+            unoptimized={model.cover_image_url?.startsWith('/api/')}
             alt={model.title}
             fill
             sizes="(max-width: 768px) 50vw, 25vw"

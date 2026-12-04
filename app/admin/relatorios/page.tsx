@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { supabase } from '@/lib/supabase';
+import { getRecognizedRevenue, getSaleStatusLabel, isRecognizedSale } from '@/lib/erp-status';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   LineChart, Line, PieChart, Pie, Cell, Legend
@@ -41,11 +42,11 @@ export default function RelatoriosPage() {
       // 1. Fetch Sales
       const { data: sales, error: salesError } = await supabase
         .from('sales')
-        .select('*, customers(*)')
-        .neq('sale_status', 'cancelled');
+        .select('*, customers(*)');
       
       if (salesError) throw salesError;
-      setSalesData(sales || []);
+      const confirmedSales = (sales || []).filter(isRecognizedSale);
+      setSalesData(confirmedSales);
 
       // 2. Fetch Customers
       const { count: customerCount, error: custError } = await supabase
@@ -83,15 +84,18 @@ export default function RelatoriosPage() {
       });
 
       sales?.forEach(sale => {
+        const statusLabel = getSaleStatusLabel(sale.sale_status);
+        statusMap.set(statusLabel, (statusMap.get(statusLabel) || 0) + 1);
+        if (!isRecognizedSale(sale)) return;
         const saleDate = new Date(sale.created_at);
-        const revenue = Number(sale.final_sale_price) || 0;
+        const revenue = getRecognizedRevenue(sale);
         const profit = Number(sale.estimated_profit_amount) || 0;
 
         totalRevenue += revenue;
         totalProfit += profit;
 
         // Monthly Data
-        if (saleDate >= subMonths(now, 5)) {
+        if (saleDate >= startOfMonth(subMonths(now, 5))) {
           const monthKey = format(saleDate, 'MMM', { locale: ptBR });
           if (monthlyMap.has(monthKey)) {
             const current = monthlyMap.get(monthKey);
@@ -111,11 +115,9 @@ export default function RelatoriosPage() {
         }
 
         // Top Products
-        const prodName = sale.product_name_snapshot;
+        const prodName = sale.product_name_snapshot || sale.product_name;
         productMap.set(prodName, (productMap.get(prodName) || 0) + 1);
 
-        // Status Distribution
-        statusMap.set(sale.sale_status, (statusMap.get(sale.sale_status) || 0) + 1);
       });
 
       // Format Chart Data
@@ -139,7 +141,7 @@ export default function RelatoriosPage() {
       setStats({
         totalRevenue,
         totalProfit,
-        totalSales: sales?.length || 0,
+        totalSales: confirmedSales.length,
         totalCustomers: customerCount || 0,
         revenueGrowth,
         profitGrowth: 0 // Simplificado
@@ -181,7 +183,7 @@ export default function RelatoriosPage() {
         startY: 50,
         head: [['Métrica', 'Valor']],
         body: [
-          ['Faturamento Total', `R$ ${stats.totalRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`],
+          ['Valor em vendas confirmadas', `R$ ${stats.totalRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`],
           ['Lucro Estimado', `R$ ${stats.totalProfit.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`],
           ['Total de Vendas', stats.totalSales.toString()],
           ['Clientes Ativos', stats.totalCustomers.toString()],
@@ -197,8 +199,8 @@ export default function RelatoriosPage() {
         sale.sale_number,
         sale.customers?.full_name || sale.customers?.name || 'N/A',
         sale.product_name_snapshot,
-        sale.sale_status,
-        `R$ ${sale.final_sale_price?.toFixed(2).replace('.', ',')}`
+        getSaleStatusLabel(sale.sale_status),
+        `R$ ${getRecognizedRevenue(sale).toFixed(2).replace('.', ',')}`
       ]);
 
       autoTable(doc, {
@@ -257,7 +259,7 @@ export default function RelatoriosPage() {
                 {Math.abs(stats.revenueGrowth).toFixed(1)}%
               </div>
             </div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Faturamento Total</p>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Valor em vendas confirmadas</p>
             <p className="text-2xl font-bold text-gray-900">R$ {stats.totalRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
           </div>
 
@@ -308,7 +310,7 @@ export default function RelatoriosPage() {
                     contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                     formatter={(value: any) => [`R$ ${value.toFixed(2)}`, '']}
                   />
-                  <Bar dataKey="receita" fill="#F27D26" radius={[4, 4, 0, 0]} name="Receita" />
+                  <Bar dataKey="receita" fill="#F27D26" radius={[4, 4, 0, 0]} name="Vendas confirmadas" />
                   <Bar dataKey="lucro" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Lucro" />
                 </BarChart>
               </ResponsiveContainer>

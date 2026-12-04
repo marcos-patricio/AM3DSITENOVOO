@@ -1,9 +1,9 @@
-import * as opentypeNs from 'opentype.js';
+import * as opentypeModule from 'opentype.js';
 import type { Font, PathCommand } from 'opentype.js';
 import type { PolygonContour, Vec2Point } from './types';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const opentype: typeof opentypeNs = ((opentypeNs as any).default || opentypeNs) as typeof opentypeNs;
+// Node resolves the CommonJS default; webpack resolves the named ESM exports.
+const opentype = (Reflect.get(opentypeModule, 'default') || opentypeModule) as typeof opentypeModule;
 
 const fontCache = new Map<string, Promise<Font>>();
 

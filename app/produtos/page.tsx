@@ -14,6 +14,7 @@ import { useViewport } from '@/hooks/use-viewport';
 import { Search, SlidersHorizontal, X, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Product, Category, ProductFilter } from '@/lib/types';
+import { resolveCategoryReference } from '@/lib/categories';
 
 function ProductsContent() {
   const searchParams = useSearchParams();
@@ -59,7 +60,7 @@ function ProductsContent() {
   const activeCategory = useMemo(() => {
     const catParam = searchParams.get('categoria');
     if (!catParam || categories.length === 0) return null;
-    const foundCat = categories.find((c) => c.slug === catParam || c.id === catParam);
+    const foundCat = resolveCategoryReference(categories, catParam);
     return foundCat ? foundCat.id : null;
   }, [searchParams, categories]);
 
@@ -109,7 +110,7 @@ function ProductsContent() {
     } else {
       const cat = categories.find((c) => c.id === catId);
       if (cat) {
-        router.push(`/produtos?categoria=${cat.slug || cat.id}`);
+        router.push(`/produtos?categoria=${encodeURIComponent(cat.slug || cat.id)}`);
       }
     }
   };

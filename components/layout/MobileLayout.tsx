@@ -30,7 +30,7 @@ export default function MobileLayout({
     settings?.whatsapp,
     settings?.support_message || 'Olá! Vim pelo site da AM3D Impressões.'
   );
-  const instagramUrl = settings?.instagram_url || 'https://www.instagram.com/am3dimpressoes/';
+  const instagramUrl = settings?.instagram_url || 'https://www.instagram.com/am3dbr/';
 
   return (
     <div

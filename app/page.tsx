@@ -57,7 +57,7 @@ function HomeContent() {
       const { data, error } = await supabase
         .from('store_settings')
         .select(STORE_SETTINGS_PUBLIC_COLUMNS)
-        .maybeSingle();
+        .order('id', { ascending: true }).limit(1).maybeSingle();
       if (error || !data) return DEFAULT_SITE_SETTINGS;
       return { ...DEFAULT_SITE_SETTINGS, ...(data as Partial<StoreSettings>) };
     },

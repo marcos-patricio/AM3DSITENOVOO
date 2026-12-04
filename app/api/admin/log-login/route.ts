@@ -1,4 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
+import { readBoundedJson } from '@/lib/request-body';
+import { createSupabaseAdminClient } from '@/lib/supabase-server';
 import { NextResponse } from 'next/server';
 import { checkRateLimit, getClientIp, sanitizeInput, validateLogLoginPayload } from '@/lib/security';
 
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
 
     let rawBody;
     try {
-      rawBody = await request.json();
+      rawBody = await readBoundedJson(request, 8192);
     } catch {
       return NextResponse.json(
         { success: false, error: 'Invalid payload' },
@@ -33,24 +34,21 @@ export async function POST(request: Request) {
       );
     }
 
-    const { email, success, clientIp } = validation;
+    const { email } = validation;
 
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
+    const supabase = createSupabaseAdminClient();
+    if (!supabase) return NextResponse.json({ success: false }, { status: 503 });
 
-    // Sanitized IP priority
-    const resolvedIp = sanitizeInput(clientIp || ip, 45);
-    const userAgent = sanitizeInput(request.headers.get('user-agent') || 'Unknown', 255);
+    // Public submissions cannot claim an authenticated successful login and do
+    // not retain raw network identifiers. Successful OAuth is logged server-side.
 
     const { error } = await supabase
       .from('login_logs')
       .insert({
         email: sanitizeInput(email, 120),
-        success,
-        ip_address: resolvedIp,
-        user_agent: userAgent,
+        success: false,
+        ip_address: 'redacted',
+        user_agent: 'Public login form',
       });
 
     if (error) {

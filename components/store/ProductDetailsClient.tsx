@@ -81,7 +81,7 @@ export default function ProductDetailsClient({
       const { data, error } = await supabase
         .from('store_settings')
         .select(STORE_SETTINGS_PUBLIC_COLUMNS)
-        .maybeSingle();
+        .order('id', { ascending: true }).limit(1).maybeSingle();
       if (error || !data) return DEFAULT_SITE_SETTINGS;
       return { ...DEFAULT_SITE_SETTINGS, ...(data as Partial<StoreSettings>) };
     },
@@ -950,7 +950,7 @@ export default function ProductDetailsClient({
                         <Truck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                         <div>
                           <p className="text-sm font-bold text-gray-900">Envio para todo Brasil ou Retirada</p>
-                          <p className="text-xs text-gray-500">Enviamos com rastreio ou combinamos retirada local em {settings?.address || 'Joinville, SC'}.</p>
+                          <p className="text-xs text-gray-500">Enviamos com rastreio ou combinamos retirada local em {settings?.address || 'a combinar'}.</p>
                         </div>
                       </div>
                       <div className="flex items-start gap-3 bg-white p-4 rounded-2xl border border-gray-100">

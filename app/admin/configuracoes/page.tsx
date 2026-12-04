@@ -49,7 +49,7 @@ export default function AdminSettings() {
   const { data: settings, isLoading } = useQuery<StoreSettings | null>({
     queryKey: ['admin-settings'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('store_settings').select('*').maybeSingle();
+      const { data, error } = await supabase.from('store_settings').select('*').order('id', { ascending: true }).limit(1).maybeSingle();
       if (error) throw error;
       return data as StoreSettings | null;
     },

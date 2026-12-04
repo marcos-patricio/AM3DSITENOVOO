@@ -11,6 +11,8 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
+  const name = String(body.name || '').trim().slice(0, 120);
+  if (!name) return NextResponse.json({ error: 'Informe o nome.' }, { status: 400 });
   const type = body.type === 'collection' ? 'collection' : body.type === 'license' ? 'license' : 'category';
   const db = auth.supabase;
 
@@ -21,9 +23,11 @@ export async function POST(req: NextRequest) {
       license_type: body.license_type === 'commercial' ? 'commercial' : 'personal',
       summary: String(body.summary || '').trim(),
       commercial_allowed: body.license_type === 'commercial',
+      attribution_required: Boolean(body.attribution_required),
       active: body.active !== undefined ? Boolean(body.active) : true,
     };
-    const { data, error } = await db.from('digital_licenses').upsert(payload, { onConflict: 'code' }).select().single();
+    const query = body.id && isUuid(body.id) ? db.from('digital_licenses').update(payload).eq('id', body.id) : db.from('digital_licenses').insert(payload);
+    const { data, error } = await query.select().single();
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ item: data });
   }
@@ -84,6 +88,7 @@ export async function DELETE(req: NextRequest) {
       ? 'digital_licenses'
       : 'digital_categories';
 
-  await auth.supabase.from(table).delete().eq('id', id);
+  const { error } = await auth.supabase.from(table).delete().eq('id', id);
+  if (error) return NextResponse.json({ error: 'Não foi possível excluir o registro.' }, { status: 400 });
   return NextResponse.json({ deleted: true });
 }

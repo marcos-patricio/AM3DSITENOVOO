@@ -7,10 +7,10 @@ console.log('--- [AM3D Security Test Suite: XSS & DOMPurify Audit] ---');
 let totalTests = 0;
 let passedTests = 0;
 
-function runTest(name, fn) {
+async function runTest(name, fn) {
   totalTests++;
   try {
-    fn();
+    await fn();
     console.log(`  ✔ [PASS] ${name}`);
     passedTests++;
   } catch (err) {
@@ -19,8 +19,8 @@ function runTest(name, fn) {
   }
 }
 
-// 1. Test DOMPurify installed version >= 3.4.17
-runTest('DOMPurify version is 3.4.17 or higher (GHSA-c6gr-qvv4-5v3f patch)', () => {
+// 1. Test DOMPurify installed version >= 3.4.18
+await runTest('DOMPurify version is 3.4.18 or higher (GHSA-c6gr-qvv4-5v3f patch)', () => {
   const dompurifyPkg = JSON.parse(
     fs.readFileSync(path.resolve('node_modules/dompurify/package.json'), 'utf8')
   );
@@ -28,17 +28,17 @@ runTest('DOMPurify version is 3.4.17 or higher (GHSA-c6gr-qvv4-5v3f patch)', () 
   console.log(`    Installed DOMPurify version: ${version}`);
   const [major, minor, patch] = version.split('.').map(Number);
   
-  // Must be >= 3.4.17
+  // Must be >= 3.4.18
   const isPatched =
     major > 3 ||
     (major === 3 && minor > 4) ||
-    (major === 3 && minor === 4 && patch >= 17);
+    (major === 3 && minor === 4 && patch >= 18);
 
-  assert.equal(isPatched, true, `DOMPurify version ${version} is lower than 3.4.17!`);
+  assert.equal(isPatched, true, `DOMPurify version ${version} is lower than 3.4.18!`);
 });
 
-// 2. Test package.json overrides enforce dompurify >= 3.4.17
-runTest('package.json overrides pin dompurify to safe release', () => {
+// 2. Test package.json overrides enforce dompurify >= 3.4.18
+await runTest('package.json overrides pin dompurify to safe release', () => {
   const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8'));
   assert.ok(pkg.overrides, 'package.json must contain overrides');
   assert.ok(pkg.overrides.dompurify, 'package.json overrides must contain dompurify');
@@ -46,19 +46,11 @@ runTest('package.json overrides pin dompurify to safe release', () => {
 });
 
 // 3. Test DOMPurify sanitization against GHSA-c6gr-qvv4-5v3f vector and SMIL animation exploits
-runTest('DOMPurify neutralizes SMIL attributeName=href and SVG animation vectors', async () => {
+await runTest('DOMPurify neutralizes SMIL attributeName=href and SVG animation vectors', async () => {
   // Import DOMPurify
   const createDOMPurify = (await import('dompurify')).default;
   // Node test environment simulation
-  const { JSDOM } = await (async () => {
-    // If running in browser or node without jsdom, instantiate standard checks
-    try {
-      const jsdom = await import('jsdom');
-      return jsdom;
-    } catch {
-      return { JSDOM: null };
-    }
-  })();
+  const { JSDOM } = await import('jsdom');
 
   if (JSDOM) {
     const window = new JSDOM('').window;
@@ -86,7 +78,7 @@ runTest('DOMPurify neutralizes SMIL attributeName=href and SVG animation vectors
 });
 
 // 4. Test repository code does not use insecure PARSER_MEDIA_TYPE or XHTML parser
-runTest('Codebase contains no PARSER_MEDIA_TYPE or application/xhtml+xml configs', () => {
+await runTest('Codebase contains no PARSER_MEDIA_TYPE or application/xhtml+xml configs', () => {
   const rootDir = path.resolve('.');
   const forbiddenPatterns = ['PARSER_MEDIA_TYPE', 'application/xhtml+xml'];
 
@@ -121,7 +113,7 @@ runTest('Codebase contains no PARSER_MEDIA_TYPE or application/xhtml+xml configs
 });
 
 // 5. Test repository code does not contain unvetted dangerouslySetInnerHTML
-runTest('All dangerouslySetInnerHTML usages are strictly audited', () => {
+await runTest('All dangerouslySetInnerHTML usages are strictly audited', () => {
   const rootDir = path.resolve('.');
   const allowedOccurrences = [
     // The only authorized usage is the hardcoded error event listener in app/layout.tsx
@@ -161,7 +153,7 @@ runTest('All dangerouslySetInnerHTML usages are strictly audited', () => {
 });
 
 // 6. Test security headers in next.config.ts
-runTest('next.config.ts contains robust Content-Security-Policy & anti-clickjacking headers', () => {
+await runTest('next.config.ts contains robust Content-Security-Policy & anti-clickjacking headers', () => {
   const configContent = fs.readFileSync(path.resolve('next.config.ts'), 'utf8');
   assert.ok(configContent.includes('Content-Security-Policy'), 'CSP header missing');
   assert.ok(configContent.includes('X-Content-Type-Options'), 'X-Content-Type-Options missing');
@@ -171,14 +163,14 @@ runTest('next.config.ts contains robust Content-Security-Policy & anti-clickjack
 });
 
 // 7. Test cart page does not leak all coupons to the client
-runTest('Cart page does not perform bulk select on coupons table', () => {
+await runTest('Cart page does not perform bulk select on coupons table', () => {
   const cartContent = fs.readFileSync(path.resolve('app/carrinho/page.tsx'), 'utf8');
   const leaksAllCoupons = cartContent.includes(".from('coupons').select('*')");
   assert.equal(leaksAllCoupons, false, 'Cart page must not select all coupons into frontend state');
 });
 
 // 8. Test input sanitization against XSS & injection patterns
-runTest('Input sanitization logic properly strips tags, null bytes, and non-alphanumeric chars', () => {
+await runTest('Input sanitization logic properly strips tags, null bytes, and non-alphanumeric chars', () => {
   function sanitizeInput(str, maxLen = 255) {
     if (typeof str !== 'string') return '';
     return str
@@ -210,7 +202,7 @@ runTest('Input sanitization logic properly strips tags, null bytes, and non-alph
 });
 
 // 9. Test LGPD data masking logic
-runTest('Data privacy masking properly conceals CPF and email', () => {
+await runTest('Data privacy masking properly conceals CPF and email', () => {
   function maskCPF(cpf) {
     if (!cpf) return '';
     const clean = cpf.replace(/\D/g, '');

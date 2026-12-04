@@ -14,15 +14,9 @@ interface MobileHomeProps {
   settings?: StoreSettings | null;
 }
 
-const FALLBACK_CATEGORIES: Category[] = [
-  { id: 'chaveiros', name: 'Chaveiros', slug: 'chaveiros', description: 'Personalizados', order: 1, active: true },
-  { id: 'decoracoes', name: 'Decorações', slug: 'decoracoes', description: 'Vasos e peças', order: 2, active: true },
-  { id: 'articulados', name: 'Articulados', slug: 'articulados', description: 'Criaturas 3D', order: 3, active: true },
-];
-
 export default function MobileHome({ categories, settings }: MobileHomeProps) {
   const resolvedConfig = settings || DEFAULT_SITE_SETTINGS;
-  const displayCategories = categories.length > 0 ? categories : FALLBACK_CATEGORIES;
+  const displayCategories = categories;
 
   return (
     <motion.div

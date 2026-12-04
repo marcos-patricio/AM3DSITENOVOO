@@ -6,3 +6,6 @@ coverage/
 .env*
 !.env.example
 public/_next/
+
+*.tsbuildinfo
+.local-tests/

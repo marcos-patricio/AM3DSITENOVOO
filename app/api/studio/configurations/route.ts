@@ -1,3 +1,4 @@
+import { readBoundedJson } from '@/lib/request-body';
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient, createSupabaseServerClient } from '@/lib/supabase-server';
 import { isMissingTableError, isUuid } from '@/lib/studio/server';
@@ -31,7 +32,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Faça login para salvar sua personalização.' }, { status: 401 });
   }
 
-  const body = await req.json();
+  const body = await readBoundedJson(req, 1048576).catch(() => null);
+  if (!body) return NextResponse.json({ error: 'Solicitação inválida ou maior que o limite permitido.' }, { status: 400 });
   const generatorSlug = typeof body.generatorSlug === 'string' ? body.generatorSlug.trim() : '';
   const title = typeof body.title === 'string' ? body.title.trim().slice(0, 120) : 'Minha Peça';
   const modelId = typeof body.modelId === 'string' && isUuid(body.modelId) ? body.modelId : null;
