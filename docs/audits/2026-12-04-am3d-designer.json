@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex — revisão própria de código e testes; não é revisão independente nem homologação visual/física",
+  "scope": [
+    "Contrato de cena e proteção da geometria",
+    "Importação de pacote preparado e publicação administrativa",
+    "SVG/raster e limites de processamento",
+    "Persistência por titular e rascunhos por conta",
+    "Preservação do pacote Bambu e contratos text-only",
+    "Preservação da home, Auth, ERP e modo da loja"
+  ],
+  "evidence": [
+    "TypeScript, lint, build de produção e build/HTTP isolados aprovados",
+    "Regressão de segurança, negócio, categorias, Studio, Auth, CAD, SEO e 17 verificações SQL aprovadas",
+    "Testes públicos de cena: manifold, recorte entre cores, campos protegidos, limites, SVG ativo e silhueta com furo",
+    "Dois originais privados mantidos; suíte text-only anterior aprovada",
+    "Pacote preparado e quatro 3MF de cena real gerados somente em .local-tests/am3d-designer; 22 componentes protegidos, arrays/transformações e configurações individuais comparados; pausa Z=2,20 e tampas/print settings preservados; CRC/XML/reimportação aprovados",
+    "HTTP real com fixture local: cena válida salva; relevo forjado, referência à base e SVG ativo oculto recusados antes da RPC",
+    "npm audit: zero vulnerabilidades; nenhuma dependência de aplicação nova",
+    "Navegação visual restrita à Mafagrafos com login manual; sem compras/downloads pagos; navegador isolado encerrado e perfil temporário removido"
+  ],
+  "findings": [
+    {
+      "id": "SCENE-POLICY",
+      "status": "fixed",
+      "resolution": "A API usa a região da revisão autorizada, fixa base/relevo/orientação e valida tipos, IDs, referências, fontes, paleta, quantidades e SVGs inclusive ocultos. O Worker valida apoio e colisões reais novamente."
+    },
+    {
+      "id": "SOURCE-INTEGRITY",
+      "status": "fixed",
+      "resolution": "Descritor declarativo, limitado e vinculado à geometria por SHA-256. Só decoração na faixa de relevo pode ser substituída; demais componentes devem estar protegidos. Publicação permanece administrativa e versionada."
+    },
+    {
+      "id": "SVG-RASTER-SAFETY",
+      "status": "fixed",
+      "resolution": "Nenhum SVG de usuário é inserido cru no DOM. Renderização 2D usa faces numéricas geradas. Sanitização recusa conteúdo ativo/referências/DTD; raster tem limite de bytes/pixels, conversão local em silhueta e limite de contornos/pontos."
+    },
+    {
+      "id": "COLOR-AND-RESOURCE-PRESERVATION",
+      "status": "fixed",
+      "resolution": "Cores sobrepostas são recortadas em 2D. Prévia e exportação correspondem aos canais originais. Recursos funcionais não são remodelados; caches e descritor de origem são invalidados após alteração."
+    },
+    {
+      "id": "SAVE-AND-RECOVERY",
+      "status": "fixed",
+      "resolution": "Projetos usam a API e RLS existentes; rascunhos são por versão/hash/conta e o estado anterior é limpo na troca de usuário. Campos opcionais undefined do fluxo compartilhado de salvar não invalidam uma cena legítima."
+    },
+    {
+      "id": "PAID-EXPORT-PROTECTION",
+      "status": "accepted",
+      "resolution": "A geração é cliente e gratuita. Não oferece DRM nem cobrança protegida. Créditos continuam bloqueados por CHECK/API; nenhuma política/entitlement foi enfraquecida."
+    },
+    {
+      "id": "FEATURE-LIMITS",
+      "status": "accepted",
+      "resolution": "Raster é monocromático, SVG é de uma cor por elemento e símbolos são vetores próprios restritos. QR não cabe na faixa atual mantendo detalhe mínimo e quiet zone. Limitações documentadas; não há promessa de todos os recursos da referência."
+    },
+    {
+      "id": "MANUAL-HOMOLOGATION",
+      "status": "accepted",
+      "resolution": "Sem automação visual da AM3DBR, aparelhos físicos, abertura/fatiamento Bambu ou nova impressão física. Arquivos locais e checklist foram preparados para essa homologação, antes de produção."
+    }
+  ],
+  "files": {
+    "components/admin/PreparedDesignerPublisher.tsx": "06fea0aa6e29796cc544e3f08b77f7a33b41dbf75b4710c37d82855d733e49b7",
+    "components/studio/DesignerWorkspace.tsx": "d0d490d68f84e6073b176596ab948090775a468f0394c80b6af8fadfd6c7b4a3",
+    "docs/ANALISE_COMPARATIVA_DESIGNER.md": "94c262a1a93f35af7b505621a5955369d71ddf9314cc7cf6fe2ab69ba00e442e",
+    "lib/studio/project/design-policy.ts": "3da1c04efd94a69329f84a64e4e2f1644640c4d3c591445aa8b0f14f0b8b5f40",
+    "lib/studio/project/design.ts": "1ed0a8b29f5247085c9147f0750a13f5e054da51308532c1cc7f679c429ec3ee",
+    "lib/studio/project/designer-package.ts": "2f403b719a35d2db217f415c9e25b1ec0335a9e275036699407466363fc41f49",
+    "lib/studio/project/raster.ts": "a6d72159aceed1edc1398c3654190eefd3b06a3fb84ebe84720165a784dfcc83",
+    "tests/designer.test.mjs": "d8e0c9ad23873418a30d939d44e6bd0d8e3c6a2364f09712f4a5fcfd9692e8c4",
+    "app/admin/studio/page.tsx": "2429decda6dd16a1b5ce3d30e303c444604b63788520142d91ce206091e278b6",
+    "app/api/studio/projects/route.ts": "185b69821080dc289d492d5bd3d46ff5662cff1a44dd283fc6b1464906e724ec",
+    "components/admin/StudioModelFields.tsx": "72ca61181cfc6c6112c4f07f73e7c8d3fa7a0c9d6d098997fdb1ed335f46aa91",
+    "components/admin/StudioTemplateWizard.tsx": "c3fe277c984321a52875bbb4c5fe23f45d040ad31db4ade7830f04d923451528",
+    "components/studio/ProjectEditor.tsx": "3b59183cf3e89ef981dd0f6dbb9beb57b75cc2b502aa09c9be4293f04cee2b1c",
+    "docs/MODEL_CUSTOMIZATION_POLAROID.md": "41a060c3e6ed6e4f738190283754423a9993df147c7952b0858b6491f0a4f05a",
+    "lib/studio/project/client.ts": "67e7b03985d7bd376c6f8949dc8b443db9b3aa37347932d3b274b4f27b8404d6",
+    "lib/studio/project/customize.ts": "23a4809bca7a2b1181da86401f61436723e20895e3028b0ff6943d97973e95db",
+    "lib/studio/project/exporter.ts": "94e16e6b41e7e743fb6bded859c9c06f6d98e1671659fad8afcf8335e770e599",
+    "lib/studio/project/parameters.ts": "a78bfa8557bab289cb579ebba0bbf034e327c6aa8cd5b99d34e394f23725c31c",
+    "lib/studio/project/polaroid.ts": "cffcc1822a40f6254a99fc54e1125e46a111be3ba76f970033329326b554ef14",
+    "lib/studio/project/project.worker.ts": "f854850d48ac5f46603865e0bc4551f34391804865484370bb879bf9800a5a1b",
+    "lib/studio/project/types.ts": "8e14848c7aa4dc3730959964e27f15e8924aa0cdb5f1e3e8b2b9a27a39c4bc08",
+    "lib/studio/project/vector.ts": "77bd5f35ee8fd6307dd09560e9462d16e405e45717b7552a003d390a365587e2",
+    "package.json": "2837a959c6df4618fdcbf645687e1c410d6063f39a725cb05fe40dfb2f551a89",
+    "tests/fixtures/studio-supabase.mjs": "3f20de693a59b2b96844923adb6c90c3b2123fba6bce9536eed97ba045b4e6c9",
+    "tests/studio-http.test.mjs": "5ddbf12e64a6fd4c3f4dba843f4af0288523dd3f72ab90b55b56a93d5887fdb9",
+    "tests/studio-v2.test.mjs": "03095a619b1bae889a5d39a56eda13fba0386fc57da7a14082d62c4d1d63b77d"
+  }
+}

@@ -5,6 +5,7 @@ import { isUuid } from '@/lib/studio/server';
 import { readBoundedJson } from '@/lib/request-body';
 import type { ProjectEdit } from '@/lib/studio/project/types';
 import { validateEditPolicy } from '@/lib/studio/project/parameters';
+import {sanitizeVectorSvg} from '@/lib/studio/project/vector';
 
 export async function GET(request:Request){
  const auth=await studioUser();if(!auth)return NextResponse.json({error:'Entre para acessar seus projetos.'},{status:401});
@@ -26,6 +27,7 @@ export async function POST(request:Request){
   for(const edit of body.edits as ProjectEdit[]){
    const region=access.version.regions.find(r=>r.id===edit.regionId);
    if(region)validateEditPolicy(region,edit);
+   if(region?.designer)for(const element of edit.design!.elements)if(element.kind==='svg')sanitizeVectorSvg(element.svgContent!);
    if(!region||!region.modes.includes(edit.mode)||![edit.widthMm,edit.heightMm,edit.offsetX,edit.offsetY,edit.rotationDeg,edit.reliefMm,edit.letterSpacingMm].every(Number.isFinite)||edit.widthMm<=0||edit.widthMm>region.maxWidthMm||edit.heightMm<=0||edit.heightMm>region.maxHeightMm||edit.reliefMm<region.minReliefMm||edit.reliefMm>region.maxReliefMm||edit.rotationDeg<region.minRotationDeg||edit.rotationDeg>region.maxRotationDeg||Math.abs(edit.letterSpacingMm)>10||!region.fonts.includes(edit.font)||!region.colors.some(c=>c.toLowerCase()===edit.color?.toLowerCase()))throw new Error('Parâmetros fora dos limites do template.');
    if(edit.svgContent)throw new Error('Guarde o SVG como arquivo privado antes de salvar o projeto.');
    if((edit.assetId&&region.allowSvg===false)||(!edit.assetId&&region.allowText===false&&edit.mode!=='color'))throw new Error('Tipo de arte não permitido.');

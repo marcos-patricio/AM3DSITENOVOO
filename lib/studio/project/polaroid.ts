@@ -18,3 +18,18 @@ export function polaroidTextRegion(project: PrintProject): EditableRegion {
     defaults:{mode:'replace',text:'Feliz Natal',font:'DejaVuSans-Bold',widthMm:width,heightMm:height,offsetX:0,offsetY:0,rotationDeg:0,reliefMm:relief,color:text.color,letterSpacingMm:0}};
   validateRegion(region,project);return region;
 }
+
+/** Separate opt-in revision: the text-only contract and its saved projects stay unchanged. */
+export function polaroidDesignerRegion(project:PrintProject):EditableRegion {
+  const textRegion=polaroidTextRegion(project),base=project.parts.find(p=>p.id===textRegion.targetPartId)!;
+  const stars=project.parts.filter(p=>p.buildIndex===base.buildIndex&&p.subtype==='normal_part'&&p.name==='Duas_estrelas_verdes');
+  if(stars.length!==1||Math.abs(base.bounds.max[0]-base.bounds.min[0]-100.9)>.01||Math.abs(base.bounds.max[1]-base.bounds.min[1]-120)>.01)throw Error('Prepare este modelo manualmente: origem diferente do Polaroid validado.');
+  const replacePartIds=[...textRegion.replacePartIds,stars[0].id];
+  const region:EditableRegion={...textRegion,id:'polaroid-design',name:'Design da faixa inferior',textOnly:false,originalText:undefined,allowSvg:true,
+    replacePartIds,protectedPartIds:project.parts.filter(p=>!replacePartIds.includes(p.id)).map(p=>p.id),
+    polygon:[[-42,-6],[42,-6],[42,6],[-42,6]],maxWidthMm:83.2,maxHeightMm:11.2,
+    fonts:['DejaVuSans-Bold','DejaVuSerif-Bold'],colors:[...new Set(project.settings.colors||[])],
+    defaults:{mode:'replace',text:'',font:'DejaVuSans-Bold',widthMm:83.2,heightMm:11.2,offsetX:0,offsetY:0,rotationDeg:0,reliefMm:textRegion.minReliefMm,color:textRegion.colors[0],letterSpacingMm:0},
+    designer:{version:1,maxElements:16,initialScene:{version:1,elements:[{id:'original-text',kind:'original',label:'Feliz Natal original',partId:replacePartIds[0],visible:true},{id:'original-stars',kind:'original',label:'Estrelas originais',partId:stars[0].id,visible:true}]}}};
+  validateRegion(region,project);return region;
+}

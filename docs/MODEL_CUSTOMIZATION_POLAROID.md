@@ -1,5 +1,7 @@
 # Catálogo e personalização por modelo
 
+Evolução posterior: a análise da referência e a revisão universal do Polaroid estão documentadas em [ANALISE_COMPARATIVA_DESIGNER.md](ANALISE_COMPARATIVA_DESIGNER.md). O contrato text-only descrito abaixo continua válido para suas revisões e projetos salvos.
+
 Branch `feat/catalog-model-customization`. Não fazer merge antes da confirmação de Marcos. A home e o comportamento com/sem loja do PR #15 permanecem intactos.
 
 ## Publicação do código e SQL

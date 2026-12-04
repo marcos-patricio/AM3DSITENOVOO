@@ -5,6 +5,8 @@ import { emptyBounds, expandBounds } from './importer';
 import type { ImportedProject } from './importer';
 import type { EditableRegion, PrintProject, ProjectEdit, ProjectPart, Vec3 } from './types';
 import { validateEditPolicy, regionDefaultEdit } from './parameters';
+import {designLayers} from './design';
+import {validateDesignScene} from './design-policy';
 
 export function regionFrame(region:EditableRegion){
   const n=new Vector3(...region.normal).normalize(),u=new Vector3(...region.tangent).normalize();
@@ -53,6 +55,11 @@ export function validateRegion(region:EditableRegion,project:{parts:Array<{id:st
     if(Math.abs(cross)>1e-8){if(sign&&Math.sign(cross)!==sign)throw new Error('Defina uma região convexa dentro da superfície segura.');sign=Math.sign(cross);}
   }
   if(!sign)throw new Error('Região sem área.');regionFrame(region);
+  if(region.designer){
+    if(region.designer.version!==1||!Number.isInteger(region.designer.maxElements)||region.designer.maxElements<1||region.designer.maxElements>16||region.textOnly||region.editableTarget||region.allowText!==true||region.allowSvg!==true||region.modes.length!==1||region.modes[0]!=='replace'||!region.replacePartIds.length||!region.protectedPartIds.includes(region.targetPartId)||region.minReliefMm!==region.maxReliefMm)throw Error('Contrato do Designer inválido. Mantenha a base protegida e o relevo fixo.');
+    validateDesignScene(region,region.designer.initialScene);
+    validateEditPolicy(region,regionDefaultEdit(region));
+  }
   if(region.textOnly){
     if(region.allowText!==true||region.allowSvg!==false||region.modes.length!==1||region.modes[0]!=='replace'||region.replacePartIds.length!==1||region.fonts.length!==1||region.colors.length!==1||!region.defaults||!region.originalText||region.originalText!==region.defaults.text)throw Error('Configure a substituição de um texto original e os parâmetros fixos.');
     validateEditPolicy(region,regionDefaultEdit(region));
@@ -67,6 +74,10 @@ export async function customizeProject(source:ImportedProject,regions:EditableRe
     validateEditPolicy(region,edit);
     if(edited.has(region.id))throw new Error('Use uma personalização por região.');edited.add(region.id);
     if(region.textOnly&&edit.text===region.originalText)continue;
+    if(region.designer&&edit.design!.elements.every(e=>e.kind==='original')){
+      const kept=new Set(edit.design!.elements.filter(e=>e.visible&&e.kind==='original').map(e=>e.kind==='original'?e.partId:''));
+      parts=parts.filter(p=>!region.replacePartIds.includes(p.id)||kept.has(p.id));continue;
+    }
     if(!region.modes.includes(edit.mode)||![edit.widthMm,edit.heightMm,edit.offsetX,edit.offsetY,edit.rotationDeg,edit.reliefMm,edit.letterSpacingMm].every(Number.isFinite))throw new Error('Parâmetros inválidos.');
     if(edit.widthMm<=0||edit.heightMm<=0||edit.widthMm>region.maxWidthMm||edit.heightMm>region.maxHeightMm||edit.rotationDeg<region.minRotationDeg||edit.rotationDeg>region.maxRotationDeg||edit.reliefMm<region.minReliefMm||edit.reliefMm>region.maxReliefMm||Math.abs(edit.letterSpacingMm)>10)throw new Error('Personalização fora dos limites autorizados.');
     if(!/^#[0-9a-f]{6}$/i.test(edit.color)||!region.colors.some(color=>color.toLowerCase()===edit.color.toLowerCase())||!region.fonts.includes(edit.font))throw new Error('Cor ou fonte não autorizada.');
@@ -77,7 +88,7 @@ export async function customizeProject(source:ImportedProject,regions:EditableRe
     }
     if(edit.mode==='engraved'&&region.protectedPartIds.includes(target.id))throw new Error('A base protegida não pode receber gravação.');
     if((edit.svgContent&&region.allowSvg===false)||(!edit.svgContent&&region.allowText===false))throw new Error('Este tipo de arte não está habilitado nesta região.');
-    const layers=edit.svgContent?.trim()?vectorizeSvg(edit.svgContent,edit.widthMm,edit.heightMm):await vectorizeText(edit.text,edit.font,edit.widthMm,edit.heightMm,edit.letterSpacingMm,edit.color);
+    const layers=region.designer?await designLayers(region,edit.design!,source.project.parts):edit.svgContent?.trim()?vectorizeSvg(edit.svgContent,edit.widthMm,edit.heightMm):await vectorizeText(edit.text,edit.font,edit.widthMm,edit.heightMm,edit.letterSpacingMm,edit.color);
     const kernel=await getManifoldKernel();const frame=regionFrame(region),inverse=frame.clone().invert();
     let surfaceMesh:Pick<ProjectPart,'positions'|'indices'>=target;
     const negatives=source.project.parts.filter(part=>part.subtype==='negative_part'&&part.buildIndex===target.buildIndex);
@@ -133,10 +144,12 @@ export async function customizeProject(source:ImportedProject,regions:EditableRe
         if(edit.mode==='engraved'){
           const base=await toSolid(parts.find(p=>p.id===target.id)!);try{const engraved=base.subtract(solid);try{if(engraved.status()!=='NoError'||engraved.volume()<=0)throw new Error('Gravação inválida.');const mesh=manifoldToPartMesh(target.name,target.color,engraved);parts=parts.map(p=>p.id===target.id?{...p,...mesh}:p);}finally{engraved.delete();}}finally{base.delete();}
         }else{
-          const color=layers.length===1?edit.color:layer.color;
+          const color=region.designer?layer.color:layers.length===1?edit.color:layer.color;
           if(!region.colors.some(c=>c.toLowerCase()===color.toLowerCase()))throw new Error('A arte contém uma cor fora da paleta autorizada.');
           const mesh=manifoldToPartMesh(`Arte ${region.name} ${index+1}`,color,solid),bounds=emptyBounds();for(let i=0;i<mesh.positions.length;i+=3)expandBounds(bounds,[mesh.positions[i],mesh.positions[i+1],mesh.positions[i+2]]);
-          generated.push({...target,...mesh,id:`generated:${region.id}:${index}`,bounds,subtype:'normal_part',protected:false});
+          const extruder=source.project.kind==='bambu'?(source.project.settings.colors?.findIndex(c=>c.toLowerCase()===color.toLowerCase())??-1)+1:target.extruder;
+          if(extruder<1)throw Error('A cor não corresponde a um filamento do projeto.');
+          generated.push({...target,...mesh,id:`generated:${region.id}:${index}`,designElementId:layer.elementId,bounds,extruder,subtype:'normal_part',protected:false});
         }
       }finally{solid.delete();}
     }

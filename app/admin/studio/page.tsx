@@ -13,6 +13,7 @@ import {
 import { toast } from 'sonner';
 import StudioAssetsManager, { type StudioImage } from '@/components/admin/StudioAssetsManager';
 import StudioModelFields from '@/components/admin/StudioModelFields';
+import PreparedDesignerPublisher from '@/components/admin/PreparedDesignerPublisher';
 import StudioTaxonomiesManager from '@/components/admin/StudioTaxonomiesManager';
 import StudioStatistics, { defaultStudioPeriod, type StudioStats } from '@/components/admin/StudioStatistics';
 import type {
@@ -371,6 +372,7 @@ export default function AdminStudioPage() {
 
                     <StudioModelFields model={editingModel} collections={collections} generators={generators} onChange={(patch) => setEditingModel((current) => ({ ...current, ...patch }))} />
                     {editingModel.id ? <StudioAssetsManager key={editingModel.id} modelId={editingModel.id} coverUrl={editingModel.cover_image_url} images={images.filter((image) => image.model_id === editingModel.id)} files={files.filter((file) => file.model_id === editingModel.id)} onRefresh={() => fetchOverview(period)} onCoverChanged={(url) => setEditingModel((current) => ({ ...current, cover_image_url: url }))} onBusyChange={setUploading} onPrintMetadata={patch=>setEditingModel(current=>({...current,...patch}))} /> : <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">Salve o rascunho para enviar fotos e arquivos. Depois, revise e publique.</p>}
+                    {editingModel.id&&<PreparedDesignerPublisher key={`designer-${editingModel.id}`} modelId={editingModel.id} title={editingModel.title||''} files={files.filter(f=>f.model_id===editingModel.id)} onBusyChange={setUploading} onPublished={()=>setEditingModel(current=>({...current,is_customizable:true}))}/>}
                     <label className="block text-xs font-bold text-gray-600">Visibilidade<select disabled={!editingModel.id || uploading} value={editingModel.active ? 'published' : 'draft'} onChange={(event) => setEditingModel((current) => ({ ...current, active: event.target.value === 'published' }))} className="mt-1 block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"><option value="draft">Rascunho — privado</option><option value="published">Publicado — visível no catálogo</option></select></label>
                     <button
                       type="submit"
@@ -406,7 +408,7 @@ export default function AdminStudioPage() {
                             <span className="rounded-lg bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-600">{m.active ? 'Publicado' : 'Rascunho'}</span>
                             {m.is_customizable && (
                               <span className="rounded-lg bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                                Paramétrico ({m.generator_slug})
+                                {m.generator_slug?`Paramétrico (${m.generator_slug})`:'Personalizável · template'}
                               </span>
                             )}
                           </div>

@@ -3,7 +3,7 @@ import { DOMParser, XMLSerializer, type Document } from '@xmldom/xmldom';
 import { attribute, descendants, parseProjectXml } from './package';
 import { loadStudioFont, commandsToContours } from '../cad/fontVector';
 
-export interface VectorLayer { color:string; contours:Array<Array<[number,number]>> }
+export interface VectorLayer { color:string; contours:Array<Array<[number,number]>>; elementId?:string }
 const allowedTags=new Set(['svg','g','path','polygon','polyline','rect','circle','ellipse','line','defs','title','desc','style']);
 const allowedCss=new Set(['fill','fill-rule','fill-opacity','stroke','stroke-width','opacity','display','visibility']);
 export function sanitizeVectorSvg(source:string):string {
