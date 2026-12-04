@@ -53,12 +53,13 @@ export function MobileTopBar({ onCartOpen, primaryColor = '#ffad47' }: MobileNav
       <div className="mx-auto flex h-full max-w-lg items-center justify-between px-3.5">
         {isHome ? (
           <Link href="/" className="flex items-center gap-2 focus-visible:outline-none">
-            <div className="relative h-8 w-8 overflow-hidden rounded-lg border border-white/10 bg-[#1f1f1f]">
+            <div className="relative h-9 w-9 shrink-0">
               <Image
                 src={BRAND_LOGO_URL}
                 alt="AM3D Impressões"
                 fill
-                className="object-contain p-0.5"
+                className="object-contain"
+                sizes="36px"
                 referrerPolicy="no-referrer"
               />
             </div>

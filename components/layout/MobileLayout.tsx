@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Instagram, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import MobileNavigation, { MobileTopBar } from './MobileNavigation';
 import CartDrawer from '@/components/store/CartDrawer';
 import { StoreSettings } from '@/lib/types';
@@ -30,7 +30,6 @@ export default function MobileLayout({
     settings?.whatsapp,
     settings?.support_message || 'Olá! Vim pelo site da AM3D Impressões.'
   );
-  const instagramUrl = settings?.instagram_url || 'https://www.instagram.com/am3dbr/';
 
   return (
     <div
@@ -51,17 +50,6 @@ export default function MobileLayout({
 
         <footer className="mt-6 flex items-center justify-between border-t border-white/10 pt-3.5 pb-2 text-[11px]">
           <div className="flex items-center gap-3">
-            {instagramUrl && (
-              <a
-                href={instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram AM3D"
-                className="text-white/45 hover:text-[#ffad47] transition-colors"
-              >
-                <Instagram className="h-4 w-4" />
-              </a>
-            )}
             {whatsappHref && (
               <a
                 href={whatsappHref}

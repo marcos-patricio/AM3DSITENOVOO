@@ -23,7 +23,7 @@ export default function MobileHome({ categories, settings }: MobileHomeProps) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
-      className="flex flex-col gap-3.5"
+      className="flex flex-col gap-6"
     >
       <BrandHeader config={resolvedConfig} />
       <QuickLinks config={resolvedConfig} />

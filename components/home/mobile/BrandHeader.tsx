@@ -16,21 +16,19 @@ export default function BrandHeader({ config }: { config: StoreSettings }) {
 
   return (
     <header className="flex flex-col items-center text-center">
-      {/* Official centered AM3D logo + Brand mark */}
-      <div className="flex items-center justify-center gap-2.5">
-        <div className="relative h-10 w-10 overflow-hidden rounded-xl border border-white/15 bg-[#1f1f1f] shadow-md">
+      <h1 className="sr-only">AM3DBR Impressões</h1>
+      <div className="flex items-center justify-center">
+        <div className="relative h-44 w-44 shrink-0 sm:h-48 sm:w-48">
           <Image
             src={BRAND_LOGO_URL}
             alt="Logotipo AM3D Impressões"
             fill
-            className="object-contain p-1"
+            className="object-contain"
+            sizes="(min-width: 640px) 192px, 176px"
             referrerPolicy="no-referrer"
             priority
           />
         </div>
-        <h1 className="font-heading text-[2.45rem] font-extrabold uppercase leading-[0.9] tracking-[-0.03em] text-white">
-          AM3D
-        </h1>
       </div>
 
       {/* Instagram handle between official amber lines */}

@@ -71,94 +71,45 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center h-16 md:h-20 gap-4">
             {/* Logo */}
-            <Link href="/" className="shrink-0 flex items-center gap-2.5">
-              <div className="h-10 md:h-12 w-10 md:w-12 rounded-full bg-gradient-to-br from-orange-100 to-white border border-orange-200 flex items-center justify-center overflow-hidden shadow-sm relative">
+            <Link href="/" className="shrink-0 flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="AM3D — Início">
+              <div className="relative h-12 w-12 md:h-14 md:w-14">
                 <Image
                   src={BRAND_LOGO_URL}
                   alt="AM3D Impressões"
                   fill
-                  className="w-[88%] h-[88%] object-contain"
+                  className="object-contain"
+                  sizes="(min-width: 768px) 56px, 48px"
                   referrerPolicy="no-referrer"
                 />
               </div>
             </Link>
 
-            {/* Desktop Navigation Links - Preserved faithfully */}
-            <div className="hidden lg:flex items-center gap-2 ml-2">
-              <Link
-                href="/"
-                className={`px-4 py-2 text-[15px] font-extrabold rounded-xl transition-all duration-200 shadow-sm ${
-                  pathname === '/'
-                    ? 'text-white bg-primary shadow-orange-500/20 ring-2 ring-primary/20'
-                    : 'text-gray-900 bg-gray-50/80 border border-gray-200/80 hover:text-primary hover:bg-orange-50 hover:border-orange-200'
-                }`}
-              >
-                Início
-              </Link>
-              <Link
-                href="/produtos"
-                className={`px-4 py-2 text-[15px] font-extrabold rounded-xl transition-all duration-200 shadow-sm ${
-                  catalogPage && !activeCategory && !keychainsActive && !decorationsActive
-                    ? 'text-white bg-primary shadow-orange-500/20 ring-2 ring-primary/20'
-                    : 'text-gray-900 bg-gray-50/80 border border-gray-200/80 hover:text-primary hover:bg-orange-50 hover:border-orange-200'
-                }`}
-              >
-                Produtos
-              </Link>
-              <Link
-                href={categoryHref(keychainsCategory, 'chaveiro')}
-                className={`px-4 py-2 text-[15px] font-extrabold rounded-xl transition-all duration-200 shadow-sm ${
-                  keychainsActive
-                    ? 'text-white bg-primary shadow-orange-500/20 ring-2 ring-primary/20'
-                    : 'text-gray-900 bg-gray-50/80 border border-gray-200/80 hover:text-primary hover:bg-orange-50 hover:border-orange-200'
-                }`}
-              >
-                Chaveiros
-              </Link>
-              <Link
-                href={categoryHref(decorationsCategory, 'decora')}
-                className={`px-4 py-2 text-[15px] font-extrabold rounded-xl transition-all duration-200 shadow-sm ${
-                  decorationsActive
-                    ? 'text-white bg-primary shadow-orange-500/20 ring-2 ring-primary/20'
-                    : 'text-gray-900 bg-gray-50/80 border border-gray-200/80 hover:text-primary hover:bg-orange-50 hover:border-orange-200'
-                }`}
-              >
-                Decorações
-              </Link>
-              <Link
-                href="/modelos-3d"
-                className={`px-3.5 py-2 text-sm font-extrabold rounded-xl transition-all duration-200 ${
-                  pathname.startsWith('/modelos-3d')
-                    ? 'text-white bg-primary shadow-orange-500/20 ring-2 ring-primary/20'
-                    : 'text-gray-900 bg-orange-50/70 border border-orange-200/80 hover:text-primary hover:bg-orange-50'
-                }`}
-              >
-                Modelos 3D
-              </Link>
-              <Link
-                href="/orcamento"
-                className={`px-3.5 py-2 text-sm font-bold rounded-xl transition-all duration-200 ${
-                  pathname === '/orcamento'
-                    ? 'text-white bg-primary shadow-orange-500/20 ring-2 ring-primary/20'
-                    : 'text-gray-700 hover:text-primary hover:bg-orange-50'
-                }`}
-              >
-                Orçamento
-              </Link>
-              <Link
-                href="/projetos"
-                className={`px-3.5 py-2 text-sm font-bold rounded-xl transition-all duration-200 ${
-                  pathname === '/projetos'
-                    ? 'text-white bg-primary shadow-orange-500/20 ring-2 ring-primary/20'
-                    : 'text-gray-700 hover:text-primary hover:bg-orange-50'
-                }`}
-              >
-                Projetos
-              </Link>
+            {/* Desktop navigation */}
+            <div className="hidden lg:flex items-center gap-1 ml-2 shrink-0">
+              {[
+                { href: '/', label: 'Início', active: pathname === '/' },
+                { href: '/produtos', label: 'Produtos', active: catalogPage && !activeCategory && !keychainsActive && !decorationsActive },
+                { href: categoryHref(keychainsCategory, 'chaveiro'), label: 'Chaveiros', active: keychainsActive },
+                { href: categoryHref(decorationsCategory, 'decora'), label: 'Decorações', active: decorationsActive },
+                { href: '/modelos-3d', label: 'Modelos 3D', active: pathname.startsWith('/modelos-3d') },
+              ].map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  aria-current={item.active ? 'page' : undefined}
+                  className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                    item.active
+                      ? 'bg-primary text-white'
+                      : 'text-gray-700 hover:bg-orange-50 hover:text-primary'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
             </div>
 
             {/* Search bar - desktop */}
-            <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-sm mx-auto">
+            <form onSubmit={handleSearch} className="hidden md:flex min-w-0 flex-1 max-w-sm mx-auto">
               <div className="relative w-full">
                 <input
                   placeholder="Buscar produtos 3D..."
@@ -204,7 +155,9 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
               <button
                 type="button"
                 aria-label="Menu"
-                className="md:hidden p-2 rounded-full text-gray-500 hover:text-primary hover:bg-orange-50 transition-all"
+                aria-expanded={mobileMenuOpen}
+                aria-controls="header-navigation-menu"
+                className="lg:hidden p-2 rounded-full text-gray-500 hover:text-primary hover:bg-orange-50 transition-all"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               >
                 {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -233,18 +186,6 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
                   </Link>
                 );
               })}
-              <Link
-                href="/como-funciona"
-                className="px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-xl text-gray-500 hover:text-primary hover:bg-orange-50 whitespace-nowrap ml-auto"
-              >
-                Como Funciona
-              </Link>
-              <Link
-                href="/contato"
-                className="px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-xl text-gray-500 hover:text-primary hover:bg-orange-50 whitespace-nowrap"
-              >
-                Contato
-              </Link>
             </div>
           </div>
         </div>
@@ -282,14 +223,13 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="md:hidden border-t border-gray-100 overflow-hidden bg-white"
+              id="header-navigation-menu"
+              className="lg:hidden border-t border-gray-100 overflow-hidden bg-white"
             >
               <div className="px-4 py-4 space-y-1.5">
                 <Link href="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 py-3 px-4 rounded-xl text-gray-900 hover:text-primary hover:bg-orange-50 font-extrabold text-base transition-all border border-gray-100">Início</Link>
                 <Link href="/produtos" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 py-3 px-4 rounded-xl text-gray-900 hover:text-primary hover:bg-orange-50 font-extrabold text-base transition-all border border-gray-100">Produtos</Link>
                 <Link href="/modelos-3d" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 py-3 px-4 rounded-xl text-primary bg-orange-50/70 hover:bg-orange-50 font-extrabold text-base transition-all border border-orange-200">Modelos 3D</Link>
-                <Link href="/orcamento" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 py-3 px-4 rounded-xl text-gray-900 hover:text-primary hover:bg-orange-50 font-extrabold text-base transition-all border border-gray-100">Orçamento</Link>
-                <Link href="/projetos" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 py-3 px-4 rounded-xl text-gray-900 hover:text-primary hover:bg-orange-50 font-extrabold text-base transition-all border border-gray-100">Projetos</Link>
               </div>
             </motion.div>
           )}

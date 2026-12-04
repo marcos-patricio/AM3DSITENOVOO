@@ -34,7 +34,9 @@ export default function DesktopHome({
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const config = settings || DEFAULT_SITE_SETTINGS;
   const displayFeatured = featuredProducts.length > 0 ? featuredProducts : allProducts.slice(0, 4);
-  const heroImage = config.desktop_hero_image_url || BRAND_LOGO_URL;
+  const heroImage = config.desktop_hero_image_url && config.desktop_hero_image_url !== '/images/am3d-logo.svg'
+    ? config.desktop_hero_image_url
+    : BRAND_LOGO_URL;
   const whatsappUrl = buildWhatsAppLink(
     config.whatsapp,
     'Olá! Gostaria de pedir uma peça personalizada na AM3D Impressões.'
@@ -89,12 +91,13 @@ export default function DesktopHome({
             >
               <div className="relative">
                 <div className="absolute inset-0 bg-primary/20 rounded-full blur-3xl scale-125" />
-                <div className="relative w-64 h-64 md:w-80 md:h-80 rounded-full bg-gradient-to-br from-orange-100 via-white to-orange-50 shadow-2xl shadow-primary/20 flex items-center justify-center border border-orange-100 overflow-hidden">
+                <div className="relative w-64 h-64 md:w-80 md:h-80 rounded-3xl shadow-2xl shadow-primary/20 overflow-hidden">
                   <Image
                     src={heroImage}
                     alt="AM3D Impressões"
                     fill
-                    className="w-[85%] h-[85%] object-contain drop-shadow-xl"
+                    className="object-contain"
+                    sizes="(min-width: 768px) 320px, 256px"
                     referrerPolicy="no-referrer"
                     priority
                   />

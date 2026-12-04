@@ -19,13 +19,14 @@ export default function Footer({ settings }: { settings?: Partial<StoreSettings>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 md:gap-10">
           {/* Brand */}
           <div className="sm:col-span-2 md:col-span-1">
-            <div className="relative h-14 w-14 mb-4 rounded-xl bg-white p-2 shadow-inner flex items-center justify-center">
-              <div className="relative h-full w-full rounded-full overflow-hidden">
+            <div className="relative h-24 w-24 mb-4">
+              <div className="relative h-full w-full">
                 <Image
                   src={BRAND_LOGO_URL}
                   alt="AM3D Impressões"
                   fill
                   className="object-contain"
+                  sizes="96px"
                   referrerPolicy="no-referrer"
                 />
               </div>

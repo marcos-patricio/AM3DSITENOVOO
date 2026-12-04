@@ -1,9 +1,9 @@
 import { StoreSettings } from './types';
 
-export const BRAND_LOGO_URL = '/images/am3d-logo.svg';
+export const BRAND_LOGO_URL = '/images/am3d-logo.png';
 
 export const MEDIA_ASSETS = {
-  logo: '/images/am3d-logo.svg',
+  logo: BRAND_LOGO_URL,
   mobileHero: '/images/mobile-hero-3d.svg',
   mobileBanner: '/images/mobile-banner-3d.svg',
   categories: {
