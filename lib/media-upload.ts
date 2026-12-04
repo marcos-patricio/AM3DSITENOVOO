@@ -1,6 +1,17 @@
 import 'server-only';
 import sharp from 'sharp';
 
+export async function prepareAvatar(file: File) {
+  const formats: Record<string,string> = { 'image/png':'png','image/jpeg':'jpeg','image/webp':'webp' };
+  if (!formats[file.type] || file.size > 2*1024*1024) throw Error('Use PNG, JPEG ou WebP de até 2 MB.');
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const decoder = sharp(bytes, { limitInputPixels: 16_000_000, failOn: 'warning' });
+  const meta = await decoder.metadata();
+  if (meta.format !== formats[file.type] || (meta.pages || 1) !== 1) throw Error('Conteúdo da imagem inválido.');
+  const data = await decoder.rotate().resize(512,512,{ fit:'cover', withoutEnlargement:true }).webp({quality:85}).toBuffer();
+  return { data, extension:'webp', contentType:'image/webp' };
+}
+
 export async function preparePublicMedia(file: File) {
   const ext = file.name.split('.').pop()?.toLowerCase() || '';
   const bytes = Buffer.from(await file.arrayBuffer());

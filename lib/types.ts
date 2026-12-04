@@ -167,6 +167,7 @@ export interface Order {
 }
 
 export interface StoreSettings {
+  store_enabled: boolean;
   id: string;
   store_name: string;
   whatsapp?: string;

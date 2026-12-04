@@ -10,6 +10,8 @@ import { DEFAULT_SITE_SETTINGS } from '@/lib/constants';
 import { editableSettings } from '@/lib/store-settings';
 import MobileHome from '@/components/home/MobileHome';
 import DesktopHome from '@/components/home/DesktopHome';
+import StudioHome from '@/components/home/StudioHome';
+import { notifySettingsChanged } from '@/hooks/use-store-mode';
 import { Switch } from '@/components/ui/switch';
 import {
   Save,
@@ -59,7 +61,7 @@ export default function AdminSettings() {
 
   const { data: previewCategories = [] } = useQuery<Category[]>({
     queryKey: ['admin-preview-categories'],
-    enabled: showPreview,
+    enabled: showPreview && form.store_enabled !== false,
     queryFn: async () => {
       const { data } = await supabase
         .from('categories')
@@ -72,7 +74,7 @@ export default function AdminSettings() {
 
   const { data: previewProducts = [] } = useQuery<Product[]>({
     queryKey: ['admin-preview-products'],
-    enabled: showPreview && previewMode === 'desktop',
+    enabled: showPreview && previewMode === 'desktop' && form.store_enabled !== false,
     queryFn: async () => {
       const { data } = await supabase
         .from('products')
@@ -105,6 +107,7 @@ export default function AdminSettings() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-settings'] });
       queryClient.invalidateQueries({ queryKey: ['store-settings'] });
+      notifySettingsChanged();
       toast.success('Configurações salvas com sucesso!');
     },
     onError: (err: any) => {
@@ -137,6 +140,7 @@ export default function AdminSettings() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (settings?.store_enabled && form.store_enabled === false && !window.confirm('Desativar a loja de produtos físicos? O catálogo, carrinho e novas operações comerciais públicas ficarão indisponíveis. Nenhum produto será excluído. O AM3D Studio, o painel administrativo e o ERP continuarão funcionando.')) return;
     updateMutation.mutate(form);
   };
 
@@ -160,6 +164,7 @@ export default function AdminSettings() {
   return (
     <AdminLayout>
       <div className="max-w-7xl space-y-6">
+        <section className="rounded-xl border border-gray-200 bg-white p-6"><h2 className="text-xl font-semibold text-gray-900">Disponibilidade da loja</h2><div className="mt-4 flex items-center justify-between gap-5"><div><p className="text-sm font-semibold text-gray-800">Loja de produtos físicos: {form.store_enabled ? 'Ativada' : 'Desativada'}</p><p className="mt-2 max-w-2xl text-sm text-gray-500">{form.store_enabled ? 'Loja + Studio: catálogo, carrinho, pedidos e ferramentas digitais disponíveis.' : 'Somente Studio: modelos, personalização e conta disponíveis; novas compras públicas bloqueadas.'}</p></div><Switch aria-label="Ativar loja de produtos físicos" checked={form.store_enabled === true} onCheckedChange={value => setForm(p => ({ ...p, store_enabled: value }))}/></div><p className="mt-4 text-sm text-gray-500">A prévia usa o modo selecionado. A mudança só entra em vigor ao salvar. Produtos, estoque, pedidos existentes e ERP são preservados.</p></section>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-heading font-bold text-gray-900">Configurações da Loja</h1>
@@ -830,18 +835,18 @@ export default function AdminSettings() {
                         backgroundColor: previewSettings.mobile_bg_color || '#121212',
                       }}
                     >
-                      <MobileHome categories={previewCategories} settings={previewSettings} />
+                      {previewSettings.store_enabled ? <MobileHome categories={previewCategories} settings={previewSettings} /> : <StudioHome mobilePreview/>}
                     </div>
                   </div>
                 ) : (
                   <div className="rounded-2xl border border-gray-200 overflow-hidden max-h-[640px] overflow-y-auto bg-white">
                     <div className="origin-top-left scale-[0.42] w-[238%] pointer-events-none select-none">
-                      <DesktopHome
+                      {previewSettings.store_enabled ? <DesktopHome
                         featuredProducts={previewProducts.filter((p) => p.featured)}
                         allProducts={previewProducts}
                         categories={previewCategories}
                         settings={previewSettings}
-                      />
+                      /> : <StudioHome/>}
                     </div>
                   </div>
                 )}

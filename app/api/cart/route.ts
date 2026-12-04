@@ -1,3 +1,4 @@
+import { requireStoreOpen } from '@/lib/store-mode';
 import { readBoundedJson } from '@/lib/request-body';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
@@ -7,6 +8,7 @@ import { checkRateLimit, getClientIp, isValidUUID, sanitizeInput } from '@/lib/s
 const COOKIE_NAME = 'am3d_cart_sid';
 
 export async function GET() {
+  const unavailable = await requireStoreOpen(); if (unavailable) return unavailable;
   try {
     const cookieStore = await cookies();
     const sid = cookieStore.get(COOKIE_NAME)?.value;
@@ -33,6 +35,7 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  const unavailable = await requireStoreOpen(); if (unavailable) return unavailable;
   try {
     if (!checkRateLimit(`cart:${getClientIp(request)}`, 60, 60000).allowed) return NextResponse.json({ error: 'Aguarde para atualizar o carrinho.' }, { status: 429 });
     const cookieStore = await cookies();

@@ -2,14 +2,18 @@ import type { MetadataRoute } from 'next';
 import { publicDatabase } from '@/lib/public-data';
 import { PUBLIC_PAGES, siteOrigin } from '@/lib/seo';
 import { digitalCommerceEnabled } from '@/lib/studio/mode';
+import { getStoreAvailability } from '@/lib/store-mode';
+import { commercialPath } from '@/lib/store-mode-paths';
 
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteOrigin();
-  const entries: MetadataRoute.Sitemap = PUBLIC_PAGES.map(page => ({ url: `${origin}${page.path}` }));
+  const { enabled } = await getStoreAvailability();
+  const entries: MetadataRoute.Sitemap = PUBLIC_PAGES.filter(page => enabled || !commercialPath(page.path)).map(page => ({ url: `${origin}${page.path}` }));
   for (const generator of ['chaveiro-retangular', 'chaveiro-logotipo', 'chaveiro-nfc']) entries.push({ url: `${origin}/modelos-3d/personalizar/${generator}` });
   for (const table of ['products', 'digital_models'] as const) {
+    if (table === 'products' && !enabled) continue;
     for (let offset = 0; ; offset += 1000) {
       let query = publicDatabase().from(table).select(table === 'products' ? 'id,created_at' : 'slug,updated_at,created_at').eq('active', true).order('id').range(offset, offset + 999);
       if (table === 'digital_models') {

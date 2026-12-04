@@ -88,7 +88,7 @@ try {
   const callbackUrl = provider.headers.get('location'); assert.equal(new URL(callbackUrl).origin, base);
   const cookieHeader = () => [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
   const callback = await fetch(callbackUrl, { redirect: 'manual', headers: { cookie: cookieHeader() } });
-  assert.equal(callback.status, 307); assert.equal(callback.headers.get('location'), `${base}/admin/studio`);
+  assert.equal(callback.status, 303); assert.equal(callback.headers.get('location'), `${base}/admin/studio`);
   for (const value of callback.headers.getSetCookie()) { const pair = value.split(';')[0]; const at = pair.indexOf('='); jar.set(pair.slice(0, at), pair.slice(at + 1)); }
   const admin = (path, options = {}) => fetch(`${base}${path}`, { ...options, headers: { cookie: cookieHeader(), ...options.headers } });
   assert.equal((await admin('/admin/studio')).status, 200);
@@ -130,6 +130,44 @@ try {
   quote.set('file', new File(['%PDF-1.7\nLocal test'], 'test.pdf', { type: 'text/html' }));
   assert.equal((await fetch(`${base}/api/quotes`, { method: 'POST', body: quote, headers: { 'x-real-ip': '203.0.113.20' } })).status, 200);
   const deleted = await admin(`/api/admin/studio/models?id=${createdModel.id}`, { method: 'DELETE' }); assert.equal(deleted.status, 200);
+  // The same valid cookie jar survives navigation, reload and a simulated expiry.
+  for(const path of ['/conta','/modelos-3d/biblioteca','/modelos-3d/favoritos','/conta']) {
+    const r=await admin(path);assert.equal(r.status,200);assert.match(r.headers.get('cache-control'),/private.*no-store/);
+    if(path==='/conta')assert.ok((await r.text()).includes(fixture.user.email));
+  }
+  const sessionCookie=[...jar.keys()].find(n=>/^sb-.*-auth-token$/.test(n));assert.ok(sessionCookie);
+  const stale=JSON.parse(Buffer.from(jar.get(sessionCookie).slice('base64-'.length),'base64url').toString());
+  stale.expires_at=Math.floor(Date.now()/1000)-60;jar.set(sessionCookie,'base64-'+Buffer.from(JSON.stringify(stale)).toString('base64url'));
+  const beforeRefresh=fixture.requestCounts['/auth/v1/token']||0;
+  const refreshed=await admin('/conta');assert.equal(refreshed.status,200);assert.ok(refreshed.headers.getSetCookie().some(c=>c.startsWith(sessionCookie+'=')));
+  for(const value of refreshed.headers.getSetCookie()){const pair=value.split(';')[0],at=pair.indexOf('=');jar.set(pair.slice(0,at),pair.slice(at+1));}
+  assert.ok(fixture.requestCounts['/auth/v1/token']>beforeRefresh);
+  assert.equal((await admin('/api/auth/session')).status,200);
+  const settingsApi=await admin('/api/admin/settings');assert.equal(settingsApi.status,200);
+  const mode=enabled=>admin('/api/admin/settings',{method:'PATCH',headers:{'content-type':'application/json',origin:base},body:JSON.stringify({store_enabled:enabled})});
+  assert.equal((await mode(false)).status,200);
+  const studioHome=new JSDOM(await (await fetch(base)).text()).window.document;
+  assert.ok(studioHome.querySelector('h1').textContent.includes('Sua próxima criação'));
+  assert.ok(studioHome.querySelector('main').textContent.includes('Chaveiro — homologação local'));
+  assert.equal(studioHome.querySelector('a[href="/produtos"]'),null);assert.equal(studioHome.querySelector('button[aria-label^="Abrir carrinho"]'),null);
+  for(const path of ['/produtos','/catalogo','/categorias','/carrinho','/orcamento']){
+    const r=await fetch(base+path,{redirect:'manual'});assert.ok([301,307].includes(r.status));if(r.status===307)assert.ok(r.headers.get('location').endsWith('/modelos-3d'));
+  }
+  for(const [path,method]of [['/api/cart','GET'],['/api/cart','PUT'],['/api/orders','POST'],['/api/coupons/validate','POST'],['/api/quotes','POST']])assert.equal((await fetch(base+path,{method,headers:{origin:base}})).status,423);
+  assert.equal((await fetch(base+'/api/studio/models')).status,200);assert.equal((await admin('/api/studio/library')).status,200);
+  const closedSitemap=await(await fetch(base+'/sitemap.xml')).text();assert.ok(!closedSitemap.includes('/produtos'));assert.ok(closedSitemap.includes('/modelos-3d/homologacao-local'));
+  assert.equal((await mode(true)).status,200);assert.equal((await fetch(base+'/produtos')).status,200);assert.equal(fixture.tables.products[0].active,true);
+  fixture.controls.settingsUnavailable=true;
+  assert.equal((await fetch(base+'/api/orders',{method:'POST',headers:{origin:base}})).status,503);
+  assert.equal((await fetch(base+'/api/studio/models')).status,200);
+  fixture.controls.settingsUnavailable=false;
+  // A public visitor with misleading metadata still has no administrator access.
+  fixture.user.email='visitor@example.com';fixture.user.user_metadata={role:'admin',is_admin:true};
+  const forbidden=await admin('/admin/studio',{redirect:'manual'});assert.equal(forbidden.status,307);assert.ok(forbidden.headers.get('location').includes('/conta?error=admin_forbidden'));
+  const publicProfile=await(await admin('/api/auth/session')).json();assert.equal(publicProfile.isAdmin,false);
+  const accountAfterDenial=await admin('/conta');assert.equal(accountAfterDenial.status,200);assert.ok((await accountAfterDenial.text()).includes('visitor@example.com'));
+  assert.equal((await admin('/api/admin/settings')).status,403);
+  await auth.auth.signOut();assert.equal((await admin('/api/auth/session')).status,401);
   assert.equal(server.exitCode, null, 'Test must use the server it started, without a port conflict');
   console.log('HTTP integration passed: production Next server, public/draft pages, legacy redirects, existing routes, admin protection, trusted IP, signed download bytes and deduplication.');
 } finally { server.kill(); await fixture.close(); }

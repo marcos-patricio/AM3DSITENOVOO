@@ -1,7 +1,9 @@
 import 'server-only';
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
+import type { User } from '@supabase/supabase-js';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://kyzpcxawbnmztichlwrl.supabase.co';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_1dvXRJuFbOiSai6LlFoiqg_6b1UGww6';
@@ -17,25 +19,26 @@ export async function createSupabaseServerClient() {
 
   return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
-      get(name: string) {
-        return cookieStore.get(name)?.value;
-      },
-      set(name: string, value: string, options: CookieOptions) {
-        try {
-          cookieStore.set({ name, value, ...options });
-        } catch {
-          // Safe no-op in Read-only Server Component contexts
-        }
-      },
-      remove(name: string, options: CookieOptions) {
-        try {
-          cookieStore.set({ name, value: '', ...options });
-        } catch {
-          // Safe no-op in Read-only Server Component contexts
-        }
+      getAll: () => cookieStore.getAll(),
+      setAll(values) {
+        try { values.forEach(({ name, value, options }) => cookieStore.set(name, value, options)); }
+        catch { /* Middleware persists refresh cookies before read-only RSC rendering. */ }
       },
     },
   });
+}
+
+// React cache is scoped to this server render, never shared between visitors.
+export const getRequestUser = cache(async (): Promise<User | null> => {
+  try {
+    const client = await createSupabaseServerClient();
+    const { data: { user }, error } = await client.auth.getUser();
+    return error ? null : user;
+  } catch { return null; }
+});
+
+export function isAdminUser(user: User | null): user is User {
+  return Boolean(user?.id && user.email_confirmed_at && user.email?.toLowerCase().trim() === getAuthorizedAdminEmail());
 }
 
 export function createSupabaseAdminClient() {
@@ -52,9 +55,7 @@ export function createSupabaseAdminClient() {
 export async function requireAdminUser() {
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  const adminEmail = getAuthorizedAdminEmail();
-
-  if (error || !user || user.email?.toLowerCase().trim() !== adminEmail) {
+  if (error || !isAdminUser(user)) {
     return { authorized: false as const, user: null, supabase };
   }
 

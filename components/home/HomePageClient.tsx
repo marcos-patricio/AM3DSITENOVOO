@@ -11,12 +11,16 @@ import MobileHome from '@/components/home/MobileHome';
 import { useViewport } from '@/hooks/use-viewport';
 import { DEFAULT_SITE_SETTINGS, STORE_SETTINGS_PUBLIC_COLUMNS } from '@/lib/constants';
 import { Product, Category, StoreSettings } from '@/lib/types';
+import { useStoreMode } from '@/hooks/use-store-mode';
+import StudioHome from './StudioHome';
 
 function HomeContent() {
   const { isMobile, ready } = useViewport();
+  const { enabled, settings: sharedSettings } = useStoreMode();
 
   const { data: featuredProducts = [] } = useQuery<Product[]>({
     queryKey: ['products-featured'],
+    enabled,
     queryFn: async () => {
       const { data, error } = await supabase.from('products').select('*').eq('active', true).eq('featured', true);
       if (error) return [];
@@ -26,6 +30,7 @@ function HomeContent() {
 
   const { data: allProducts = [] } = useQuery<Product[]>({
     queryKey: ['products-all'],
+    enabled,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('products')
@@ -40,6 +45,7 @@ function HomeContent() {
 
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ['categories'],
+    enabled,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('categories')
@@ -51,17 +57,8 @@ function HomeContent() {
     },
   });
 
-  const { data: settings } = useQuery<StoreSettings>({
-    queryKey: ['store-settings'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('store_settings')
-        .select(STORE_SETTINGS_PUBLIC_COLUMNS)
-        .order('id', { ascending: true }).limit(1).maybeSingle();
-      if (error || !data) return DEFAULT_SITE_SETTINGS;
-      return { ...DEFAULT_SITE_SETTINGS, ...(data as Partial<StoreSettings>) };
-    },
-  });
+  const settings = sharedSettings;
+  if (!enabled) return <StoreLayout><StudioHome /></StoreLayout>;
 
   if (!ready) {
     return (

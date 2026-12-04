@@ -12,10 +12,11 @@ import {
 } from '@/lib/cart-store';
 import { CartItem, Product, ProductVariation } from '@/lib/types';
 
-export function useCart() {
+export function useCart(enabled = true) {
   const [cart, setCart] = useState<CartItem[]>([]);
 
   useEffect(() => {
+    if (!enabled) return;
     const localCart = getCart();
     setCart(localCart);
 
@@ -38,7 +39,7 @@ export function useCart() {
       window.removeEventListener('cart-updated', handler);
       window.removeEventListener('storage', handler);
     };
-  }, []);
+  }, [enabled]);
 
   const addToCart = useCallback(
     (product: Product, qty: number, variationOrOptions?: ProductVariation | AddToCartOptions) => {

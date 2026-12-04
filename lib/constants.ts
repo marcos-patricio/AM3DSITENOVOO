@@ -29,6 +29,7 @@ export function getCategoryFallbackImage(slugOrName?: string | null): string {
 export const STORE_SETTINGS_SINGLETON_ID = '00000000-0000-0000-0000-000000000000';
 
 export const DEFAULT_SITE_SETTINGS: StoreSettings = {
+  store_enabled: true,
   id: STORE_SETTINGS_SINGLETON_ID,
   store_name: 'AM3D Impressões',
   whatsapp: '',
@@ -74,6 +75,7 @@ export const DEFAULT_SITE_SETTINGS: StoreSettings = {
 };
 
 export const STORE_SETTINGS_PUBLIC_COLUMNS = [
+  'store_enabled',
   'id',
   'store_name',
   'whatsapp',

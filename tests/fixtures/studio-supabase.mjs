@@ -25,7 +25,8 @@ function constants(file) {
   return exports;
 }
 export async function startFixture() {
-  const user = { id: userId, email: 'marcos.patricio1998@gmail.com', aud: 'authenticated', role: 'authenticated', app_metadata: { provider: 'google' }, user_metadata: {}, identities: [], created_at: new Date().toISOString() };
+  const controls = { settingsUnavailable: false };
+  const user = { email_confirmed_at: new Date().toISOString(), id: userId, email: 'marcos.patricio1998@gmail.com', aud: 'authenticated', role: 'authenticated', app_metadata: { provider: 'google' }, user_metadata: {}, identities: [], created_at: new Date().toISOString() };
   const jwtHeader = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const jwtBody = Buffer.from(JSON.stringify({ ...user, sub: userId, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url');
   const token = `${jwtHeader}.${jwtBody}.${crypto.createHmac('sha256', 'isolated-fixture-only').update(`${jwtHeader}.${jwtBody}`).digest('base64url')}`;
@@ -34,7 +35,7 @@ export async function startFixture() {
     digital_model_files: [{ id: fileId, model_id: modelId, file_name: 'homologacao.stl', format: 'stl', storage_bucket: 'model3d-files', storage_path: 'fixture.stl', file_size_bytes: 134, version_label: 'v1.0', is_primary: true, is_previewable: true, position: 0, created_at: new Date().toISOString() }],
     digital_model_images: [{ id: imageId, model_id: modelId, storage_bucket: 'model3d-images', storage_path: 'fixture.png', file_name: 'Homologação local.png', file_size_bytes: 100, position: 0 }],
     studio_settings: [{ id: crypto.randomUUID(), ...constants('lib/studio/constants.ts').DEFAULT_STUDIO_SETTINGS }],
-    store_settings: [{ ...constants('lib/constants.ts').DEFAULT_SITE_SETTINGS, id: '00000000-0000-0000-0000-000000000000', whatsapp: '5500000000000', store_name: 'AM3DBR — homologação local' }],
+    store_settings: [{ ...constants('lib/constants.ts').DEFAULT_SITE_SETTINGS, id: '00000000-0000-0000-0000-000000000000', whatsapp: '5500000000000', default_kwh_cost: 0, default_profit_margin: 0, pix_key: '', pix_receiver_name: '', pix_receiver_city: '', store_name: 'AM3DBR — homologação local' }],
     model_generators: [
       { id: crypto.randomUUID(), slug: 'chaveiro-retangular', name: 'Chaveiro retangular', active: true, generator_type: 'rectangular_keychain', preview_image_url: '/images/studio/model-keychain-rect.svg', default_params: {}, sort_order: 0 },
       { id: crypto.randomUUID(), slug: 'chaveiro-logotipo', name: 'Chaveiro com logotipo', active: true, generator_type: 'logo_keychain', preview_image_url: '/images/studio/model-keychain-logo.svg', default_params: {}, sort_order: 1 },
@@ -72,6 +73,11 @@ export async function startFixture() {
       if (url.pathname.startsWith('/storage/')) return send({ Key: url.pathname, Id: crypto.randomUUID() });
       if (url.pathname.startsWith('/rest/v1/rpc/')) {
         const rpc = url.pathname.split('/').at(-1), body = json();
+        if (rpc === 'am3d_update_store_settings') {
+          if (req.headers.authorization !== `Bearer ${token}` || user.email !== 'marcos.patricio1998@gmail.com') return send({code:'42501',message:'Administrator required'},403);
+          Object.assign(tables.store_settings[0],body.p_patch);
+          return send(tables.store_settings[0]);
+        }
         if (rpc === 'studio_record_download' || rpc === 'studio_record_user_download') {
           if (!body.p_preview && !seen.has(`${body.p_file_id}:${body.p_visitor_hash}`)) { seen.add(`${body.p_file_id}:${body.p_visitor_hash}`); const file = tables.digital_model_files.find(f => f.id === body.p_file_id); const model = tables.digital_models.find(m => m.id === file?.model_id); if (model) model.downloads_count++; }
           if (body.p_user_id && !body.p_preview) {
@@ -86,6 +92,7 @@ export async function startFixture() {
       }
       if (url.pathname.startsWith('/rest/v1/')) {
         const table = url.pathname.split('/').at(-1);
+        if (table === 'store_settings' && controls.settingsUnavailable) return send({code:'down',message:'Isolated settings failure'},503);
         const all = tables[table] ||= [];
         const match = row => [...url.searchParams].every(([key, value]) => {
           if (['select', 'order', 'limit', 'offset'].includes(key)) return true;
@@ -111,5 +118,5 @@ export async function startFixture() {
     } catch { res.writeHead(500).end('{}'); }
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(45441, '127.0.0.1', resolve); });
-  return { tables, requestCounts, close: () => new Promise(resolve => server.close(resolve)) };
+  return { tables, requestCounts, user, controls, close: () => new Promise(resolve => server.close(resolve)) };
 }

@@ -1,4 +1,5 @@
 'use client';
+import { useStoreMode } from '@/hooks/use-store-mode';
 
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
@@ -54,17 +55,7 @@ function OrcamentoContent() {
     },
   });
 
-  const { data: settings } = useQuery<StoreSettings>({
-    queryKey: ['store-settings'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('store_settings')
-        .select(STORE_SETTINGS_PUBLIC_COLUMNS)
-        .order('id', { ascending: true }).limit(1).maybeSingle();
-      if (error || !data) return DEFAULT_SITE_SETTINGS;
-      return { ...DEFAULT_SITE_SETTINGS, ...(data as Partial<StoreSettings>) };
-    },
-  });
+  const { settings } = useStoreMode();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
