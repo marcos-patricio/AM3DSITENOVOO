@@ -8,7 +8,8 @@ import { useCart } from '@/hooks/use-cart';
 import { motion, AnimatePresence } from 'motion/react';
 import { Category, StoreSettings } from '@/lib/types';
 import BrandLogo from '@/components/brand/BrandLogo';
-import { normalizeCategoryName, resolveCategoryReference } from '@/lib/categories';
+import { resolveCategoryReference } from '@/lib/categories';
+import { buttonVariants } from '@/components/ui/button';
 
 interface DesktopHeaderProps {
   onCartOpen: () => void;
@@ -27,18 +28,6 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
   const searchParams = useSearchParams();
   const catalogPage = pathname === '/produtos' || pathname === '/catalogo';
   const activeCategory = resolveCategoryReference(categories, searchParams.get('categoria'));
-  const keychainsCategory = resolveCategoryReference(categories, 'chaveiros');
-  const decorationsCategory = resolveCategoryReference(categories, 'decoracoes');
-  const categoryHref = (category: Category | null, search: string) => category
-    ? `/produtos?categoria=${encodeURIComponent(category.slug || category.id)}`
-    : `/produtos?busca=${encodeURIComponent(search)}`;
-  const search = normalizeCategoryName(searchParams.get('busca') ?? searchParams.get('q') ?? '');
-  const keychainsActive = catalogPage && (keychainsCategory
-    ? activeCategory?.id === keychainsCategory.id
-    : !activeCategory && search === 'chaveiro');
-  const decorationsActive = catalogPage && (decorationsCategory
-    ? activeCategory?.id === decorationsCategory.id
-    : !activeCategory && search === 'decora');
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 10);
@@ -78,20 +67,14 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
             <div className="hidden lg:flex items-center gap-1 ml-2 shrink-0">
               {[
                 { href: '/', label: 'Início', active: pathname === '/' },
-                { href: '/produtos', label: 'Produtos', active: catalogPage && !activeCategory && !keychainsActive && !decorationsActive },
-                { href: categoryHref(keychainsCategory, 'chaveiro'), label: 'Chaveiros', active: keychainsActive },
-                { href: categoryHref(decorationsCategory, 'decora'), label: 'Decorações', active: decorationsActive },
+                { href: '/produtos', label: 'Produtos', active: catalogPage },
                 { href: '/modelos-3d', label: 'Modelos 3D', active: pathname.startsWith('/modelos-3d') },
               ].map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}
                   aria-current={item.active ? 'page' : undefined}
-                  className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
-                    item.active
-                      ? 'bg-primary text-white'
-                      : 'text-gray-700 hover:bg-orange-50 hover:text-primary'
-                  }`}
+                  className={buttonVariants({ variant: item.href === '/modelos-3d' ? 'primary' : item.active ? 'tertiary' : 'ghost', className: 'px-4' })}
                 >
                   {item.label}
                 </Link>
@@ -105,7 +88,8 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
                   placeholder="Buscar produtos 3D..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full h-10 pl-4 pr-12 rounded-full border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                  aria-label="Pesquisar produtos"
+                  className="w-full h-11 pl-4 pr-12 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors duration-150"
                 />
                 <button
                   type="submit"
@@ -160,17 +144,15 @@ export default function DesktopHeader({ onCartOpen, categories = [], settings }:
         <div className="hidden md:block border-t border-gray-100 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="flex items-center gap-1.5 h-12 overflow-x-auto no-scrollbar py-1">
-              {categories.slice(0, 10).map((cat) => {
+              <Link href="/produtos" aria-current={catalogPage && !activeCategory ? 'page' : undefined} className={buttonVariants({ variant: catalogPage && !activeCategory ? 'tertiary' : 'ghost', className: 'h-10 shrink-0 px-4' })}>Todos os produtos</Link>
+              {categories.map((cat) => {
                 const isActive = catalogPage && activeCategory?.id === cat.id;
                 return (
                   <Link
                     key={cat.id}
                     href={`/produtos?categoria=${encodeURIComponent(cat.slug || cat.id)}`}
-                    className={`px-4 py-1.5 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap shadow-xs ${
-                      isActive
-                        ? 'text-white bg-primary shadow-orange-500/20 ring-1 ring-primary'
-                        : 'text-gray-800 bg-gray-50 border border-gray-200/90 hover:text-primary hover:bg-orange-50 hover:border-orange-200'
-                    }`}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={buttonVariants({ variant: isActive ? 'tertiary' : 'ghost', className: 'h-10 shrink-0 px-4' })}
                   >
                     {cat.name}
                   </Link>

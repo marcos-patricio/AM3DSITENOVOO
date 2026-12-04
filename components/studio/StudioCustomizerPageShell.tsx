@@ -13,11 +13,13 @@ import type { GeneratorSlug } from '@/lib/studio/cad/types';
 interface StudioCustomizerPageShellProps {
   generatorSlug: GeneratorSlug;
   user: { id: string; email: string } | null;
+  initialParams?: Record<string,unknown>;
 }
 
 export default function StudioCustomizerPageShell({
   generatorSlug,
   user,
+  initialParams,
 }: StudioCustomizerPageShellProps) {
   const { isMobile } = useViewport();
   const dark = isMobile;
@@ -73,6 +75,7 @@ export default function StudioCustomizerPageShell({
             generatorSlug={generatorSlug}
             dark={dark}
             isLoggedIn={Boolean(user)}
+            initialParams={initialParams}
           />
         </div>
       </div>

@@ -16,6 +16,9 @@ const navItems = [
   { path: '/admin/clientes', icon: Users, label: 'Clientes' },
   { path: '/admin/produtos', icon: Package, label: 'Produtos' },
   { path: '/admin/studio', icon: Sparkles, label: 'AM3D Studio' },
+  { path: '/admin/studio/templates', icon: Layers, label: 'Templates editáveis' },
+  { path: '/admin/studio/indicadores', icon: BarChart3, label: 'Indicadores Studio' },
+  { path: '/admin/studio/usuarios', icon: Users, label: 'Contas Studio' },
   { path: '/admin/projetos', icon: Layers, label: 'Projetos 3D' },
   { path: '/admin/estoque', icon: Box, label: 'Estoque' },
   { path: '/admin/categorias', icon: FolderOpen, label: 'Categorias' },
@@ -68,7 +71,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     checkAuth();
   }, [router]);
 
-  const isActive = (item: typeof navItems[0]) => item.exact ? pathname === item.path : pathname.startsWith(item.path);
+  const isActive = (item: typeof navItems[0]) => item.exact || item.path === '/admin/studio' ? pathname === item.path : pathname.startsWith(item.path);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
 const migration = await fs.readFile(new URL('../supabase/migrations/202612030002_integracao_novo_site.sql', import.meta.url), 'utf8');
+const migrationV2 = await fs.readFile(new URL('../supabase/migrations/202612040001_am3d_studio_v2.sql', import.meta.url), 'utf8');
 const id = (n) => `a0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const model = id(1), draft = id(2), file = id(3), image = id(4), product = id(5), cat = id(6), image2 = id(7);
 const hash = 'a'.repeat(64);
@@ -308,4 +309,66 @@ test('personal download history survives shared IP dedup, login, previews and mo
     assert.equal((await scalar('SELECT count(*)::int n FROM public.digital_download_history WHERE model_id IS NULL')).n, histories);
     assert.equal((await scalar('SELECT public.studio_stats(null,null) stats')).stats.total_downloads, 3, 'deleted model downloads remain in total statistics');
   } finally { await db.close(); }
+});
+
+test('Studio v2 migration is additive, idempotent and isolates personal data', async () => {
+ const db=new PGlite();
+ try {
+  await fixture(db);await db.exec(migration);
+  await db.exec(`CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,raw_user_meta_data jsonb DEFAULT '{}'::jsonb);
+   CREATE TABLE IF NOT EXISTS public.login_logs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),email text,success boolean,ip_address text,user_agent text,created_at timestamptz DEFAULT now());`);
+  const settingsBefore=(await db.query('SELECT * FROM public.store_settings ORDER BY id LIMIT 1')).rows[0];
+  await db.exec(migrationV2);await db.exec(migrationV2);
+  const settings=(await db.query('SELECT * FROM public.store_settings ORDER BY id LIMIT 1')).rows[0];
+  assert.equal(settings.store_name,settingsBefore.store_name);assert.deepEqual(settings.filters,[]);
+  assert.equal(settings.mobile_primary_color,'#ffad47');
+  await db.query("UPDATE public.store_settings SET mobile_primary_color='#123456' WHERE id=$1",[settings.id]);
+  await db.exec(migrationV2);assert.equal((await db.query('SELECT mobile_primary_color FROM public.store_settings WHERE id=$1',[settings.id])).rows[0].mobile_primary_color,'#123456');
+  await db.query("INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES($1,'visitor@example.com','{\"role\":\"admin\"}'),($2,'other@example.com','{}')",[id(90),id(91)]);
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.studio_profiles')).rows[0].n,2);
+  await db.query("SELECT set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:id(90),email:'visitor@example.com'})]);await db.exec('SET ROLE authenticated');
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.studio_profiles')).rows[0].n,1);
+  assert.equal((await db.query('SELECT public.is_am3d_admin() ok')).rows[0].ok,false);
+  await assert.rejects(db.query("SELECT public.studio_reserve_user_asset($1,$2,'private.svg','svg','x.svg',100,$3)",[id(92),id(91),'a'.repeat(64)]),/permission denied/);
+  await db.exec('RESET ROLE');
+  await db.query("SELECT public.studio_reserve_user_asset($1,$2,$3,'svg','logo.svg',100,$4)",[id(92),id(90),id(90)+'/logo.svg','a'.repeat(64)]);
+  const original=(await db.query('SELECT * FROM public.digital_model_files WHERE id=$1',[file])).rows[0];
+  await db.query("INSERT INTO public.digital_templates(id,model_id,title) VALUES($1,$2,'Template real')",[id(93),original.model_id]);
+  await db.query("INSERT INTO public.digital_template_versions(id,template_id,revision,file_id,source_bucket,source_path,source_sha256,source_format,manifest,regions) VALUES($1,$2,1,$3,$4,$5,$6,$7,'{}','[{}]')",[id(94),id(93),file,original.storage_bucket,original.storage_path,'a'.repeat(64),original.format]);
+  assert.equal((await db.query('SELECT public.studio_storage_referenced($1,$2) pinned',[original.storage_bucket,original.storage_path])).rows[0].pinned,true);
+  await assert.rejects(db.query("UPDATE public.digital_template_versions SET source_path='other.stl' WHERE id=$1",[id(94)]),/imutável/);
+  await db.exec('SET ROLE service_role');
+  const params={format:1,edits:[]};
+  const saved=(await db.query('SELECT public.studio_save_project(null,$1,$2,$3,$4,$5) project',[id(90),id(94),'Projeto real',JSON.stringify(params),[id(92)]])).rows[0].project;
+  assert.equal(saved.template_version_id,id(94));
+  await assert.rejects(db.query('SELECT public.studio_save_project($1,$2,$3,$4,$5,$6)',[saved.id,id(91),id(94),'IDOR',JSON.stringify(params),[]]),/Projeto inválido/);
+  await assert.rejects(db.query('SELECT public.studio_save_project(null,$1,$2,$3,$4,$5)',[id(91),id(94),'Asset alheio',JSON.stringify(params),[id(92)]]),/outro proprietário/);
+  const copied=(await db.query('SELECT public.studio_duplicate_project($1,$2) project',[saved.id,id(90)])).rows[0].project;
+  assert.notEqual(copied.id,saved.id);assert.equal(copied.template_version_id,saved.template_version_id);
+  const publishArgs=[id(93),original.model_id,'Template atualizado',file,'a'.repeat(64),'{}','[{}]'];
+  const published=(await db.query('SELECT public.studio_save_template($1,$2,$3,$4,$5,$6,$7,true) template',publishArgs)).rows[0].template;
+  assert.equal(published.id,id(93));assert.equal(published.revision,2);
+  const alternate=(await db.query('SELECT public.studio_save_template(null,$1,$2,$3,$4,$5,$6,true) template',[original.model_id,'Outro template',file,'a'.repeat(64),'{}','[{}]'])).rows[0].template;
+  assert.notEqual(alternate.id,published.id);
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.digital_templates WHERE model_id=$1 AND active',[original.model_id])).rows[0].n,1);
+  assert.equal((await db.query('SELECT template_version_id FROM public.model_configurations WHERE id=$1',[saved.id])).rows[0].template_version_id,id(94),'publishing a different template never migrates existing private projects');
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.studio_project_assets WHERE configuration_id=$1',[copied.id])).rows[0].n,1);
+  await assert.rejects(db.query('DELETE FROM public.studio_user_assets WHERE id=$1',[id(92)]),/foreign key/);
+  for(let attempt=1;attempt<=120;attempt++)assert.equal((await db.query('SELECT public.studio_preview_budget($1) ok',['c'.repeat(64)])).rows[0].ok,true);
+  assert.equal((await db.query('SELECT public.studio_preview_budget($1) ok',['c'.repeat(64)])).rows[0].ok,false);
+  assert.equal((await db.query('SELECT public.studio_preview_budget($1) ok',['raw-ip-not-accepted'])).rows[0].ok,false);
+  await db.exec('RESET ROLE');
+  await db.query('UPDATE public.studio_settings SET user_asset_quota_bytes=100');
+  await assert.rejects(db.query("SELECT public.studio_reserve_user_asset($1,$2,$3,'svg','excess.svg',1,$4)",[id(95),id(90),id(90)+'/excess.svg','a'.repeat(64)]),/Quota/);
+  const stats=(await db.query('SELECT public.studio_v2_stats(null,null) stats')).rows[0].stats;
+  assert.equal(stats.registeredUsers,2);assert.equal(stats.personalProjects,2);assert.equal(stats.stlExportsReported,0);
+  await db.query("SELECT set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:id(91),email:'other@example.com'})]);await db.exec('SET ROLE authenticated');
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.model_configurations')).rows[0].n,0);
+  await assert.rejects(db.query('SELECT public.studio_v2_stats(null,null)'),/permission denied/);
+  await db.exec('RESET ROLE');
+  await db.query("DELETE FROM auth.users WHERE id=$1",[id(90)]);
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.studio_user_assets')).rows[0].n,0);
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.studio_storage_cleanup')).rows[0].n,1,'deleted account files remain in a durable cleanup queue until removed from Storage');
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.digital_models WHERE id=$1',[model])).rows[0].n,1);
+ } finally {await db.close();}
 });

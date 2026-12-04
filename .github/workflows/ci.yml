@@ -23,6 +23,7 @@ jobs:
       - run: npm run test:seo-security
       - run: npm test
       - run: npm run test:cad
+      - run: npm run test:projects
       - run: npm audit --audit-level=moderate
       - run: npm run build
       - name: Build isolado e testes HTTP (sem credenciais de produção)

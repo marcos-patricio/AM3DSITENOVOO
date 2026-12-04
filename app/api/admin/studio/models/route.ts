@@ -115,23 +115,28 @@ export async function DELETE(req: NextRequest) {
   }
 
   const db = auth.supabase;
+  const {data:templates,error:templateError}=await db.from('digital_templates').select('id').eq('model_id',id).limit(1);
+  if(templateError)return NextResponse.json({error:'Não foi possível verificar as revisões. Confirme a migration v2.'},{status:503});
+  if(templates?.length)return NextResponse.json({error:'Este modelo possui revisões de personalização. Despublique-o para preservar os projetos salvos.'},{status:409});
   const [files, images] = await Promise.all([
     db.from('digital_model_files').select('storage_bucket,storage_path').eq('model_id', id),
     db.from('digital_model_images').select('storage_bucket,storage_path').eq('model_id', id),
   ]);
   if (files.error || images.error) return NextResponse.json({ error: 'Não foi possível verificar os arquivos.' }, { status: 503 });
+  const {error:deleteError}=await db.from('digital_models').delete().eq('id',id);
+  if(deleteError)return NextResponse.json({error:'Não foi possível excluir. Despublique o modelo para preservar suas referências.'},{status:409});
+  let cleanupPending=false;
   for (const bucket of ['digital-files', 'studio-images']) {
     const paths = [...(files.data || []), ...(images.data || [])].filter(f => (f.storage_bucket || 'digital-files') === bucket).map(f => f.storage_path);
     if (paths.length) {
       const { data: shared, error: sharedError } = await db.from(bucket === 'studio-images' ? 'digital_model_images' : 'digital_model_files').select('storage_path').eq('storage_bucket', bucket).in('storage_path', paths).neq('model_id', id);
-      if (sharedError) return NextResponse.json({ error: 'Não foi possível verificar os arquivos compartilhados.' }, { status: 503 });
+      if (sharedError){cleanupPending=true;continue;}
       const removable = paths.filter(path => !shared?.some(row => row.storage_path === path));
       const { error } = removable.length ? await db.storage.from(bucket).remove(removable) : { error: null };
-      if (error) return NextResponse.json({ error: 'Não foi possível remover os arquivos. Tente novamente.' }, { status: 503 });
+      if(error)cleanupPending=true;
+      else if(removable.length)await db.from('studio_storage_cleanup').delete().eq('bucket',bucket).in('path',removable);
     }
   }
   // Shared legacy buckets are preserved for the backup site.
-  const { error } = await db.from('digital_models').delete().eq('id', id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ deleted: true });
+  return NextResponse.json({ deleted: true,cleanupPending });
 }

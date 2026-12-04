@@ -2,10 +2,12 @@ import { readBoundedJson } from '@/lib/request-body';
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient, createSupabaseServerClient } from '@/lib/supabase-server';
 import { isMissingTableError, isUuid } from '@/lib/studio/server';
+import { digitalCommerceEnabled } from '@/lib/studio/mode';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  if (!await digitalCommerceEnabled()) return NextResponse.json({ error: 'Solicitações comerciais digitais estão desativadas.' }, { status: 403 });
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },

@@ -5,7 +5,8 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   hero_title: 'Arquivos digitais e modelos 3D paramétricos prontos para imprimir',
   hero_subtitle:
     'Baixe STL e 3MF verificados pela AM3D ou personalize chaveiros, logotipos SVG e tags NFC em milímetros direto no navegador.',
-  enable_paid_requests: true,
+  digital_commerce_enabled: false,
+  enable_paid_requests: false,
   enable_customizer: true,
   whatsapp_commercial_text:
     'Olá! Gostaria de solicitar liberação comercial ou orçamento de impressão deste modelo do AM3D Studio.',

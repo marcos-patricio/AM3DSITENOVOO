@@ -26,6 +26,7 @@ import { useViewport } from '@/hooks/use-viewport';
 import LazyModel3DViewer from './LazyModel3DViewer';
 import ParametricCustomizer from './ParametricCustomizer';
 import StudioAccountBar from './StudioAccountBar';
+import SaveModelButton from './SaveModelButton';
 import DigitalModelCard from './DigitalModelCard';
 import { isSupportedGenerator } from '@/lib/studio/cad/generators/registry';
 import type {
@@ -192,6 +193,7 @@ export default function StudioModelDetailClient({
               redirectPath={`/modelos-3d/${model.slug}`}
             />
           </div>
+          {model.prepared_template_id && <Link href={`/modelos-3d/${model.slug}/personalizar`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 font-semibold text-white"><SlidersHorizontal className="h-4 w-4"/>Personalizar modelo</Link>}
 
           {!adminPreview && isMobile && entitled && files.length > 0 && <div className="rounded-2xl border border-white/10 bg-[#1a1a1f] p-4">
             <h2 className="text-base font-bold text-white">{model.title}</h2>
@@ -351,6 +353,7 @@ export default function StudioModelDetailClient({
 
                   <p className="mt-3 text-xs opacity-70">{Number(model.downloads_count || 0).toLocaleString('pt-BR')} downloads · Camada: {model.layer_height_text || `${model.layer_height_mm || 0.2} mm`}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
+                    {isFree&&!adminPreview&&<SaveModelButton modelId={model.id}/>}
                     <button type="button" onClick={async () => { try { const url = new URL(`/modelos-3d/${model.slug}`, window.location.origin).href; if (navigator.share) await navigator.share({ title: model.title, url }); else { await navigator.clipboard.writeText(url); toast.success('Link copiado!'); } } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) toast.error('Não foi possível compartilhar. Copie o endereço do navegador.'); } }} className="inline-flex items-center gap-2 rounded-xl border border-current/20 px-3 py-2 text-xs"><Share2 className="h-4 w-4" /> Compartilhar</button>
                     <a href="https://www.instagram.com/am3dbr/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-current/20 px-3 py-2 text-xs"><Instagram className="h-4 w-4" /> Seguir @am3dbr</a>
                   </div>

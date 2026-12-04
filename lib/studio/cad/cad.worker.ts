@@ -7,6 +7,7 @@ interface WorkerRequest {
 }
 
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
+  if(typeof document!=='undefined'||(event.origin!==''&&event.origin!==self.location.origin))return;
   const { id, generatorSlug, params } = event.data;
   try {
     const result = await runGenerator(generatorSlug, params);

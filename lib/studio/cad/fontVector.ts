@@ -79,7 +79,7 @@ function sampleCubic(
   return out;
 }
 
-function commandsToContours(commands: PathCommand[]): PolygonContour[] {
+export function commandsToContours(commands: PathCommand[]): PolygonContour[] {
   const contours: PolygonContour[] = [];
   let current: PolygonContour = [];
   let cursor: Vec2Point = [0, 0];

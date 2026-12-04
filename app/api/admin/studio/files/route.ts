@@ -5,6 +5,7 @@ import { requireAdminUser } from '@/lib/supabase-server';
 import { isUuid } from '@/lib/studio/server';
 import { downloadName, validateUpload } from '@/lib/studio/upload-validation';
 import { preparePublicMedia } from '@/lib/media-upload';
+import {parsePrintMetadata} from '@/lib/studio/project/metadata';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -20,6 +21,8 @@ export async function POST(req: NextRequest) {
     const image = form.get('kind') === 'cover_image';
     if (!(file instanceof File) || !isUuid(modelId)) throw new Error('Salve o rascunho antes de enviar arquivos.');
     let ext = await validateUpload(file, image);
+    const metadata=form.get('printMetadata');
+    const printMetadata=!image&&typeof metadata==='string'?parsePrintMetadata(metadata):null;
     if (image) {
       const media = await preparePublicMedia(file);
       file = new File([new Uint8Array(media.data)], `${file.name.replace(/\.[^.]+$/, '')}.webp`, { type: 'image/webp' });
@@ -43,17 +46,20 @@ export async function POST(req: NextRequest) {
       model_id: modelId, storage_bucket: bucket, storage_path: path, file_name: file.name.slice(0, 180), file_size_bytes: file.size, position: (last?.[0]?.position ?? -1) + 1,
     } : {
       model_id: modelId, storage_bucket: bucket, storage_path: path, file_name: downloadName(file.name, ext), format: ext, file_size_bytes: file.size,
-      version_label: String(form.get('versionLabel') || 'v1.0').slice(0, 24), is_primary: previous?.is_primary || form.get('isPrimary') === 'true', is_previewable: ext !== 'zip',
+      version_label: String(form.get('versionLabel') || previous?.version_label || 'v1.0').slice(0, 24), is_primary: previous?.is_primary || form.get('isPrimary') === 'true', is_previewable: ext !== 'zip',
+      ...(printMetadata?{print_metadata:printMetadata}:previous?{print_metadata:null}:{}),
     };
     const query = previous ? db.from(table).update(payload).eq('id', previous.id) : db.from(table).insert(payload);
     const { data: row, error: saveError } = await query.select().single();
     if (saveError || !row) {
-      await db.storage.from(bucket).remove([path]);
+      const{error:rollbackError}=await db.storage.from(bucket).remove([path]);
+      if(rollbackError)await db.from('studio_storage_cleanup').upsert({bucket,path},{onConflict:'bucket,path'});
       throw new Error('Não foi possível salvar o arquivo. O envio foi desfeito.');
     }
     if (previous?.storage_path && previous.storage_bucket === 'digital-files') {
       const { data: shared } = await db.from('digital_model_files').select('id').eq('storage_bucket', 'digital-files').eq('storage_path', previous.storage_path).limit(1);
-      if (shared && !shared.length) await db.storage.from('digital-files').remove([previous.storage_path]);
+      const {data:pinned,error:pinError}=await db.rpc('studio_storage_referenced',{p_bucket:previous.storage_bucket,p_path:previous.storage_path});
+      if (!pinError && !pinned && shared && !shared.length){const{error:cleanupError}=await db.storage.from('digital-files').remove([previous.storage_path]);if(!cleanupError)await db.from('studio_storage_cleanup').delete().eq('bucket','digital-files').eq('path',previous.storage_path);}
     }
     if (image) {
       const { data: images } = await db.from(table).select('id').eq('model_id', modelId).order('position').order('id');
@@ -88,7 +94,7 @@ export async function PATCH(req: NextRequest) {
   }
   const { data: file } = await db.from('digital_model_files').select('format').eq('id', body.id).maybeSingle();
   if (!file || typeof body.name !== 'string' || !body.name.trim()) return NextResponse.json({ error: 'Nome inválido.' }, { status: 400 });
-  const { error } = await db.from('digital_model_files').update({ file_name: downloadName(body.name, file.format) }).eq('id', body.id);
+  const { error } = await db.from('digital_model_files').update({ file_name: downloadName(body.name, file.format),...(typeof body.versionLabel==='string'&&body.versionLabel.trim()?{version_label:body.versionLabel.trim().slice(0,24)}:{}) }).eq('id', body.id);
   return NextResponse.json(error ? { error: 'Não foi possível renomear.' } : { saved: true }, { status: error ? 400 : 200 });
 }
 
@@ -105,17 +111,22 @@ export async function DELETE(req: NextRequest) {
   // Legacy bytes remain untouched: the old repository/site is a usable backup.
   const { data: shared, error: sharedError } = await db.from(table).select('id').eq('storage_bucket', row.storage_bucket).eq('storage_path', row.storage_path).neq('id', id).limit(1);
   if (sharedError) return NextResponse.json({ error: 'Não foi possível verificar as referências do arquivo.' }, { status: 503 });
-  if (!shared?.length && ['studio-images', 'digital-files'].includes(row.storage_bucket)) {
-    const { error } = await db.storage.from(row.storage_bucket).remove([row.storage_path]);
-    if (error) return NextResponse.json({ error: 'Falha ao remover arquivo. Tente novamente.' }, { status: 503 });
-  }
+  // Delete metadata first. The source guard serializes concurrent template creation
+  // against this row, and pinned snapshots retain the original private bytes.
   const { error } = await db.from(table).delete().eq('id', id);
   if (error) return NextResponse.json({ error: 'Não foi possível remover o registro.' }, { status: 503 });
+  const {data:pinned,error:pinError}=await db.rpc('studio_storage_referenced',{p_bucket:row.storage_bucket,p_path:row.storage_path});
+  let cleanupPending=Boolean(pinError);
+  if (!pinError && !pinned && !shared?.length && ['studio-images', 'digital-files'].includes(row.storage_bucket)) {
+    const { error } = await db.storage.from(row.storage_bucket).remove([row.storage_path]);
+    cleanupPending=Boolean(error);
+    if(!error)await db.from('studio_storage_cleanup').delete().eq('bucket',row.storage_bucket).eq('path',row.storage_path);
+  }
   if (image) {
     const { data: images } = await db.from(table).select('id').eq('model_id', row.model_id).order('position').order('id');
     const urls = (images || []).map(i => imageUrl(i.id));
     const { data: model } = await db.from('digital_models').select('cover_image_url').eq('id', row.model_id).single();
     await db.from('digital_models').update({ gallery_images: urls, ...(model?.cover_image_url === imageUrl(id) ? { cover_image_url: urls[0] || '' } : {}) }).eq('id', row.model_id);
   }
-  return NextResponse.json({ deleted: true });
+  return NextResponse.json({ deleted: true,cleanupPending });
 }

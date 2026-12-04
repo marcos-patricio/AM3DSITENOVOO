@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import ts from 'typescript';
+const securityHelpers={};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/security.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:securityHelpers,process,URL,setInterval:undefined});
 
 console.log('--- [AM3D Security Test Suite: XSS & DOMPurify Audit] ---');
 
@@ -172,31 +176,17 @@ await runTest('Cart page does not perform bulk select on coupons table', () => {
 
 // 8. Test input sanitization against XSS & injection patterns
 await runTest('Input sanitization logic properly strips tags, null bytes, and non-alphanumeric chars', () => {
-  function sanitizeInput(str, maxLen = 255) {
-    if (typeof str !== 'string') return '';
-    return str
-      .replace(/\0/g, '')
-      .replace(/<[^>]*>/g, '')
-      .replace(/[\x00-\x1F\x7F]/g, '')
-      .trim()
-      .slice(0, maxLen);
-  }
-
-  function sanitizeAlphaNumeric(str, maxLen = 40) {
-    if (typeof str !== 'string') return '';
-    return str
-      .replace(/<[^>]*>/g, '')
-      .toUpperCase()
-      .replace(/[^A-Z0-9\-_]/g, '')
-      .trim()
-      .slice(0, maxLen);
-  }
+  const {sanitizeInput,sanitizeAlphaNumeric}=securityHelpers;
 
   const maliciousPayload = '<script>alert("xss")</script>DROP TABLE\0 users;';
   const cleanInput = sanitizeInput(maliciousPayload);
   assert.equal(cleanInput.includes('<script>'), false, 'Must strip script tags');
   assert.equal(cleanInput.includes('\0'), false, 'Must strip null bytes');
 
+  assert.equal(sanitizeInput(' <b>José</b> da Silva '),'José da Silva');
+  assert.equal(sanitizeInput('  abc ',2),'ab');
+  assert.equal(sanitizeInput('<'.repeat(200000)),'');
+  for(const payload of ['<scr<script>ipt>alert(1)</scr</script>ipt>','<<script>script>alert(1)', '<img src=x onerror=alert(1)>>text'])assert.doesNotMatch(sanitizeInput(payload),/[<>]/);
   const dirtyCoupon = "' OR '1'='1' --<script>";
   const cleanCoupon = sanitizeAlphaNumeric(dirtyCoupon);
   assert.equal(cleanCoupon, 'OR11--', 'Must strictly isolate alphanumeric characters for codes');
@@ -204,19 +194,7 @@ await runTest('Input sanitization logic properly strips tags, null bytes, and no
 
 // 9. Test LGPD data masking logic
 await runTest('Data privacy masking properly conceals CPF and email', () => {
-  function maskCPF(cpf) {
-    if (!cpf) return '';
-    const clean = cpf.replace(/\D/g, '');
-    if (clean.length !== 11) return cpf;
-    return `${clean.slice(0, 3)}.***.***-${clean.slice(9, 11)}`;
-  }
-
-  function maskEmail(email) {
-    if (!email || !email.includes('@')) return '';
-    const [user, domain] = email.split('@');
-    if (user.length <= 2) return `${user[0]}***@${domain}`;
-    return `${user.slice(0, 2)}***${user.slice(-1)}@${domain}`;
-  }
+  const {maskCPF,maskEmail}=securityHelpers;
 
   const maskedCpf = maskCPF('123.456.789-00');
   assert.equal(maskedCpf, '123.***.***-00', 'CPF must be masked');

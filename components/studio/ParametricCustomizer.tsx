@@ -60,20 +60,30 @@ export default function ParametricCustomizer({
   const [exporting, setExporting] = useState<'stl' | '3mf' | null>(null);
   const [saving, setSaving] = useState(false);
   const [openSection, setOpenSection] = useState<'main' | 'dimensions' | 'colors'>('main');
+  const [generationError,setGenerationError]=useState('');
+  useEffect(()=>{
+    try{const pending=sessionStorage.getItem('am3d-generator-pending');if(pending){const state=JSON.parse(pending);if(state.generatorSlug===generatorSlug){setParams({...schema.defaultParams,...state.params});sessionStorage.removeItem('am3d-generator-pending');}}}catch{/* Storage is optional. */}
+  },[generatorSlug,schema.defaultParams]);
+  useEffect(()=>{if(typeof params.svgAssetId!=='string'||params.svgContent)return;let active=true;fetch(`/api/studio/assets?id=${params.svgAssetId}`).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error);const svg=await fetch(data.signedUrl);if(!svg.ok)throw new Error('SVG privado indisponível.');const text=await svg.text();if(text.length>256*1024)throw new Error('SVG acima do limite.');if(active)setParams(old=>({...old,svgContent:text}));}).catch(e=>{if(active)setGenerationError(e.message);});return()=>{active=false;};},[params.svgAssetId,params.svgContent]);
 
   const updateField = (key: string, value: unknown) => {
+    setGenerating(true);setGenerationError('');
     setParams((prev) => ({ ...prev, [key]: value }));
   };
 
   useEffect(() => {
     let active = true;
+    const controller=new AbortController();
     const timer = setTimeout(async () => {
       setGenerating(true);
       try {
-        const res = await generateCadInWorker(generatorSlug, params);
-        if (active) setCadResult(res);
+        if(params.svgAssetId&&!params.svgContent)throw new Error('Carregando SVG privado…');
+        const res = await generateCadInWorker(generatorSlug, params,controller.signal);
+        if (active){setCadResult(res);setGenerationError('');}
       } catch (err) {
         if (active) {
+          setGenerationError(err instanceof Error?err.message:'Falha na geometria.');
+          setCadResult(null);
           toast.error(err instanceof Error ? err.message : 'Erro ao atualizar geometria 3D.');
         }
       } finally {
@@ -83,6 +93,7 @@ export default function ParametricCustomizer({
 
     return () => {
       active = false;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [generatorSlug, params]);
@@ -90,17 +101,18 @@ export default function ParametricCustomizer({
   const handleSvgUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if(file.size>256*1024){toast.error('O SVG deve ter até 256 KB.');return;}
     if (!file.name.toLowerCase().endsWith('.svg')) {
       toast.error('Envie um arquivo vetorial .svg válido.');
       return;
     }
     const text = await file.text();
-    updateField('svgContent', text);
+    setParams(old=>({...old,svgContent:text,svgAssetId:undefined}));setGenerating(true);
     toast.success(`SVG "${file.name}" carregado no gerador 3D.`);
   };
 
   const handleExport = async (format: 'stl' | '3mf') => {
-    if (!cadResult || cadResult.parts.length === 0) return;
+    if (!cadResult || cadResult.parts.length === 0 || generating || generationError) return;
     setExporting(format);
     try {
       const slugName = `${generatorSlug}-am3d`;
@@ -121,11 +133,16 @@ export default function ParametricCustomizer({
 
   const handleSaveConfiguration = async () => {
     if (!isLoggedIn) {
-      toast.error('Entre com sua conta Google para salvar esta configuração na biblioteca.');
+      try{sessionStorage.setItem('am3d-generator-pending',JSON.stringify({generatorSlug,params}));window.location.assign(`/conta?next=${encodeURIComponent(window.location.pathname)}`);}catch{toast.error('Exporte a peça antes de entrar: o navegador não conseguiu guardar o rascunho.');}
       return;
     }
     setSaving(true);
     try {
+      const stored={...params};
+      if(typeof stored.svgContent==='string'&&stored.svgContent){
+        if(!stored.svgAssetId){const form=new FormData();form.set('file',new File([stored.svgContent],'logo.svg',{type:'image/svg+xml'}));const response=await fetch('/api/studio/assets',{method:'POST',body:form}),data=await response.json();if(!response.ok)throw new Error(data.error);stored.svgAssetId=data.asset.id;setParams(old=>({...old,svgAssetId:data.asset.id}));}
+        delete stored.svgContent;
+      }
       const titleLabel =
         String(params.text || params.label || schema.title).slice(0, 60) || schema.title;
       const res = await fetch('/api/studio/configurations', {
@@ -135,7 +152,7 @@ export default function ParametricCustomizer({
           generatorSlug,
           modelId,
           title: `${schema.title} (${titleLabel})`,
-          params,
+          params:stored,
         }),
       });
       const json = await res.json();
@@ -169,6 +186,7 @@ export default function ParametricCustomizer({
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       {/* Left: 3D Preview + Metrics */}
       <div className="space-y-3 lg:col-span-7">
+        {generationError&&<p role="alert" className="rounded-xl border border-red-400/30 p-3 text-sm text-red-500">{generationError}</p>}
         <div className="relative">
           <LazyModel3DViewer
             parts={cadResult?.parts}
@@ -623,7 +641,7 @@ export default function ParametricCustomizer({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                disabled={!cadResult || exporting !== null}
+                disabled={!cadResult || generating || Boolean(generationError) || exporting !== null}
                 onClick={() => handleExport('stl')}
                 className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold transition-colors disabled:opacity-50 ${
                   dark
@@ -641,7 +659,7 @@ export default function ParametricCustomizer({
 
               <button
                 type="button"
-                disabled={!cadResult || exporting !== null}
+                disabled={!cadResult || generating || Boolean(generationError) || exporting !== null}
                 onClick={() => handleExport('3mf')}
                 className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold transition-colors disabled:opacity-50 ${
                   dark

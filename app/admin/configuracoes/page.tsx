@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { Category, Product, StoreSettings } from '@/lib/types';
 import { DEFAULT_SITE_SETTINGS } from '@/lib/constants';
+import { editableSettings } from '@/lib/store-settings';
 import MobileHome from '@/components/home/MobileHome';
 import DesktopHome from '@/components/home/DesktopHome';
 import { Switch } from '@/components/ui/switch';
@@ -46,12 +47,13 @@ export default function AdminSettings() {
   const [form, setForm] = useState<Partial<StoreSettings>>({ ...DEFAULT_SITE_SETTINGS });
   const queryClient = useQueryClient();
 
-  const { data: settings, isLoading } = useQuery<StoreSettings | null>({
+  const { data: settings, isLoading, error: settingsError, refetch: reloadSettings } = useQuery<StoreSettings | null>({
     queryKey: ['admin-settings'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('store_settings').select('*').order('id', { ascending: true }).limit(1).maybeSingle();
-      if (error) throw error;
-      return data as StoreSettings | null;
+      const response = await fetch('/api/admin/settings');
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Não foi possível carregar as configurações.');
+      return data.settings as StoreSettings;
     },
   });
 
@@ -95,10 +97,10 @@ export default function AdminSettings() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: Partial<StoreSettings>) => {
-      const id = data.id && data.id !== 'undefined' ? data.id : '00000000-0000-0000-0000-000000000000';
-      const { id: _id, created_at: _created, ...rest } = data as any;
-      const { error } = await supabase.from('store_settings').upsert({ id, ...rest });
-      if (error) throw error;
+      const response = await fetch('/api/admin/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(editableSettings(data)) });
+      const result = await response.json();
+      if (!response.ok) throw new Error([result.error, result.detail].filter(Boolean).join(' '));
+      return result.settings;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-settings'] });
@@ -142,6 +144,8 @@ export default function AdminSettings() {
     ...DEFAULT_SITE_SETTINGS,
     ...form,
   } as StoreSettings;
+
+  if (settingsError) return <AdminLayout><div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-900"><h1 className="text-xl font-bold">Não foi possível carregar as configurações</h1><p className="my-3 text-sm">{settingsError.message}</p><button type="button" onClick={()=>reloadSettings()} className="rounded-lg border border-red-300 px-4 py-3 font-semibold">Tentar novamente</button></div></AdminLayout>;
 
   if (isLoading) {
     return (

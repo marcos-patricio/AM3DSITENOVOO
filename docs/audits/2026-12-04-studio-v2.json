@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex — revisão técnica de código e testes, sem homologação visual ou certificação independente",
+  "scope": [
+    "Schema e configurações",
+    "RLS e autorização por proprietário",
+    "Storage privado e retenção de revisões",
+    "Upload ZIP/XML/SVG e limites",
+    "Auth e privacidade",
+    "Geometria CSG e 3MF Bambu",
+    "Compatibilidade do ERP e rotas públicas",
+    "Dependências e controles de CI"
+  ],
+  "evidence": [
+    "Node.js 22: TypeScript e lint sem erros ou avisos",
+    "Build de produção e integração HTTP isolada aprovados",
+    "Suítes existentes de segurança, negócio, categorias, downloads, SQL e SEO aprovadas",
+    "6 casos CAD existentes aprovados",
+    "4 casos de projetos incluindo duas referências privadas e geometrias sintéticas aprovados",
+    "7 testes v2 de protocolo de Worker, bloqueio SARIF, botão compartilhado, whitelist, schema, IDOR e versões aprovados",
+    "Migration v2 reaplicada em PostgreSQL isolado: preservação, RLS, quota, referências e limpeza aprovadas",
+    "npm audit: zero vulnerabilidades conhecidas",
+    "WASM público idêntico ao pacote instalado por SHA-256"
+  ],
+  "findings": [
+    {
+      "id": "SETTINGS-SCHEMA",
+      "status": "fixed",
+      "resolution": "Campo filters e metadados faltantes adicionados; API com whitelist, defaults para NULL e ID canônico no servidor."
+    },
+    {
+      "id": "PERSONAL-IDOR",
+      "status": "fixed",
+      "resolution": "Owner checks em toda API pessoal, RPCs só para service_role, RLS e limites por titular, nenhuma navegação administrativa em conteúdo privado."
+    },
+    {
+      "id": "SOURCE-IMMUTABILITY",
+      "status": "fixed",
+      "resolution": "Revisões fixam caminho/hash e são imutáveis. Lock de origem impede corrida com substituição. Exclusão retém bytes referenciados; fila persistente para remoções de bytes sem uso."
+    },
+    {
+      "id": "UNTRUSTED-ARCHIVES",
+      "status": "fixed",
+      "resolution": "Expansão real e central ZIP limitadas, entidades/DTD e paths externos recusados; SVG allowlist com limites e conversão real em geometria."
+    },
+    {
+      "id": "METRICS-INTEGRITY",
+      "status": "fixed",
+      "resolution": "Contadores antigos atômicos preservados. Eventos novos separados e rotulados como informados pelo navegador, limitados persistentemente e sem IP bruto."
+    },
+    {
+      "id": "CAD-SAFETY",
+      "status": "fixed",
+      "resolution": "Manifold, limites de superfície real, negativos, colisões, material restante em gravação e proteção de componentes. Worker cancelável e sem fallback de cálculo pesado na UI."
+    },
+    {
+      "id": "SECRET-BOUNDARY",
+      "status": "fixed",
+      "resolution": "Somente servidor usa service role e segredo de hash; arquivos pessoais privados e DTOs sem paths de Storage."
+    },
+    {
+      "id": "CODEQL-GATE",
+      "status": "fixed",
+      "resolution": "Seleção de miniaturas ancorada e origem explícita nos Workers. O parser SARIF também resolve regras de tool.extensions e bloqueia alertas moderados/altos e regras sem metadados, com testes de regressão."
+    },
+    {
+      "id": "LEGACY-TEXT-SANITIZATION",
+      "status": "fixed",
+      "resolution": "Extração linear de texto puro substitui remoção parcial de tags por regex. Casos aninhados e entradas extensas testam o código real, eliminando também cópias defeituosas dos helpers nos testes."
+    },
+    {
+      "id": "SLICER-HOMOLOGATION",
+      "status": "accepted",
+      "resolution": "Comparação geométrica e leitura 3MF automatizadas passaram; importação na interface do Bambu Studio e impressão física ainda exigem homologação manual. Não há promessa de suporte integral a extensões desconhecidas."
+    },
+    {
+      "id": "ROLLOUT-DEPENDENCIES",
+      "status": "accepted",
+      "resolution": "Migration v2 não foi aplicada na produção; Auth/SMTP/redirects e homologação devem ser conferidos pelo proprietário antes do merge. PR deve permanecer em rascunho e a main intocada."
+    }
+  ],
+  "files": {
+    ".github/workflows/ci.yml": "03bf50791c490cb8b25817f3032a4e56e56cc9340e3f9645aebc2207523f9a2e",
+    "app/api/admin/settings/route.ts": "5ac6c6f7bfb9ce6c6e7de739703ae943630fcbcdeba559426e0b140fba70b64b",
+    "app/api/admin/studio/cleanup/route.ts": "61af98617f3b36454fdeb4cf0fac2b2a3615ade718997a8058795e5894ac6679",
+    "app/api/admin/studio/files/route.ts": "54192e0356103260b6e90dc526089b45950984de5d3f80efd0fcf26bccd3b7b2",
+    "app/api/admin/studio/generators/route.ts": "062a4679043c45f4b1be35a6c062104d8ac13637537c31db63f45355a0088491",
+    "app/api/admin/studio/metrics/route.ts": "95602f258c1b917fa6731ff3ea933bd170bf569f881ab305bf631681d301a934",
+    "app/api/admin/studio/models/route.ts": "25f4553bf95a4c6785d00cb4cfc6021be3042112d25ce0c5350c39dbe5cba261",
+    "app/api/admin/studio/overview/route.ts": "12220231b2d6f5c4c95191c2e4701ebce75d6930aff4cf888d058bce4ddb3646",
+    "app/api/admin/studio/source/route.ts": "106f55683a930591831b1469da44e4b333dca6e4b702a233e97a1f3b9b9891d1",
+    "app/api/admin/studio/templates/route.ts": "3cdbadb53a6af1f4aade65d7c46fce6b9b8bedf2a2993cd2fbaec652a6038842",
+    "app/api/admin/studio/users/route.ts": "818b661c36c5182e1d7d9000b436e53cfd90a599204e5591a3abcf148093ac4c",
+    "app/api/studio/assets/route.ts": "d22e3d4c5d952eccf1596ba453398c7e9d708b908d4b748f46b2e074dc312748",
+    "app/api/studio/configurations/route.ts": "b022eb5061aedf8f90d014c11900c3a9673a2cb72ab0b6f895ba90c69b3f6317",
+    "app/api/studio/entitlements/request/route.ts": "20b3c1cba2e62089ede5ff70236e14a1602c63057fe258a5a7e709860b159bb8",
+    "app/api/studio/events/route.ts": "feb8226c7b693787c8fb5f7f2467f2c3c0b5a41af104cd896f221b0de541db83",
+    "app/api/studio/profile/route.ts": "37db9af4fd2e3da5e465783def58450a3dc68e9b1a0da97022342e4b2512591f",
+    "app/api/studio/projects/route.ts": "904cfb689e53151c343a7eb274e1c8cfd1f8bc3582684e904efca47450030a16",
+    "app/api/studio/saved/route.ts": "f1e653203ebdd5287aa64d9bce6a06870ebcc42e5d88857be77d1a4a130b78c6",
+    "app/api/studio/template-source/route.ts": "927c1c7bee699d7f8edc8b54e5450bcf090c38b8f844b2a96cc8cf83916546e8",
+    "app/api/studio/templates/[id]/route.ts": "d9aa455ccb9e1f40f90f8d66889c01552b6224c233f0e127e16de02d0b6cee9e",
+    "lib/security.ts": "abe528cb5460e152a6c6679982b73f5ed7aff1b9a662542c28db9971f9c97908",
+    "lib/store-settings.ts": "33b2392588a34e9fc7a0f565020d99140d686d15dbaf5e52d2350cce8f020ae3",
+    "lib/studio/cad/cad.worker.ts": "e2416303a38ee0c23ba8d5b27003b30ca33966ce9214cda3b0fc37c6da0ce649",
+    "lib/studio/cad/fontVector.ts": "cd0ecd328c8d99c1d2354d85821b43f48b9c96df571ac795fa035f56c67e79c4",
+    "lib/studio/cad/workerClient.ts": "6da2e2f5b327edc6666811b2fc282552aee080ee11831a07e9443aaa1534e3d8",
+    "lib/studio/constants.ts": "c9d9f87d2cb48617c218dac17d277a5167d1f15d9ad12a12151dd888336ade8e",
+    "lib/studio/mode.ts": "5f75bce7477502f700c1cafe9425344fd5c344fdd2896f9b5cf30f2c01b32db2",
+    "lib/studio/project/client.ts": "26f75d42d976ca0a2d195f3c5620c0f5d2bfce59c1457669966d6a9d9480fa9f",
+    "lib/studio/project/customize.ts": "4b87076ff1bccb3b5e547361f38a74b7ed2d8cb477c659654cecdc1326daa7f3",
+    "lib/studio/project/exporter.ts": "134de590f29140658bae8756241fc1050db6d33c07ec37ecb104cf8a446d7799",
+    "lib/studio/project/importer.ts": "6d488554a54ccc0563ab5de22837a792a6001dff7fe27645052692ce3f413db4",
+    "lib/studio/project/metadata.ts": "a29ddf987c76a6b87427bb2dc85807f3e9733b05ce8588fbc97ad0e265a9665d",
+    "lib/studio/project/package.ts": "d0f671c9be9dfd6fc82e7d5588b924dc4967060acd87fecc51501eeebd1a5fe8",
+    "lib/studio/project/project.worker.ts": "1bb82bbbd892cda0139ef5c9ffb671a943e5763d1c3c4209dde301e2f458c1ea",
+    "lib/studio/project/region-assistant.ts": "abfdb2985e899d569d61c4047fe1eb3eb0b2881c60380c2bb57e047c2ac5050a",
+    "lib/studio/project/types.ts": "0aab7bd8ce1e4e4e384a1d67eb97b641d30877fa008941f977de34cab9320686",
+    "lib/studio/project/vector.ts": "99248227979baeed22c7db8cf844a2b3bf6ccaa474d30ecf4ff89f1aa1ab55db",
+    "lib/studio/server.ts": "721bd5581419ba2a66a54886ca0b5f0b4b17522cd25aa8f3a2e75d33b45fccfa",
+    "lib/studio/source-version.ts": "3c438f2bfe3ca3a8636618f31204f542d70c833be4c2e323c2d37bed4dca238e",
+    "lib/studio/templates.ts": "4520c99aadd19bc75b1751e20e9b3b895f2ab64aa136b23011be94aa260d4628",
+    "lib/studio/user.ts": "c5ff39d401272e1b6957660befabf600b1543addd20c938cfeef71fe8a1ff2bd",
+    "lib/types.ts": "7e92243db0001b9d3f3791e6316249ac25722a97f515581cc21afa27f9ee9c09",
+    "package-lock.json": "06cfaa6779c46d6d2a2ceede0a8d620fb768e03d2660b1610611dafc447636c1",
+    "package.json": "4832631b314744ed6789783d33ec4d0fb9c820dfa89029b31ef4d1b3c6786a8b",
+    "scripts/check-codeql.mjs": "522195169d6f19c3409fd7bcbd91e216b5f7351e6426f91d7b04ace7db178a73",
+    "supabase/diagnostics/studio_v2_readonly.sql": "d64d02dd842bb90f41e4dab2eaae697522fd5605206844dd89a5ce9335c77495",
+    "supabase/migrations/202612040001_am3d_studio_v2.sql": "dc775a045239e665da19b249998e8f8d9329fd65c17b35fc25ac79eeee7c04dd",
+    "tests/integration-sql.test.mjs": "f50464e36d98a86de9f15b9b4fce762a6d381159170145c46c961bb0863382a3",
+    "tests/security.test.mjs": "e0d46fb8e9dae9ebd020b9e44f14056d1fd3aa7e5895208fd5e844c66ef65121",
+    "tests/studio-http.test.mjs": "c5b682baad95e20a42f8e530c0cbb16d948174e3fb21b02b900a68d27ef2fd61",
+    "tests/studio-project.test.mjs": "68eb6ccd041bdf911f98e5aa9b3fc01b04ad7bd7b68954fdb869da135e171380",
+    "tests/studio-v2.test.mjs": "c1419becdaa03591f94697f0b3da0c5d613bbe10b0d581287af545da04af806d"
+  }
+}

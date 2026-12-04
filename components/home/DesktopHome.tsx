@@ -10,13 +10,14 @@ import ProductModal from '@/components/store/ProductModal';
 import { Product, Category, StoreSettings } from '@/lib/types';
 import { BRAND_LOGO_URL, DEFAULT_SITE_SETTINGS } from '@/lib/constants';
 import { buildWhatsAppLink } from '@/lib/whatsapp';
+import {buttonVariants} from '@/components/ui/button';
 import BrandLogo, { isBrandLogoSource } from '@/components/brand/BrandLogo';
 
 const perks = [
-  { icon: Truck, title: 'Envio rápido', desc: 'Entregamos para todo o Brasil', color: 'text-blue-500', bg: 'bg-blue-50' },
-  { icon: Shield, title: 'Compra segura', desc: 'Seus dados protegidos', color: 'text-purple-500', bg: 'bg-purple-50' },
-  { icon: Leaf, title: 'Material Ecológico', desc: 'Feito com PLA biodegradável', color: 'text-green-500', bg: 'bg-green-50' },
-  { icon: Gift, title: 'Brinde especial', desc: 'Presente nas compras acima de R$150', color: 'text-orange-500', bg: 'bg-orange-50' },
+  { icon: Truck, title: 'Entrega e retirada', desc: 'Confira as opções do seu pedido', color: 'text-primary', bg: 'bg-orange-50' },
+  { icon: Shield, title: 'Pedido organizado', desc: 'Produtos, opções e valores reunidos', color: 'text-primary', bg: 'bg-orange-50' },
+  { icon: Leaf, title: 'Materiais e acabamento', desc: 'Orientações na descrição de cada peça', color: 'text-primary', bg: 'bg-orange-50' },
+  { icon: Gift, title: 'Modelos 3D', desc: 'Arquivos e personalização no Studio', color: 'text-primary', bg: 'bg-orange-50' },
 ];
 
 interface DesktopHomeProps {
@@ -45,9 +46,7 @@ export default function DesktopHome({
   return (
     <div className="bg-white">
       {/* Hero Banner - Faithful Desktop Design */}
-      <section className="relative bg-gradient-to-br from-orange-50 via-white to-orange-50 overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full -translate-y-1/2 translate-x-1/2" />
-        <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary/5 rounded-full translate-y-1/2 -translate-x-1/2" />
+      <section className="relative overflow-hidden bg-gray-50/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 md:py-24 relative">
           <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12">
             <motion.div
@@ -70,13 +69,13 @@ export default function DesktopHome({
               <div className="flex flex-wrap justify-center md:justify-start gap-3">
                 <Link
                   href="/produtos"
-                  className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white font-heading font-semibold px-7 py-3.5 rounded-2xl transition-all shadow-lg shadow-primary/25 hover:shadow-primary/40 text-sm"
+                  className={buttonVariants({size:'lg'})}
                 >
                   Ver Produtos <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/orcamento"
-                  className="inline-flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-700 font-heading font-semibold px-7 py-3.5 rounded-2xl transition-all shadow-sm border border-gray-200 text-sm"
+                  className={buttonVariants({variant:'outline',size:'lg'})}
                 >
                   Solicitar Orçamento
                 </Link>
@@ -191,7 +190,7 @@ export default function DesktopHome({
               <h2 className="text-2xl md:text-3xl font-heading font-bold text-gray-900">
                 {featuredProducts.length > 0 ? '⭐ Em Destaque' : 'Nossos Produtos'}
               </h2>
-              <p className="text-gray-400 text-sm mt-1">Os mais amados pelos clientes</p>
+              <p className="text-gray-400 text-sm mt-1">Conheça as peças disponíveis no catálogo</p>
             </div>
             <Link href="/produtos" className="text-primary text-sm font-semibold hover:underline flex items-center gap-1 group">
               Ver todos <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
@@ -255,48 +254,48 @@ export default function DesktopHome({
               Por que escolher nossos produtos em 3D?
             </h2>
             <p className="text-gray-500 max-w-2xl mx-auto text-sm md:text-base">
-              Unimos tecnologia, personalização e sustentabilidade para criar peças incríveis que fazem a diferença no seu dia a dia.
+              Explore produtos físicos, arquivos digitais e opções de personalização para o seu projeto.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-green-50/50 border border-green-100 p-6 rounded-2xl text-center hover:shadow-lg hover:shadow-green-500/10 transition-all">
+            <div className="border border-gray-200 bg-white p-6 rounded-xl text-center">
               <div className="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Leaf className="h-7 w-7" />
               </div>
-              <h3 className="font-heading font-bold text-gray-900 mb-2">Material Biodegradável</h3>
+              <h3 className="font-heading font-bold text-gray-900 mb-2">Materiais de impressão</h3>
               <p className="text-sm text-gray-500">
-                Nossas peças são feitas com PLA, um plástico ecológico derivado de fontes renováveis como milho e cana-de-açúcar.
+                Confira o material, as cores e as orientações de uso disponíveis na descrição de cada peça.
               </p>
             </div>
 
-            <div className="bg-blue-50/50 border border-blue-100 p-6 rounded-2xl text-center hover:shadow-lg hover:shadow-blue-500/10 transition-all">
+            <div className="border border-gray-200 bg-white p-6 rounded-xl text-center">
               <div className="w-14 h-14 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Target className="h-7 w-7" />
               </div>
               <h3 className="font-heading font-bold text-gray-900 mb-2">Alta Precisão</h3>
               <p className="text-sm text-gray-500">
-                A tecnologia de impressão 3D garante detalhes incríveis, texturas únicas e um acabamento premium em cada peça.
+                Consulte dimensões, detalhes e acabamento para escolher uma peça adequada ao seu projeto.
               </p>
             </div>
 
-            <div className="bg-purple-50/50 border border-purple-100 p-6 rounded-2xl text-center hover:shadow-lg hover:shadow-purple-500/10 transition-all">
+            <div className="border border-gray-200 bg-white p-6 rounded-xl text-center">
               <div className="w-14 h-14 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Palette className="h-7 w-7" />
               </div>
-              <h3 className="font-heading font-bold text-gray-900 mb-2">100% Personalizável</h3>
+              <h3 className="font-heading font-bold text-gray-900 mb-2">Personalização disponível</h3>
               <p className="text-sm text-gray-500">
-                Cores vibrantes, tamanhos variados e designs exclusivos feitos sob medida para o seu estilo ou negócio.
+                Escolha as opções de cada produto ou personalize os modelos preparados no AM3D Studio.
               </p>
             </div>
 
-            <div className="bg-orange-50/50 border border-orange-100 p-6 rounded-2xl text-center hover:shadow-lg hover:shadow-orange-500/10 transition-all">
+            <div className="border border-gray-200 bg-white p-6 rounded-xl text-center">
               <div className="w-14 h-14 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center mx-auto mb-4">
                 <ShieldCheck className="h-7 w-7" />
               </div>
-              <h3 className="font-heading font-bold text-gray-900 mb-2">Leveza e Durabilidade</h3>
+              <h3 className="font-heading font-bold text-gray-900 mb-2">Instruções de uso</h3>
               <p className="text-sm text-gray-500">
-                O PLA oferece uma estrutura resistente e super leve, perfeita para decorações, chaveiros e uso diário.
+                Consulte as recomendações do modelo e confirme material, encaixes e configurações antes de imprimir.
               </p>
             </div>
           </div>
@@ -304,7 +303,7 @@ export default function DesktopHome({
       </section>
 
       {/* CTA Banner */}
-      <section className="bg-gradient-to-r from-primary to-orange-400 py-14">
+      <section className="bg-primary py-14">
         <div className="max-w-2xl mx-auto text-center px-4">
           <h2 className="text-2xl md:text-4xl font-heading font-bold text-white mb-4">
             Peça algo personalizado! 🎨
