@@ -3,11 +3,11 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Download, Heart, SlidersHorizontal, Clock, Weight, Box } from 'lucide-react';
-import type { DigitalModel } from '@/lib/types';
+import { Heart, SlidersHorizontal, Clock, Weight, Box } from 'lucide-react';
+import type { PublicDigitalModel } from '@/lib/types';
 
 interface DigitalModelCardProps {
-  model: DigitalModel;
+  model: PublicDigitalModel;
   dark?: boolean;
   onToggleFavorite?: (modelId: string) => void;
 }
@@ -114,15 +114,11 @@ export default function DigitalModelCard({
         )}
 
         {/* Technical summary */}
-        <div
-          className={`mt-auto flex items-center justify-between gap-2 pt-2.5 text-[10.5px] ${
+        {(model.estimated_print_minutes || model.estimated_weight_g) ? <div
+          className={`mt-auto flex items-center flex-wrap gap-x-3 gap-y-1 pt-2.5 text-[10.5px] ${
             dark ? 'text-white/50' : 'text-gray-500'
           }`}
         >
-          <span className="inline-flex items-center gap-1">
-            <Download className="h-3 w-3" />
-            {model.downloads_count || 0}
-          </span>
           {model.estimated_print_minutes ? (
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3 w-3" />
@@ -135,7 +131,7 @@ export default function DigitalModelCard({
               {model.estimated_weight_g}g
             </span>
           ) : null}
-        </div>
+        </div> : null}
       </div>
     </article>
   );

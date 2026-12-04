@@ -20,7 +20,17 @@ const settings=load('lib/store-settings.ts',{'./constants':constants});
 const bounded=load('lib/request-body.ts');
 const designPolicy=load('lib/studio/project/design-policy.ts');
 const parameters=load('lib/studio/project/parameters.ts',{'./design-policy':designPolicy},{structuredClone});
+const publicModels=load('lib/studio/public-model.ts');
 const uuid='c0000000-0000-4000-8000-000000000001',other='c0000000-0000-4000-8000-000000000002';
+
+test('public models exclude download analytics and preserve only ordinal popularity',()=>{
+ const first={id:uuid,title:'First',downloads_count:100,download_count:999,total_downloads:777,favorites_count:1},second={id:other,title:'Second',downloads_count:200,favorites_count:2};
+ const result=publicModels.publicCatalogModels([first,second]);assert.equal(result[0].popularity_order,1);assert.equal(result[1].popularity_order,0);
+ for(const model of result){for(const key of ['downloads_count','download_count','total_downloads'])assert.equal(Object.hasOwn(model,key),false);}
+ assert.equal(first.downloads_count,100,'The private source counter is not modified');
+ assert.equal(Object.hasOwn(publicModels.publicModelRelation(first),'downloads_count'),false);
+ assert.equal(Object.hasOwn(publicModels.publicModelRelation([first])[0],'downloads_count'),false);
+});
 test('security gate resolves CodeQL extension rules and fails closed for missing metadata',()=>{
  const sarif={runs:[{tool:{driver:{name:'CodeQL'},extensions:[{name:'diff'},{name:'queries',rules:[{id:'medium',properties:{'security-severity':'5'}},{id:'high',properties:{'security-severity':'7.8'}}]}]},results:[{ruleId:'medium',rule:{toolComponent:{index:1},index:0},level:'warning'},{ruleId:'high',rule:{toolComponent:{index:1},index:1},level:'warning'}]}]};
  assert.equal(inspectSarif(sarif).length,2);

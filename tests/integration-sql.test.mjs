@@ -7,9 +7,55 @@ const migration = await fs.readFile(new URL('../supabase/migrations/202612030002
 const migrationV2 = await fs.readFile(new URL('../supabase/migrations/202612040001_am3d_studio_v2.sql', import.meta.url), 'utf8');
 const migrationMode = await fs.readFile(new URL('../supabase/migrations/202612040002_store_mode_auth.sql', import.meta.url), 'utf8');
 const migrationCustomization = await fs.readFile(new URL('../supabase/migrations/202612040003_model_customization_credits.sql', import.meta.url), 'utf8');
+const migrationDownloadPrivacy = await fs.readFile(new URL('../supabase/migrations/202612040004_private_download_statistics.sql', import.meta.url), 'utf8');
 const id = (n) => `a0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const model = id(1), draft = id(2), file = id(3), image = id(4), product = id(5), cat = id(6), image2 = id(7);
 const hash = 'a'.repeat(64);
+
+test('download statistics: column grants, RLS, views and definer RPCs remain admin-only without resetting counts',async()=>{
+ const db=new PGlite();try{
+  await fixture(db);await db.exec(migration);
+  await db.exec("CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,raw_user_meta_data jsonb DEFAULT '{}'::jsonb); CREATE TABLE IF NOT EXISTS public.login_logs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),email text,success boolean,ip_address text,user_agent text,created_at timestamptz DEFAULT now());");
+  await db.exec(migrationV2);await db.exec(migrationMode);await db.exec(migrationCustomization);
+  const visitor=id(601);await db.query('INSERT INTO auth.users(id,email) VALUES($1,$2)',[visitor,'visitor@example.com']);
+  await db.query('SELECT public.studio_record_user_download($1,$2,false,$3)',[file,'b'.repeat(64),visitor]);
+  await db.exec(`GRANT SELECT ON public.model3d_models,public.model3d_download_events TO anon,authenticated;
+   GRANT SELECT(downloads_count) ON public.digital_models TO PUBLIC;
+   CREATE VIEW public.test_safe_models AS SELECT id,title FROM public.digital_models;
+   CREATE VIEW public.test_count_view AS SELECT id,downloads_count AS amount FROM public.digital_models;
+   CREATE VIEW public.test_nested_count AS SELECT * FROM public.test_count_view;
+   CREATE VIEW public.test_event_view AS SELECT count(*) AS amount FROM public.digital_download_history;
+   GRANT SELECT ON public.test_safe_models,public.test_count_view,public.test_nested_count,public.test_event_view TO anon,authenticated;
+   CREATE FUNCTION public.test_count_rpc() RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $$ SELECT sum(downloads_count)::bigint FROM public.digital_models $$;
+   CREATE FUNCTION public.test_count_wrapper() RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $$ SELECT public.test_count_rpc() $$;
+  `);
+  const before=(await db.query('SELECT id,downloads_count FROM public.digital_models ORDER BY id')).rows;
+  const events=(await db.query('SELECT count(*)::integer AS n FROM public.digital_download_history')).rows[0].n;
+  const statsBefore=(await db.query('SELECT public.studio_stats(null,null) AS stats')).rows[0].stats;
+  const functionBefore=(await db.query("SELECT pg_get_functiondef('public.studio_record_download(uuid,text,boolean)'::regprocedure) AS body")).rows[0].body;
+  await db.exec(migrationDownloadPrivacy);await db.exec(migrationDownloadPrivacy);
+  assert.deepEqual((await db.query('SELECT id,downloads_count FROM public.digital_models ORDER BY id')).rows,before);
+  assert.equal((await db.query('SELECT count(*)::integer AS n FROM public.digital_download_history')).rows[0].n,events);
+  assert.deepEqual((await db.query('SELECT public.studio_stats(null,null) AS stats')).rows[0].stats,statsBefore,'Administrative totals and rankings are preserved');
+  assert.equal((await db.query("SELECT pg_get_functiondef('public.studio_record_download(uuid,text,boolean)'::regprocedure) AS body")).rows[0].body,functionBefore);
+  for(const role of ['anon','authenticated']){
+   await db.exec(`SET ROLE ${role}; SET request.jwt.claims='{"sub":"${visitor}","email":"visitor@example.com"}'`);
+   assert.ok((await db.query('SELECT id,title,original_download_allowed FROM public.digital_models')).rows.length);
+   assert.ok((await db.query('SELECT id,title FROM public.test_safe_models')).rows.length);
+   for(const sql of ['SELECT downloads_count FROM public.digital_models','SELECT * FROM public.digital_models','SELECT row_to_json(m) FROM public.digital_models m','SELECT id FROM public.digital_models ORDER BY downloads_count','SELECT download_count FROM public.model3d_models','SELECT * FROM public.test_count_view','SELECT * FROM public.test_nested_count','SELECT public.test_count_rpc()','SELECT public.test_count_wrapper()','SELECT public.studio_stats(null,null)'])await assert.rejects(db.query(sql),/permission denied/i,`${role}: ${sql}`);
+   if(role==='anon')await assert.rejects(db.query('SELECT * FROM public.digital_download_history'),/permission denied/i);
+   else {assert.equal((await db.query('SELECT * FROM public.digital_download_history')).rows.length,0);assert.equal((await db.query('SELECT * FROM public.model3d_download_events')).rows.length,0);assert.equal(Number((await db.query('SELECT * FROM public.test_event_view')).rows[0].amount),0);}
+   await db.exec('RESET ROLE');
+  }
+  await db.exec(`SET ROLE authenticated; SET request.jwt.claims='{"sub":"${id(602)}","email":"marcos.patricio1998@gmail.com"}'`);
+  assert.equal((await db.query('SELECT * FROM public.digital_download_history')).rows.length,events);
+  await db.exec('RESET ROLE; SET ROLE service_role');
+  const count=Number((await db.query('SELECT downloads_count FROM public.digital_models WHERE id=$1',[model])).rows[0].downloads_count);
+  await db.query('SELECT public.studio_record_user_download($1,$2,false,$3)',[file,'c'.repeat(64),visitor]);
+  assert.equal(Number((await db.query('SELECT downloads_count FROM public.digital_models WHERE id=$1',[model])).rows[0].downloads_count),count+1);
+  assert.ok((await db.query('SELECT public.studio_stats(null,null) AS stats')).rows[0].stats.total_downloads>0);
+ }finally{await db.close();}
+});
 
 test('model customization complement preserves data, denies credits activation and keeps owner/admin RLS',async()=>{
  const db=new PGlite();try{

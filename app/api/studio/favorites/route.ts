@@ -2,6 +2,7 @@ import { readBoundedJson } from '@/lib/request-body';
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient, createSupabaseServerClient } from '@/lib/supabase-server';
 import { isMissingTableError, isUuid } from '@/lib/studio/server';
+import {publicModelRelation} from '@/lib/studio/public-model';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export async function GET() {
   if (isMissingTableError(error)) {
     return NextResponse.json({ favorites: [] });
   }
-  return NextResponse.json({ favorites: data || [] });
+  return NextResponse.json({ favorites: (data || []).map(item=>({...item,digital_models:publicModelRelation(item.digital_models)})) });
 }
 
 export async function POST(req: NextRequest) {

@@ -4,11 +4,13 @@ import { createSupabaseAdminClient, createSupabaseServerClient, getAuthorizedAdm
 import { DEFAULT_STUDIO_SETTINGS } from '@/lib/studio/constants';
 import { isSupportedGenerator } from '@/lib/studio/cad/generators/registry';
 import { digitalCommerceEnabled } from '@/lib/studio/mode';
+import {publicModel,publicCatalogModels} from './public-model';
 import type {
   DigitalCategory,
   DigitalCollection,
   DigitalLicense,
   DigitalModel,
+  PublicDigitalModel,
   DigitalModelFile,
   DigitalModelVersion,
   ModelGeneratorRecord,
@@ -181,7 +183,7 @@ export async function getStudioCatalogServerData() {
       : DEFAULT_STUDIO_SETTINGS;
 
   return {
-    models,
+    models:publicCatalogModels(models),
     categories,
     collections,
     licenses,
@@ -268,15 +270,15 @@ export const getStudioModelBySlug = cache(async (slug: string, adminPreview = fa
   }
 
   return {
-    model,
+    model:model?publicModel(model):null,
     files,
     versions,
     user: user ? { id: user.id, email: user.email || '' } : null,
   };
 });
 
-export async function getRelatedStudioModels(modelId: string): Promise<DigitalModel[]> {
+export async function getRelatedStudioModels(modelId: string): Promise<PublicDigitalModel[]> {
   const db = createSupabaseAdminClient() || await createSupabaseServerClient();
   const { data } = await db.from('digital_models').select('*,digital_categories(*),digital_licenses(*)').eq('active', true).eq('archived_demo', false).neq('id', modelId).order('created_at', { ascending: false }).limit(3);
-  return ((data || []) as DigitalModel[]).filter(model => model.is_free && Number(model.price||0)===0);
+  return ((data || []) as DigitalModel[]).filter(model => model.is_free && Number(model.price||0)===0).map(publicModel);
 }

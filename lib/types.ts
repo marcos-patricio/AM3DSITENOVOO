@@ -355,6 +355,9 @@ export interface DigitalModel {
   user_is_favorite?: boolean;
 }
 
+/** Public pages never receive download analytics, even for signed-in visitors. */
+export type PublicDigitalModel = Omit<DigitalModel, 'downloads_count'> & { popularity_order?: number };
+
 export interface DigitalModelFile {
   print_metadata?: import('./studio/project/metadata').PrintMetadata | null;
   storage_bucket?: string;

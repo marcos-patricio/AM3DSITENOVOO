@@ -32,15 +32,15 @@ import SaveModelButton from './SaveModelButton';
 import DigitalModelCard from './DigitalModelCard';
 import { isSupportedGenerator } from '@/lib/studio/cad/generators/registry';
 import type {
-  DigitalModel,
+  PublicDigitalModel,
   DigitalModelFile,
   DigitalModelVersion,
 } from '@/lib/types';
 
 interface StudioModelDetailClientProps {
   adminPreview?: boolean;
-  related?: DigitalModel[];
-  model: DigitalModel;
+  related?: PublicDigitalModel[];
+  model: PublicDigitalModel;
   files: DigitalModelFile[];
   versions: DigitalModelVersion[];
   user: { id: string; email: string } | null;
@@ -350,7 +350,7 @@ export default function StudioModelDetailClient({
                     </button>
                   </div>
 
-                  <p className="mt-3 text-xs opacity-70">{Number(model.downloads_count || 0).toLocaleString('pt-BR')} downloads · Camada: {model.layer_height_text || `${model.layer_height_mm || 0.2} mm`}</p>
+                  <p className="mt-3 text-xs opacity-70">Camada: {model.layer_height_text || `${model.layer_height_mm || 0.2} mm`}</p>
                   {model.prepared_template_id&&!adminPreview&&<Link href={`/modelos-3d/${model.slug}/personalizar`} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-primary"><SlidersHorizontal className="h-4 w-4"/>Personalizar este modelo</Link>}
                   {supportsCustomizer&&<button type="button" onClick={()=>setTab('customizer')} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white"><SlidersHorizontal className="h-4 w-4"/>Personalizar este modelo</button>}
                   {model.author&&<p className="mt-3 text-sm opacity-70">Por {model.author}</p>}
