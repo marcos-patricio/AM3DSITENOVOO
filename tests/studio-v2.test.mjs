@@ -18,7 +18,8 @@ const next={'next/server':{NextResponse:{json:(body,options={})=>({body,status:o
 const constants=load('lib/constants.ts');
 const settings=load('lib/store-settings.ts',{'./constants':constants});
 const bounded=load('lib/request-body.ts');
-const parameters=load('lib/studio/project/parameters.ts');
+const designPolicy=load('lib/studio/project/design-policy.ts');
+const parameters=load('lib/studio/project/parameters.ts',{'./design-policy':designPolicy},{structuredClone});
 const uuid='c0000000-0000-4000-8000-000000000001',other='c0000000-0000-4000-8000-000000000002';
 test('security gate resolves CodeQL extension rules and fails closed for missing metadata',()=>{
  const sarif={runs:[{tool:{driver:{name:'CodeQL'},extensions:[{name:'diff'},{name:'queries',rules:[{id:'medium',properties:{'security-severity':'5'}},{id:'high',properties:{'security-severity':'7.8'}}]}]},results:[{ruleId:'medium',rule:{toolComponent:{index:1},index:0},level:'warning'},{ruleId:'high',rule:{toolComponent:{index:1},index:1},level:'warning'}]}]};
@@ -28,7 +29,7 @@ test('security gate resolves CodeQL extension rules and fails closed for missing
 });
 test('dedicated project worker rejects foreign origins before loading any geometry',async()=>{
  let imported=0;const messages=[],self={location:{origin:'https://am3dimpressoes.com.br'},postMessage:value=>messages.push(value)};
- load('lib/studio/project/project.worker.ts',{'./importer':{importPrintProject:async()=>{imported++;return {project:{parts:[],entries:[]}};}},'./customize':{},'./exporter':{},'../cad/exporters':{},'jszip':{},'./package':{}},{self});
+ load('lib/studio/project/project.worker.ts',{'./importer':{importPrintProject:async()=>{imported++;return {project:{parts:[],entries:[]}};}},'./customize':{},'./exporter':{},'../cad/exporters':{},'jszip':{},'./package':{},'./designer-package':{readPreparedDesigner:async()=>undefined}},{self});
  const data={id:1,action:'load',bytes:new Uint8Array([1]),format:'stl'};
  await self.onmessage({origin:'https://evil.invalid',data});assert.equal(imported,0);
  await self.onmessage({origin:'',data});assert.equal(imported,1);assert.equal(messages[0].ok,true);
@@ -65,7 +66,7 @@ test('project API never reads or mutates another owner and refuses private SVG r
  const chain={select:()=>chain,eq:(key,value)=>{if(key==='user_id')owner=value;if(key==='id')queryId=value;return chain;},order:()=>chain,limit:()=>chain,maybeSingle:async()=>({data:queryId===other?null:{id:uuid,user_id:uuid},error:null}),then:resolve=>resolve({data:[],error:null})};
  const db={from:()=>chain,rpc:async()=>{inserted=true;return {data:{},error:null};}};
  const region={id:'surface',modes:['raised'],maxWidthMm:20,maxHeightMm:10,minReliefMm:.2,maxReliefMm:.4,minRotationDeg:-20,maxRotationDeg:20,fonts:['real'],colors:['#000000']};
- const api=load('app/api/studio/projects/route.ts',{...next,'@/lib/studio/project/parameters':parameters,'@/lib/studio/user':{studioUser:async()=>({user:{id:uuid},db}),userRequestAllowed:()=>true},'@/lib/studio/templates':{templateAccess:async()=>({version:{id:uuid,regions:[region]}})},'@/lib/studio/server':{isUuid:v=>/^[a-f0-9-]{36}$/.test(v)},'@/lib/request-body':bounded});
+ const api=load('app/api/studio/projects/route.ts',{...next,'@/lib/studio/project/parameters':parameters,'@/lib/studio/project/vector':{sanitizeVectorSvg:()=>{throw Error('Legacy contracts must not parse inline SVG.');}},'@/lib/studio/user':{studioUser:async()=>({user:{id:uuid},db}),userRequestAllowed:()=>true},'@/lib/studio/templates':{templateAccess:async()=>({version:{id:uuid,regions:[region]}})},'@/lib/studio/server':{isUuid:v=>/^[a-f0-9-]{36}$/.test(v)},'@/lib/request-body':bounded});
  assert.equal((await api.GET(new Request('https://local.test'))).status,200);assert.equal(owner,uuid);
  assert.equal((await api.PATCH(new Request('https://local.test',{method:'PATCH',body:JSON.stringify({id:other,title:'Changed'})}))).status,404);
  const edit={regionId:'surface',mode:'raised',widthMm:8,heightMm:4,offsetX:0,offsetY:0,rotationDeg:0,reliefMm:.2,letterSpacingMm:0,font:'real',color:'#000000',text:'AM3D',svgContent:'<svg/>'};

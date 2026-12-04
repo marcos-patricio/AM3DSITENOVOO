@@ -123,6 +123,8 @@ export async function exportCustomized3mf(source:ImportedProject,regions:Editabl
   if(config)for(const object of descendants(config,'object'))for(const item of children(object,'metadata'))if(item.hasAttribute('face_count'))item.removeAttribute('face_count');
   // Cached slicing, toolpaths, bounds and previews are stale after any geometry edit.
   const removed=new Set<string>();
+  // A prepared-template fingerprint describes the source, not the customized copy.
+  zip.remove('Metadata/am3d_designer.json');
   for(const path of Object.keys(zip.files))if(/\.(?:gcode|bgcode)(?:\..*)?$|^Metadata\/(?:slice_info\.config|plate_.*\.(?:png|json)|plate_no_light_.*\.png|top_.*\.png|pick_.*\.png)$|^Auxiliaries\/\.thumbnails\//i.test(path)){removed.add(path);zip.remove(path);}
   if(config)for(const node of descendants(config,'metadata'))if(removed.has(attr(node,'value')))node.parentNode?.removeChild(node);
   for(const [path,document] of documents)if(modified.has(path))zip.file(path,xmlBytes(document));

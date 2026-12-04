@@ -95,6 +95,19 @@ try {
   assert.equal((await admin('/admin/studio')).status, 200);
   assert.equal((await admin(`/admin/studio/${modelId}/preview`)).status, 200);
   const overview = await admin('/api/admin/studio/overview'); assert.equal(overview.status, 200); assert.equal((await overview.json()).models.length, 2);
+  // A visitor's scene never replaces the server-owned region or protected parameters.
+  const designerVersion='b0000000-0000-4000-8000-000000000080',designerTemplate='b0000000-0000-4000-8000-000000000081';
+  const designRegion={id:'design',name:'Design',plateId:'1',targetPartId:'base',replacePartIds:['old'],protectedPartIds:['base'],origin:[0,0,1],normal:[0,0,1],tangent:[1,0,0],polygon:[[-42,-6],[42,-6],[42,6],[-42,6]],marginMm:.4,maxWidthMm:83.2,maxHeightMm:11.2,minFeatureMm:.4,minReliefMm:.4,maxReliefMm:.4,minRotationDeg:0,maxRotationDeg:0,modes:['replace'],fonts:['DejaVuSans-Bold'],colors:['#D92332','#218048'],allowText:true,allowSvg:true,defaults:{widthMm:83.2,heightMm:11.2},designer:{version:1,maxElements:16,initialScene:{version:1,elements:[]}}};
+  fixture.tables.digital_templates=[{id:designerTemplate,model_id:modelId,title:'Designer isolado',active:false,current_version_id:designerVersion}];
+  fixture.tables.digital_template_versions=[{id:designerVersion,template_id:designerTemplate,regions:[designRegion],manifest:{}}];
+  const designEdit={regionId:'design',mode:'replace',text:'',font:'DejaVuSans-Bold',widthMm:83.2,heightMm:11.2,offsetX:0,offsetY:0,rotationDeg:0,reliefMm:.4,color:'#D92332',letterSpacingMm:0,design:{version:1,elements:[{id:'text',kind:'text',label:'Texto',visible:true,x:0,y:0,widthMm:30,heightMm:6,rotationDeg:0,color:'#D92332',text:'Família Silva',font:'DejaVuSans-Bold'}]}};
+  const saveDesign=edit=>admin('/api/studio/projects',{method:'POST',headers:{'content-type':'application/json',origin:base},body:JSON.stringify({title:'Designer HTTP',templateVersionId:designerVersion,edits:[edit]})});
+  const savedDesign=await saveDesign(designEdit);assert.equal(savedDesign.status,200);assert.equal((await savedDesign.json()).project.params.edits[0].design.elements[0].text,'Família Silva');
+  const beforeRejected=fixture.requestCounts['/rest/v1/rpc/studio_save_project'];
+  const maliciousSvg={id:'svg',kind:'svg',label:'Logo',visible:false,x:0,y:0,widthMm:5,heightMm:5,rotationDeg:0,color:'#D92332',svgContent:'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'};
+  for(const invalid of [{...designEdit,reliefMm:.6},{...designEdit,targetPartId:'forged'},{...designEdit,design:{version:1,elements:[{id:'forged',kind:'original',label:'Base',visible:true,partId:'base'}]}},{...designEdit,design:{version:1,elements:[maliciousSvg]}}])assert.equal((await saveDesign(invalid)).status,400,'Invalid scenes fail before persistence');
+  assert.equal(fixture.requestCounts['/rest/v1/rpc/studio_save_project'],beforeRejected);
+  fixture.tables.digital_templates=[];fixture.tables.digital_template_versions=[];fixture.tables.model_configurations=[];
   const personalDownload = await admin('/api/studio/download', { method: 'POST', headers: { 'content-type': 'application/json', origin: base, 'x-real-ip': '203.0.113.12' }, body: JSON.stringify({ modelId, fileId }) }); assert.equal(personalDownload.status, 200);
   const library = await (await admin('/api/studio/library')).json(); assert.equal(library.downloads.length, 1); assert.equal(library.downloads[0].model_id, modelId);
   const created = await admin('/api/admin/studio/models', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Rascunho criado pelo teste HTTP', description: 'Somente ambiente isolado', active: false }) });

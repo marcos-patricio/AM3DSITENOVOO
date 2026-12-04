@@ -1,5 +1,6 @@
 'use client';
 import type { PrintProject, EditableRegion, ProjectEdit, ProjectPart } from './types';
+import type {PreparedDesigner} from './designer-package';
 
 export class ProjectWorkerClient {
   private worker:Worker;
@@ -17,7 +18,7 @@ export class ProjectWorkerClient {
     if(this.closed)return Promise.reject(new Error('Processamento encerrado. Reabra o editor para continuar.'));
     const id=++this.id;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>this.dispose('O projeto excedeu o tempo disponível. Tente em outro dispositivo ou baixe o original.'),60000);this.pending.set(id,{resolve:result=>resolve(result as T),reject,timer});this.worker.postMessage({id,...data},transfer);});
   }
-  load(bytes:Uint8Array,format:'stl'|'3mf'){return this.request<{project:PrintProject;thumbnail?:Uint8Array}>({action:'load',bytes,format},[bytes.buffer as ArrayBuffer]);}
+  load(bytes:Uint8Array,format:'stl'|'3mf'){return this.request<{project:PrintProject;thumbnail?:Uint8Array;prepared?:PreparedDesigner}>({action:'load',bytes,format},[bytes.buffer as ArrayBuffer]);}
   edit(regions:EditableRegion[],edits:ProjectEdit[]){
     return new Promise<{parts:ProjectPart[];warnings:string[]}>((resolve,reject)=>{
       if(this.closed){reject(new Error('Processamento encerrado.'));return;}

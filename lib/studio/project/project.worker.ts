@@ -5,6 +5,7 @@ import { exportPartsToBinaryStl } from '../cad/exporters';
 import JSZip from 'jszip';
 import type { EditableRegion, ProjectEdit, ProjectPart } from './types';
 import {readPackageEntry} from './package';
+import {readPreparedDesigner} from './designer-package';
 
 let source:ImportedProject|null=null;
 interface Request {id:number;action:'load'|'edit'|'export';bytes?:Uint8Array;format?:'stl'|'3mf';regions?:EditableRegion[];edits?:ProjectEdit[];exportFormat?:'original'|'stl'|'3mf'|'zip';plateId?:string}
@@ -23,7 +24,7 @@ self.onmessage=async(event:MessageEvent<Request>)=>{
       let thumbnail:Uint8Array|undefined;
       const image=project.entries.find(path=>/^Metadata\/plate_1\.png$/i.test(path))||project.entries.find(path=>/thumbnail.*\.png$/i.test(path));
       if(image&&source.zip){try{const bytes=await readPackageEntry(source.zip,image,2*1024*1024);if([137,80,78,71,13,10,26,10].every((value,index)=>bytes[index]===value))thumbnail=bytes;}catch{/* A missing or oversized thumbnail does not invalidate the geometry. */}}
-      result={project,thumbnail};
+      result={project,thumbnail,prepared:await readPreparedDesigner(source)};
     }else{
       if(!source)throw new Error('Importe o arquivo antes de editar.');
       const regions=request.regions||[],edits=request.edits||[];

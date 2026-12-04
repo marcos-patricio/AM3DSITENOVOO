@@ -12,12 +12,16 @@ import type {EditableRegion,PrintProject,ProjectEdit,ProjectPart} from '@/lib/st
 import type {ModelConfiguration} from '@/lib/types';
 import LazyModel3DViewer from './LazyModel3DViewer';
 import TextModelWorkspace from './TextModelWorkspace';
+import dynamic from 'next/dynamic';
+import {regionDefaultEdit} from '@/lib/studio/project/parameters';
 import {useAuth} from '@/components/auth/AuthProvider';
+const DesignerWorkspace=dynamic(()=>import('./DesignerWorkspace'),{ssr:false});
 
 interface Version {id:string;sourceSha256:string;sourceFormat:'stl'|'3mf';revision:number;regions:EditableRegion[];manifest:{exportFormats?:Array<'stl'|'3mf'|'zip'>}}
-function initialEdit(region:EditableRegion):ProjectEdit{return {mode:region.modes.includes('replace')?'replace':region.modes[0],text:'',font:region.fonts[0],widthMm:Math.min(region.maxWidthMm,24),heightMm:Math.min(region.maxHeightMm,8),offsetX:0,offsetY:0,rotationDeg:0,reliefMm:region.minReliefMm,color:region.colors.find(color=>color.toLowerCase()==='#000000')||region.colors[0],letterSpacingMm:0,...region.defaults,regionId:region.id};}
+function initialEdit(region:EditableRegion):ProjectEdit{return regionDefaultEdit(region);}
 export default function ProjectEditor({versionId,initialProject,title='Meu projeto 3D',modelHref='/modelos-3d',coverImage}:{versionId:string;user:{id:string;email:string}|null;initialProject?:ModelConfiguration|null;title?:string;modelHref?:string;coverImage?:string}){
- const {user}=useAuth();
+ const {user,status:authStatus}=useAuth();
+ const authScope=useRef<string|undefined>(undefined);
  const {isMobile:dark}=useViewport(),worker=useRef<ProjectWorkerClient|null>(null),requestVersion=useRef(0),abort=useRef<AbortController|null>(null);
  const [version,setVersion]=useState<Version|null>(null),[project,setProject]=useState<PrintProject|null>(null),[preview,setPreview]=useState<ProjectPart[]>([]);
  const [edits,setEdits]=useState<ProjectEdit[]>([]),[past,setPast]=useState<ProjectEdit[][]>([]),[future,setFuture]=useState<ProjectEdit[][]>([]);
@@ -33,7 +37,7 @@ export default function ProjectEditor({versionId,initialProject,title='Meu proje
    const result=await client.load(await fetchProjectBytes(source.signedUrl,controller.signal),metadata.template.sourceFormat);
    if(result.project.sourceSha256!==metadata.template.sourceSha256)throw new Error('O arquivo não corresponde à versão imutável deste projeto. Nenhuma alteração será exportada.');
    let restored=structuredClone(initialProject?.params.edits||[]) as ProjectEdit[];
-   if(!initialProject)restored=(metadata.template.regions as EditableRegion[]).filter(region=>region.allowText!==false&&region.defaults?.text?.trim()).map(initialEdit);
+   if(!initialProject)restored=(metadata.template.regions as EditableRegion[]).filter(region=>region.designer||(region.allowText!==false&&region.defaults?.text?.trim())).map(initialEdit);
    try{const pending=sessionStorage.getItem('am3d-studio-pending');if(pending){const state=JSON.parse(pending);if(state.versionId===versionId&&Array.isArray(state.edits)&&state.edits.length<=32&&typeof state.name==='string'){restored=state.edits;setName(state.name.slice(0,120));sessionStorage.removeItem('am3d-studio-pending');}}}catch{/* Private browsing may disable session storage; editing and exports remain available. */}
    for(const edit of restored)if(edit.assetId&&!edit.svgContent){const assetResponse=await fetch(`/api/studio/assets?id=${edit.assetId}`,{signal:controller.signal}),asset=await assetResponse.json();if(!assetResponse.ok)throw new Error('Um SVG privado não está disponível.');const svgResponse=await fetch(asset.signedUrl,{signal:controller.signal});if(!svgResponse.ok)throw new Error('Não foi possível recuperar seu SVG.');edit.svgContent=await svgResponse.text();if(edit.svgContent.length>256*1024)throw new Error('SVG acima do limite.');}
    if(!active)return;setVersion(metadata.template);setProject(result.project);setPreview(result.project.parts);setPlate(result.project.plates[0]?.id||'1');setRegionId(metadata.template.regions[0]?.id||'');setEdits(restored);setWarnings(result.project.warnings);
@@ -41,6 +45,11 @@ export default function ProjectEditor({versionId,initialProject,title='Meu proje
   })().catch(error=>{if(active)setFailure(error.message||'Não foi possível abrir o projeto.');}).finally(()=>{if(active)setLoading(false);});
   return()=>{active=false;controller.abort();client.dispose();worker.current=null;};
  },[versionId,initialProject]);
+ useEffect(()=>{
+  if(authStatus==='loading'||!version)return;const scope=user?.id||'guest';
+  if(authScope.current!==undefined&&authScope.current!==scope){try{localStorage.removeItem(`am3d-designer:${versionId}:${authScope.current}`);if(authScope.current!=='guest')sessionStorage.removeItem('am3d-studio-pending');}catch{/* Local storage is optional. */}setEdits(version.regions.filter(r=>r.designer||(r.allowText!==false&&r.defaults?.text?.trim())).map(initialEdit));setProjectId('');setName(title);setPast([]);setFuture([]);setSaved(false);}
+  authScope.current=scope;
+ },[user?.id,authStatus,version,versionId,title]);
  useEffect(()=>{
   if(!version||!project||!worker.current)return;const id=++requestVersion.current;let cancelled=false;setProcessing(true);
   const timer=setTimeout(()=>{worker.current?.edit(version.regions,edits).then(result=>{if(cancelled||id!==requestVersion.current)return;setPreview(result.parts);setWarnings([...project.warnings,...result.warnings]);setFailure('');}).catch(error=>{if(!cancelled&&id===requestVersion.current)setFailure(error.message);}).finally(()=>{if(!cancelled&&id===requestVersion.current)setProcessing(false);});},250);
@@ -52,7 +61,7 @@ export default function ProjectEditor({versionId,initialProject,title='Meu proje
  useEffect(()=>{if(!region)return;if(region.allowText===false&&tool==='text')setTool(region.allowSvg===false?'color':'svg');if(region.allowSvg===false&&tool==='svg')setTool(region.allowText===false?'color':'text');},[region,tool]);
  const current=edits.find(e=>e.regionId===regionId);
  const defaults:ProjectEdit={mode:region?.modes.includes('replace')?'replace':region?.modes[0]||'raised',text:'',font:region?.fonts[0]||'LiberationSans-Bold',widthMm:Math.min(region?.maxWidthMm||1,24),heightMm:Math.min(region?.maxHeightMm||1,8),offsetX:0,offsetY:0,rotationDeg:0,reliefMm:region?.minReliefMm||.2,color:region?.colors.find(c=>c.toLowerCase()==='#000000')||region?.colors[0]||'#000000',letterSpacingMm:0,...region?.defaults,regionId};
- const edit=current||defaults;
+ const edit=current||(region?regionDefaultEdit(region):defaults);
  useEffect(()=>{if(edit.mode==='color')setTool('color');},[edit.mode]);
  const change=(values:Partial<ProjectEdit>)=>{const next={...edit,...values};committed([...edits.filter(e=>e.regionId!==regionId),next]);};
  const undo=()=>{const last=past[past.length-1];if(!last)return;setFuture(items=>[edits,...items]);setPast(items=>items.slice(0,-1));setEdits(last);setSaved(false);};
@@ -78,6 +87,7 @@ export default function ProjectEditor({versionId,initialProject,title='Meu proje
   if(format==='3mf'&&edits.length)toast.info('Projeto gerado. Abra no fatiador e fatie novamente antes de imprimir.');
  }catch(error){toast.error(error instanceof Error?error.message:'Não foi possível exportar.');}finally{setBusy(false);setExporting(false);}};
  const panel=dark?'border-white/10 bg-[var(--am3d-card,#1f1f1f)]':'border-gray-200 bg-white';
+ if(project&&version&&region?.designer)return <DesignerWorkspace key={`${versionId}:${user?.id||'guest'}`} title={name} modelHref={modelHref} project={project} parts={preview} region={region} scene={edit.design||region.designer.initialScene} processing={processing} busy={busy} failure={failure} warnings={warnings} saved={saved} canUndo={!!past.length} canRedo={!!future.length} formats={formats} exportFile={exportFile} draftKey={authStatus==='loading'?undefined:`am3d-designer:${versionId}:${user?.id||'guest'}`} onScene={design=>change({design})} onUndo={undo} onRedo={redo} onSave={save} onExport={download}/>;
  const field=`mt-1 min-h-11 w-full rounded-lg border px-3 py-2 text-sm ${dark?'border-white/15 bg-[#141414] text-white':'border-gray-200 bg-white text-gray-900'}`;
  const number=(label:string,key:keyof ProjectEdit,min:number,max:number,step=.1)=><label className="block text-xs">{label}<input type="number" className={field} value={Number(edit[key])} min={min} max={max} step={step} onChange={event=>change({[key]:Number(event.target.value)})}/></label>;
  if(project&&version&&region?.textOnly)return <TextModelWorkspace title={name} modelHref={modelHref} coverImage={coverImage} project={displayProject||project} parts={preview} region={region} edit={edit} processing={processing} busy={busy} failure={failure} warnings={warnings} saved={saved} formats={formats} onText={text=>change({text})} onReset={()=>committed([initialEdit(region)])} onSave={save} onExport={download} exportFile={exportFile}/>;

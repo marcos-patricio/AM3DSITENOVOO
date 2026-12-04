@@ -41,7 +41,7 @@ export default function StudioModelFields({ model, collections, generators, onCh
       <Field label="Instruções e observações"><textarea rows={3} maxLength={10000} value={model.print_instructions || ''} onChange={(event) => onChange({ print_instructions: event.target.value })} className={inputClass} /></Field>
     </fieldset>
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <Field label="Gerador paramétrico"><select value={model.generator_slug || ''} onChange={(event) => onChange({ generator_slug: event.target.value || null, is_customizable: Boolean(event.target.value) })} className={inputClass}><option value="">Sem personalização</option>{generators.map((generator) => <option key={generator.id} value={generator.slug}>{generator.name}</option>)}</select></Field>
+      <Field label="Gerador paramétrico"><select value={model.generator_slug || ''} onChange={(event) => onChange({ generator_slug: event.target.value || null, is_customizable: Boolean(event.target.value) })} className={inputClass}><option value="">Sem gerador paramétrico (pode usar template)</option>{generators.map((generator) => <option key={generator.id} value={generator.slug}>{generator.name}</option>)}</select></Field>
       <Field label="Ordem no catálogo"><input type="number" value={model.sort_order ?? 0} onChange={(event) => onChange({ sort_order: Number(event.target.value) })} className={inputClass} /></Field>
     </div>
     <div className="flex flex-wrap gap-5 text-xs font-semibold text-gray-700">

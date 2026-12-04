@@ -88,6 +88,9 @@ export async function startFixture() {
           return send(true);
         }
         if (rpc === 'studio_stats') return send({ total_models: tables.digital_models.length, published_models: tables.digital_models.filter(m => m.active).length, draft_models: tables.digital_models.filter(m => !m.active).length, total_downloads: seen.size, period_downloads: seen.size, storage_bytes: 234, ranking: [], daily: [] });
+        if(rpc==='studio_save_project'){
+          const row={id:body.p_id||crypto.randomUUID(),user_id:body.p_user_id,template_version_id:body.p_version_id,title:body.p_title,params:body.p_params};(tables.model_configurations||=[]).push(row);return send(row);
+        }
         return send(true);
       }
       if (url.pathname.startsWith('/rest/v1/')) {
