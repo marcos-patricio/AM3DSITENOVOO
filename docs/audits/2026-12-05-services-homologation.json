@@ -36,8 +36,8 @@
     ".github/workflows/services-homologation.yml": "9da3f5dc6f4e5ab2968216124931beacd3b5c80f347942b0ae6d55d2051214a8",
     "scripts/homologation/baseline.mjs": "931863b53a3543a0e0496af037811e7acd942fe5e93c7e99a7323a0202e3270d",
     "scripts/homologation/gateway.mjs": "221739cc4c5ee4e1a6ac63c5ba06533c1485ff751a697b8578a53b10980522ab",
-    "scripts/homologation/README.md": "a4910ca211520ada7b6725da3bfc83757e28a12b55cbe60cbb6a9b876040083f",
-    "scripts/homologation/run.py": "5128d2c30ce34de2f2fcd988e8de06acbebbf70ab0bd59026ed74f372c903363",
+    "scripts/homologation/README.md": "d5fdf92666b72af4bb0d6745e0916449c336185c2475b27df555eb6752714762",
+    "scripts/homologation/run.py": "ecfef4288ecd7670e739c3ea802fd8142bc5ccf57d9e405ec0560a4f80ce72a5",
     "scripts/homologation/run.sh": "43820ab37fa9bd18a57d8483320615b2aae414536db72d5d424584a7ba40e635",
     "scripts/homologation/services.mjs": "3bb902a23fb36770b7c45fab4c65ca12e457585d4a7f1e5999586c0470d2695f",
     "scripts/homologation/single-cpu.cjs": "1acb16230cf675904fd06b1a2132406010b23725e947e0d8436084f20f0a1254"

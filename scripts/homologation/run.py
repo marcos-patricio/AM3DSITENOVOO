@@ -124,6 +124,7 @@ def main():
     (root / 'results').mkdir()
     report = {'status': 'running', 'sourceCommit': SOURCE_COMMIT, 'project': project, 'resources': initial,
               'existingContainersUntouched': True, 'publicPorts': [], 'productionAccess': False,
+              'testOnlyBuildOverrides': {'cpus': 1, 'webpackMemoryOptimizations': True, 'webpackBuildWorker': True},
               'limitations': ['Synthetic supported legacy baseline from repository; not a copy of the 57-table production dump.',
                               'Google OAuth provider, production SMTP/DNS, browser/mobile and Bambu Studio are not tested here.'], 'phases': []}
     compose = ['docker', 'compose', '-p', project, '-f', str(root / 'compose.json')]
@@ -153,6 +154,14 @@ def main():
         with tarfile.open(archive) as source:
             source.extractall(root / 'src', filter='data')
         archive.unlink()
+        # Resource-only override in the freshly archived COPY, never in REPO.
+        # A separate webpack worker releases compiler memory before later phases.
+        config = root / 'src' / 'next.config.ts'
+        content = config.read_text()
+        if content.count('export default nextConfig;') != 1:
+            raise RuntimeError('Unexpected build configuration contract')
+        config.write_text(content.replace('export default nextConfig;',
+            'nextConfig.experimental = {...nextConfig.experimental, cpus: 1, webpackMemoryOptimizations: true, webpackBuildWorker: true};\nexport default nextConfig;'))
         secret = secrets.token_hex(32)
         env = {'NODE_ENV': 'production', 'NEXT_TELEMETRY_DISABLED': '1', 'NEXT_PUBLIC_SUPABASE_URL': 'http://gateway:8000',
                'NEXT_PUBLIC_SUPABASE_ANON_KEY': jwt(secret, 'anon'), 'SUPABASE_SERVICE_ROLE_KEY': jwt(secret, 'service_role'),
