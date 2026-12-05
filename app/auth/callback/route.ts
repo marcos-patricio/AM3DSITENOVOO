@@ -1,4 +1,4 @@
-import { logAuthOutcome, classifyCallbackError, authNoStore } from '@/lib/auth-callback';
+import { logCallbackOutcome, classifyCallbackError, authNoStore } from '@/lib/auth-callback';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -26,9 +26,9 @@ export async function GET(request: Request) {
   const failed = `${accountHref(next)}&error=auth_failed`;
   if (url.searchParams.has('error')) {
     const reason = url.searchParams.get('error') === 'access_denied' ? 'oauth_cancelled' : classifyCallbackError({ code: url.searchParams.get('error_code') });
-    logAuthOutcome('pkce', reason); return redirect(`${accountHref(next)}&error=${reason}`);
+    logCallbackOutcome('pkce', reason); return redirect(`${accountHref(next)}&error=${reason}`);
   }
-  if (!url.searchParams.get('code')) { logAuthOutcome('pkce', 'missing_code'); return redirect(`${accountHref(next)}&error=auth_link_invalid`); }
+  if (!url.searchParams.get('code')) { logCallbackOutcome('pkce', 'missing_code'); return redirect(`${accountHref(next)}&error=auth_link_invalid`); }
   const store = await cookies();
   const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { cookies: {
     getAll: () => store.getAll(),
@@ -37,11 +37,11 @@ export async function GET(request: Request) {
   try {
     const hasVerifier = store.getAll().some(c => /-code-verifier(?:\.\d+)?$/.test(c.name) && c.value.length > 0);
     const { error } = await client.auth.exchangeCodeForSession(url.searchParams.get('code')!);
-    if (error) { const reason = classifyCallbackError(error); logAuthOutcome('pkce', reason, hasVerifier); return redirect(`${accountHref(next)}&error=${reason}`); }
+    if (error) { const reason = classifyCallbackError(error); logCallbackOutcome('pkce', reason, hasVerifier); return redirect(`${accountHref(next)}&error=${reason}`); }
     const { data: { user }, error: identityError } = await client.auth.getUser();
     if (identityError || !user) return redirect(failed);
-    logAuthOutcome('pkce', 'success', true);
+    logCallbackOutcome('pkce', 'success', true);
     if ((next === '/admin' || next.startsWith('/admin/')) && !isAdminUser(user)) return redirect('/conta?error=admin_forbidden');
     return redirect(next);
-  } catch { logAuthOutcome('pkce', 'unexpected_failure'); return redirect(failed); }
+  } catch { logCallbackOutcome('pkce', 'unexpected_failure'); return redirect(failed); }
 }

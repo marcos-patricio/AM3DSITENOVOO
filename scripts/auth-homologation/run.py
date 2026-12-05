@@ -90,7 +90,9 @@ GRANT EXECUTE ON FUNCTION public.test_expire_email(text) TO service_role;
             browser = envfile.parent / 'browser'
             browser.mkdir(mode=0o700)
             original_command(['docker','run','--rm','--memory=512m','--pids-limit=256',
-                '--security-opt=no-new-privileges:true','--cap-drop=ALL','-v',str(browser)+':/browser','-w','/browser',
+                '--security-opt=no-new-privileges:true','--cap-drop=ALL',
+                '--user',str(os.getuid())+':'+str(os.getgid()),'-e','HOME=/tmp','-e','NPM_CONFIG_CACHE=/tmp/npm-cache',
+                '-v',str(browser)+':/browser','-w','/browser',
                 PLAYWRIGHT,'npm','install','--no-save','--ignore-scripts','--package-lock=false','playwright@1.58.2'],
                 stdout=kwargs.get('stdout'),stderr=kwargs.get('stderr'))
         return result

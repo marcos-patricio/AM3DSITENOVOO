@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 /** Callers pass fixed outcome identifiers, never URLs, errors, tokens or identities. */
-export function logAuthOutcome(flow: 'pkce' | 'email', outcome: string, hasVerifier = false) {
+export function logCallbackOutcome(flow: 'pkce' | 'email', outcome: string, hasVerifier = false) {
   console.info('[AM3DBR auth]', JSON.stringify({ flow, outcome, hasVerifier }));
 }
 export function authOrigin(request: Request): string {
