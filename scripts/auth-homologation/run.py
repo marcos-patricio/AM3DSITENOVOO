@@ -89,7 +89,7 @@ GRANT EXECUTE ON FUNCTION public.test_expire_email(text) TO service_role;
             envfile = Path(args[args.index('--env-file')+1])
             browser = envfile.parent / 'browser'
             browser.mkdir(mode=0o700)
-            original_command(['docker','run','--rm','--memory=512m','--pids-limit=256',
+            original_command(['docker','run','--rm','--label','am3d.test='+envfile.parent.name,'--memory=512m','--pids-limit=256',
                 '--security-opt=no-new-privileges:true','--cap-drop=ALL',
                 '--user',str(os.getuid())+':'+str(os.getgid()),'-e','HOME=/tmp','-e','NPM_CONFIG_CACHE=/tmp/npm-cache',
                 '-v',str(browser)+':/browser','-w','/browser',

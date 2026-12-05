@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import vm from 'node:vm';
 import ts from 'typescript';
 import {NextResponse} from 'next/server.js';
@@ -38,7 +39,10 @@ test('email POST requires same-origin, bounds input, preserves chunks, checks id
  }finally{if(previous===undefined)delete process.env.SITE_URL;else process.env.SITE_URL=previous;}
 });
 test('final email templates contain no consumed ConfirmationURL and retain brand/logo/styles',()=>{
+ const originalHashes={'confirm-signup':'5297fb8e6d1d196a8ce3f84954ea3334c747df8dc17d4f998b771848aac3b928','reset-password':'2e0d3234792d6b899273cf2201739927e3ef550a4c47afbfed95af8189a7a51e'};
  for(const [file,type]of[['confirm-signup','email'],['reset-password','recovery']]){
   const html=fs.readFileSync('docs/auth-email/'+file+'.html','utf8');assert.ok(!html.includes('{{ .ConfirmationURL }}'));assert.equal((html.match(/token_hash=\{\{ \.TokenHash \}\}/g)||[]).length,3);assert.equal((html.match(new RegExp('&amp;type='+type,'g'))||[]).length,3);assert.match(html,/am3d-email-logo\.png/);assert.match(html,/border-bottom:4px solid #f97316/);assert.match(html,/Mensagem automática\. Não responda/);
+  const original=html.replace(/\{\{ \.SiteURL \}\}\/auth\/confirm\?token_hash=\{\{ \.TokenHash \}\}&amp;type=(?:email|recovery)(?:&amp;redirect_to=\{\{ \.RedirectTo \}\})?/g,'{{ .ConfirmationURL }}').replace(/\r\n/g,'\n').replace(/>\s+</g,'><').trim();
+  assert.equal(crypto.createHash('sha256').update(original).digest('hex'),originalHashes[file],'Only technical URLs and inter-tag whitespace differ from the supplied template');
  }
 });

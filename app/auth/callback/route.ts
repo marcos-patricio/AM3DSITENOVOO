@@ -39,7 +39,7 @@ export async function GET(request: Request) {
     const { error } = await client.auth.exchangeCodeForSession(url.searchParams.get('code')!);
     if (error) { const reason = classifyCallbackError(error); logCallbackOutcome('pkce', reason, hasVerifier); return redirect(`${accountHref(next)}&error=${reason}`); }
     const { data: { user }, error: identityError } = await client.auth.getUser();
-    if (identityError || !user) return redirect(failed);
+    if (identityError || !user) { logCallbackOutcome('pkce', 'identity_failed', hasVerifier); return redirect(failed); }
     logCallbackOutcome('pkce', 'success', true);
     if ((next === '/admin' || next.startsWith('/admin/')) && !isAdminUser(user)) return redirect('/conta?error=admin_forbidden');
     return redirect(next);
