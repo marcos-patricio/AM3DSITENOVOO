@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/check-installed-dependencies.mjs && next build",
     "start": "next start",
     "lint": "next lint",
     "test": "node tests/security.test.mjs && node tests/business.test.mjs && node tests/categories.test.mjs && node tests/studio.test.mjs && node tests/auth-store-mode.test.mjs && node tests/integration-sql.test.mjs && node tests/dependency-advisories.test.mjs && node tests/security-regression.test.mjs",
