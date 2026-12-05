@@ -97,6 +97,9 @@ try {
   assert.equal(denied.status, 403, 'CSRF antes de processar a solicitação');
   for (const path of ['/', '/produtos', '/catalogo', '/categorias', '/carrinho', '/orcamento', '/contato', '/projetos', '/como-funciona', '/modelos-3d/personalizar', '/modelos-3d/personalizar/chaveiro-nfc', '/admin/login']) assert.equal((await fetch(base + path)).status, 200, path);
   assert.equal((await fetch(`${base}/api/admin/studio/overview`)).status, 401);
+  const logsBeforeForged = fixture.tables.login_logs?.length || 0;
+  assert.equal((await fetch(`${base}/api/admin/log-login`, { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'forged@example.test', success: true }) })).status, 401);
+  assert.equal(fixture.tables.login_logs?.length || 0, logsBeforeForged, 'Anonymous clients cannot fabricate authentication logs');
   assert.equal((await fetch(`${base}/admin/studio`, { redirect: 'manual' })).status, 307);
   assert.equal((await fetch(`${base}/admin/studio/${modelId}/preview`, { redirect: 'manual' })).status, 307);
   const download = headers => fetch(`${base}/api/studio/download`, { method: 'POST', headers: { 'content-type': 'application/json', origin: base, ...headers }, body: JSON.stringify({ modelId, fileId }) });
@@ -119,9 +122,17 @@ try {
   const cookieHeader = () => [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
   const callback = await fetch(callbackUrl, { redirect: 'manual', headers: { cookie: cookieHeader() } });
   assert.equal(callback.status, 303); assert.equal(callback.headers.get('location'), `${base}/admin/studio`);
+  assert.equal(fixture.tables.login_logs.length, logsBeforeForged + 1);
+  assert.equal(fixture.tables.login_logs.at(-1).email, fixture.user.email);
+  assert.equal(fixture.tables.login_logs.at(-1).success, true);
+  assert.equal(fixture.tables.login_logs.at(-1).ip_address, 'redacted');
+  assert.equal(fixture.tables.login_logs.at(-1).attempt_type, 'auth_callback');
   for (const value of callback.headers.getSetCookie()) { const pair = value.split(';')[0]; const at = pair.indexOf('='); jar.set(pair.slice(0, at), pair.slice(at + 1)); }
   const admin = (path, options = {}) => fetch(`${base}${path}`, { ...options, headers: { cookie: cookieHeader(), ...options.headers } });
   assert.equal((await admin('/admin/studio')).status, 200);
+  assert.equal((await admin('/api/admin/log-login', { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'forged@example.test', success: false }) })).status, 200);
+  assert.equal(fixture.tables.login_logs.at(-1).email, fixture.user.email, 'Verified identity replaces client payload');
+  assert.equal(fixture.tables.login_logs.at(-1).attempt_type, 'session_check');
   assert.equal((await admin(`/admin/studio/${modelId}/preview`)).status, 200);
   const overview = await admin('/api/admin/studio/overview'); assert.equal(overview.status, 200); assert.equal((await overview.json()).models.length, 2);
   // A visitor's scene never replaces the server-owned region or protected parameters.

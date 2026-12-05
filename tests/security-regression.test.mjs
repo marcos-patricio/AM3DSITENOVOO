@@ -14,7 +14,6 @@ const json = (data, options) => Response.json(data, options);
 const denied = { requireAdminUser: async () => ({ authorized: false, user: null, supabase: null }) };
 let handlers = 0, routes = 0;
 for (const file of fs.readdirSync('app/api/admin', { recursive: true }).filter(p => p.endsWith('route.ts'))) {
-  if (file.replaceAll('\\', '/') === 'log-login/route.ts') continue; // Deliberately public, bounded failed-login logger.
   const api = load(path.join('app/api/admin', file), { '@/lib/supabase-server': denied, 'next/server': { NextResponse: { json } } });
   for (const [method, handle] of Object.entries(api)) {
     if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) continue;

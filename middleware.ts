@@ -45,7 +45,7 @@ export async function middleware(request: NextRequest) {
   }
   const email = (process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'marcos.patricio1998@gmail.com').toLowerCase().trim();
   const authorized = !!user?.email_confirmed_at && user?.email?.toLowerCase().trim() === email;
-  if (adminApi && pathname !== '/api/admin/log-login' && !authorized) return carry(NextResponse.json({ error: 'Acesso não autorizado.' }, { status: user ? 403 : 401 }));
+  if (adminApi && !authorized) return carry(NextResponse.json({ error: 'Acesso não autorizado.' }, { status: user ? 403 : 401 }));
   if (admin && pathname !== '/admin/login' && !authorized) return carry(NextResponse.redirect(new URL(user ? '/conta?error=admin_forbidden' : '/admin/login', request.url)));
   if (commercialPath(pathname) && !pathname.startsWith('/api/')) {
     const { data, error } = await client.from('store_settings').select('store_enabled').order('id').limit(1).maybeSingle();

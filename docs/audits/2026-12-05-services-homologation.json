@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-05",
+  "status": "reviewed",
+  "reviewer": "Codex",
+  "scope": [
+    "Manually executed disposable VPS Auth/Storage integration installer, no production parameters",
+    "Fresh isolated Docker project, synthetic baseline, source application commit 3304801"
+  ],
+  "evidence": [
+    "No host ports, host network, Docker socket in services, dumps, SSH credentials or environment imports",
+    "Resource preflight before mutation and before services; per-container memory/CPU/pid/log limits",
+    "Source git archive excludes private/untracked files; only newly generated test credentials",
+    "Mandatory before/after phase reports and real service checks; failure exit code; automatic project-scoped cleanup",
+    "Real execution evidence will be available in the dedicated GitHub Actions check and owner VPS report, not claimed by this static review"
+  ],
+  "findings": [
+    {
+      "id": "DISPOSABLE-SERVICES-ISOLATION",
+      "status": "fixed",
+      "resolution": "Fresh random Compose project with internal network; no production input; only local generated secrets and synthetic accounts. Standalone support files do not modify production source or SQL."
+    },
+    {
+      "id": "REPORT-NO-SECRET",
+      "status": "fixed",
+      "resolution": "Only redacted report.json/md are uploaded. Configuration/env/private logs remain in owner-only private directory; app/service secrets are never command arguments."
+    }
+  ],
+  "remainingRisks": [
+    "VPS run not performed by Codex; owner must confirm current resource headroom and execute manually.",
+    "Synthetic supported legacy baseline is not a full copy of the production database; owner separately validated its real dump.",
+    "No Google/Resend/public SMTP/browser/Bambu validation; no merge or production migration authorized.",
+    "Root controls the VPS, Docker daemon and generated local test credentials.",
+    "Image tags resolve to recorded image IDs; production runtime provider patch remains independent."
+  ],
+  "files": {
+    ".github/workflows/services-homologation.yml": "9da3f5dc6f4e5ab2968216124931beacd3b5c80f347942b0ae6d55d2051214a8",
+    "scripts/homologation/baseline.mjs": "931863b53a3543a0e0496af037811e7acd942fe5e93c7e99a7323a0202e3270d",
+    "scripts/homologation/gateway.mjs": "221739cc4c5ee4e1a6ac63c5ba06533c1485ff751a697b8578a53b10980522ab",
+    "scripts/homologation/README.md": "d5fdf92666b72af4bb0d6745e0916449c336185c2475b27df555eb6752714762",
+    "scripts/homologation/run.py": "ecfef4288ecd7670e739c3ea802fd8142bc5ccf57d9e405ec0560a4f80ce72a5",
+    "scripts/homologation/run.sh": "43820ab37fa9bd18a57d8483320615b2aae414536db72d5d424584a7ba40e635",
+    "scripts/homologation/services.mjs": "3bb902a23fb36770b7c45fab4c65ca12e457585d4a7f1e5999586c0470d2695f",
+    "scripts/homologation/single-cpu.cjs": "1acb16230cf675904fd06b1a2132406010b23725e947e0d8436084f20f0a1254"
+  }
+}

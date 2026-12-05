@@ -1,0 +1,78 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex",
+  "scope": [
+    "Supabase production metadata supplied by owner: 25 Security Advisor findings",
+    "Minimal function/table/column privileges, RLS and images storage",
+    "Verified server auth logs and preserved PKCE callback",
+    "Pre-publication review: immutable rollback endpoints, confirmed Auth-backed administrator, callback/session semantics and offline backup runbook"
+  ],
+  "evidence": [
+    "Isolated PostgreSQL role matrix: anon, users A/B, admin, service_role; triggers, path poisoning, idempotency and exact rollback",
+    "TypeScript, lint, existing tests, CAD, projects, SEO/security and production build",
+    "npm full/production: zero; GitHub 682 package versions, 56 queries, zero affected",
+    "Revision: nine isolated SQL tests, ten auth tests, direct admin security regression, TypeScript, lint, production preview build and HTTP passed. Bash runbook syntax checked only; no remote backup was run."
+  ],
+  "findings": [
+    {
+      "id": "SUPABASE-ADVISOR-HARDENING",
+      "status": "fixed",
+      "resolution": "Transactional manual migration with fail-closed preconditions and owner-only rollback snapshot; not applied in production."
+    },
+    {
+      "id": "IMAGES-PUBLIC-WRITES",
+      "status": "fixed",
+      "resolution": "Remove four public bucket policies and enforce admin guard without changing public image URLs."
+    },
+    {
+      "id": "FORGED-AUTH-LOGS",
+      "status": "fixed",
+      "resolution": "Require verified admin identity, ignore payload, redact IP and record verified PKCE identity server-side without blocking auth on logging failures."
+    },
+    {
+      "id": "ROLLBACK-SNAPSHOT-DRIFT",
+      "status": "fixed",
+      "resolution": "Before mutation, refuse reapply when target definitions/ACL/policies differ from pinned after_state. Never replace before_state/after_state on reapply; isolated test proves both remain unchanged."
+    },
+    {
+      "id": "ADMIN-CONFIRMATION",
+      "status": "fixed",
+      "resolution": "Fixed-path boolean SECURITY DEFINER checks current auth.users identity and confirmation; avoids trusting editable metadata or stale JWT email."
+    },
+    {
+      "id": "SESSION-IS-NOT-LOGIN",
+      "status": "fixed",
+      "resolution": "Explicit auth_callback/session_check types and labels; provider Auth audit is the source for effective login events."
+    }
+  ],
+  "remainingRisks": [
+    "Production migration and postflight remain owner-controlled; no merge authorized.",
+    "Authenticated store settings SECURITY DEFINER is intentionally necessary and guarded.",
+    "Seven internal no-policy tables stay closed; leaked-password protection native feature requires Pro+.",
+    "Provider-bundled Undici 6.29.1 remains external pending runtime patch; Node22 unchanged.",
+    "Real Auth/Storage and account browser checks require owner homologation; isolated tests are not production proof.",
+    "is_admin SECURITY DEFINER execution for anon/auth is intentionally necessary to inspect protected Auth confirmation without exposing users.",
+    "A complete remote backup and restoration drill have not been executed; owner must complete them before authorized deployment/SQL."
+  ],
+  "files": {
+    "app/admin/logs/page.tsx": "d6ddfcabee91062896419d4920d94cac11718f79958ca2b675516766e7d6f3c8",
+    "app/api/admin/log-login/route.ts": "db90b76e07fd1b3121838ea6f056a2ee71b0de8d61b999ec96f8bcff65fd653d",
+    "app/auth/callback/route.ts": "d7d0becd0f69d3f67f0e39f0e248bcc9fc0b509656c740c8809de8c88c34a5e9",
+    "lib/auth-audit.ts": "8a1d8ed8b2dabda9ab440d67f174e681f82084e80a27b26e2eb8504b36e2b2b9",
+    "middleware.ts": "26fa011dc4f57c3899546aeaa4b32b2ed25a0bbc827028bc2761d87aa1eb0333",
+    "package.json": "8fb8c86de82a8a39554169927ce5a95167095f2769b45a5f1643b0d1ebf29eaa",
+    "supabase/diagnostics/security_advisor_after_readonly.sql": "573e03b9f799d1cca2c6685a78ddaa786fdf7e192cfd2155663733ed4b2f03b9",
+    "supabase/diagnostics/security_advisor_preflight_readonly.sql": "90485082cf1724f9573cb4c74a4c7d5570637f8651aa1d70441d8ada308da042",
+    "supabase/migrations/202612040005_security_advisor_hardening.sql": "f7b934328de264b62fe17862abb0c97cea116212d4fb28c685e2cd745ccb86eb",
+    "supabase/rollback/202612040005_security_advisor_hardening.sql": "8cbb4b1a67814212e881936875f17a891362b9ff85c859d4d057cb4e6fc5d8cd",
+    "tests/auth-store-mode.test.mjs": "c7a3ff1c981d37f0adf0b340378c3f7e1e13b5b417a8a000ec9f0eaba4b34a5a",
+    "tests/business.test.mjs": "d96154b4ee64e316c4556d657c950a2b96d4fc677f5460d850d94c6039c9b02d",
+    "tests/fixtures/legacy-sql.mjs": "ab2849189f5c5ecfeab15fb8511483c248de4b76b3a7412512899c6a137163e8",
+    "tests/integration-sql.test.mjs": "673ff4fc4eae8f432a706f49feeaa31eeaea4b55ef566a9784ef3a8ca0ae9ec6",
+    "tests/security-regression.test.mjs": "afd85a5023e7e1e0b6906022461f22f2fda14d0cb4e9ad9e492af09e72b54924",
+    "tests/security.test.mjs": "04267f9551733a4ecbee7feeb88dbc0b5dc3cbe6872ef3f53ffc437aa440cd0b",
+    "tests/studio-http.test.mjs": "c4aca8f1ce806046842da516c91d9a571c0617b7958106661396b9b2743e571a",
+    "tests/supabase-advisor.test.mjs": "59f0b4bed37c42358708b9e7d6233adb10b1b4c8ea6cd0f81a8770a979731854"
+  }
+}

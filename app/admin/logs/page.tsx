@@ -15,6 +15,7 @@ interface LoginLog {
   ip_address: string;
   success: boolean;
   user_agent: string;
+  attempt_type?: string;
 }
 
 export default function LogsPage() {
@@ -62,7 +63,7 @@ export default function LogsPage() {
               <Shield className="h-6 w-6 text-primary" />
               Logs de Acesso
             </h1>
-            <p className="text-sm text-gray-500">Monitoramento de tentativas de login e segurança do painel.</p>
+            <p className="text-sm text-gray-500">Callbacks de autenticação, sessões verificadas e registros históricos do painel. Logins efetivos: logs do Supabase Auth.</p>
           </div>
           <button 
             onClick={fetchLogs}
@@ -142,7 +143,7 @@ export default function LogsPage() {
                         {log.success ? (
                           <div className="flex items-center gap-1.5 text-green-600 font-medium text-xs">
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            Sucesso
+                            {log.attempt_type === 'session_check' ? 'Sessão válida' : log.attempt_type === 'auth_callback' ? 'Callback válido' : 'Sucesso'}
                           </div>
                         ) : (
                           <div className="flex items-center gap-1.5 text-red-600 font-medium text-xs">
