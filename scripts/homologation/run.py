@@ -65,9 +65,10 @@ def compose_config(root, env):
                     logging={'driver': 'json-file', 'options': {'max-size': '5m', 'max-file': '1'}}, **extra)
     password = env['TEST_DB_PASSWORD']
     services = {
-        'db': service('db', '512m', 0.35, environment={'POSTGRES_PASSWORD': password, 'POSTGRES_DB': 'postgres', 'JWT_EXP': '3600'},
+        'db': service('db', '512m', 0.35, environment={'POSTGRES_PASSWORD': password, 'PGPASSWORD': password, 'POSTGRES_DB': 'postgres',
+                                                    'PGDATABASE': 'postgres', 'PGPORT': '5432', 'POSTGRES_PORT': '5432', 'JWT_EXP': '3600'},
                       volumes=['db-data:/var/lib/postgresql/data'],
-                      command=['postgres', '-c', 'config_file=/etc/postgresql/postgresql.conf', '-c', 'shared_buffers=64MB',
+                      command=['postgres', '-c', 'config_file=/etc/postgresql/postgresql.conf', '-c', 'listen_addresses=*', '-c', 'port=5432', '-c', 'shared_buffers=64MB',
                                '-c', 'max_connections=40', '-c', 'work_mem=2MB', '-c', 'maintenance_work_mem=32MB']),
         'auth': service('auth', '128m', 0.2, environment={
             'GOTRUE_API_HOST': '0.0.0.0', 'GOTRUE_API_PORT': '9999', 'API_EXTERNAL_URL': 'http://gateway:8000/auth/v1',
@@ -177,7 +178,9 @@ def main():
         phase = 'database'
         run(compose + ['up', '-d', 'db'])
         for _ in range(120):
-            ready = subprocess.run(compose + ['exec', '-T', 'db', 'pg_isready', '-U', 'supabase_admin'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            # The entrypoint's temporary initialization server is socket-only.
+            # Never bootstrap/start clients until the FINAL TCP server is ready.
+            ready = subprocess.run(compose + ['exec', '-T', 'db', 'pg_isready', '-h', '127.0.0.1', '-p', '5432', '-U', 'supabase_admin', '-d', 'postgres'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if ready.returncode == 0:
                 break
             time.sleep(2)
@@ -229,12 +232,15 @@ def main():
             with (root / 'private-services.log').open('w') as logs:
                 subprocess.run(compose + ['logs', '--no-color', '--tail=100'], stdout=logs, stderr=logs)
             if report['status'] != 'passed_local_scope':
-                diagnostics = []
+                diagnostics = {}
                 for filename in ('private.log', 'private-services.log'):
                     if (root / filename).exists():
                         lines = (root / filename).read_text(errors='replace').splitlines()
-                        diagnostics.extend(line[:600] for line in lines[-120:] if re.search(r'error|fatal|denied|fail|npm ERR|exception|ENOENT|EACCES', line, re.I))
-                report['diagnostics'] = [redact(line) for line in diagnostics[-24:]]
+                        for line in lines if filename == 'private-services.log' else lines[-120:]:
+                            if re.search(r'error|fatal|denied|fail|npm ERR|exception|ENOENT|EACCES', line, re.I):
+                                category = line.split('|', 1)[0].strip() if '|' in line else filename
+                                diagnostics.setdefault(category, []).append(line[:600])
+                report['diagnostics'] = [redact(line) for group in diagnostics.values() for line in group[-4:]][:40]
             try:
                 run(compose + ['down', '--volumes', '--remove-orphans'])
                 report['cleanup'] = 'only-this-unique-compose-project'

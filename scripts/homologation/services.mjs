@@ -25,8 +25,9 @@ async function request(address,options={}){
  return fetch(target,{redirect:'manual',signal:AbortSignal.timeout(25000),...options});
 }
 async function ready(address){
- for(let n=0;n<180;n++){
-  try{if((await request(address)).status===200)return;}catch{}
+ const deadline=Date.now()+360000;
+ while(Date.now()<deadline){
+  try{if((await request(address,{signal:AbortSignal.timeout(4000)})).status===200)return;}catch{}
   await sleep(2000);
  }
  throw Error('Readiness timeout: '+new URL(address).pathname);
@@ -193,7 +194,7 @@ try{
  await test('Public catalog, Designer routes and short link preserve their HTTP behavior',async()=>{
   for(const route of ['/','/modelos-3d','/modelos-3d/synthetic-model','/modelos-3d/personalizar'])assert.equal((await app(route)).status,200,route);
   const redirect=await app('/suportecelular?utm_source=instagram&utm_medium=direct');assert.equal(redirect.status,307);
-  assert.equal(new URL(redirect.headers.get('location')).searchParams.get('utm_source'),'instagram');
+  assert.equal(new URL(redirect.headers.get('location'),'http://localhost:3000').searchParams.get('utm_source'),'instagram');
  });
  await test('Two real Auth users cannot see each other projects; backend-only tables remain inaccessible',async()=>{
   bUser=checked(await service.auth.admin.createUser({email:`${state}.b@example.com`,password,email_confirm:true})).user;

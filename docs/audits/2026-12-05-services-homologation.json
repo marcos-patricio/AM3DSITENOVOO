@@ -37,9 +37,9 @@
     "scripts/homologation/baseline.mjs": "931863b53a3543a0e0496af037811e7acd942fe5e93c7e99a7323a0202e3270d",
     "scripts/homologation/gateway.mjs": "221739cc4c5ee4e1a6ac63c5ba06533c1485ff751a697b8578a53b10980522ab",
     "scripts/homologation/README.md": "a4910ca211520ada7b6725da3bfc83757e28a12b55cbe60cbb6a9b876040083f",
-    "scripts/homologation/run.py": "3b9b462850ded1181706f3cb61f228c2019c2f24902eeb32a513594d5b6ba24d",
+    "scripts/homologation/run.py": "398ae64e0b6c3c0d2217533d72c997d104f61f2fb773cb3cbb8e933b248f5e3b",
     "scripts/homologation/run.sh": "43820ab37fa9bd18a57d8483320615b2aae414536db72d5d424584a7ba40e635",
-    "scripts/homologation/services.mjs": "51f5fb915af3ae863636c1b8cddc82a74915f10c236b9934ed50f05ec3e76620",
+    "scripts/homologation/services.mjs": "56009e437034803090000ad78f066268aee8981313b8b4b7741ca7eb3d7f73f6",
     "scripts/homologation/single-cpu.cjs": "1acb16230cf675904fd06b1a2132406010b23725e947e0d8436084f20f0a1254"
   }
 }
