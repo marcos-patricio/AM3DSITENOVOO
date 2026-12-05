@@ -13,7 +13,7 @@ import sharp from 'sharp';
 function load(file,deps={},globals={}) {
   const exports={};
   const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  vm.runInNewContext(code,{exports,require:name=>{if(!(name in deps))throw Error(`Unexpected dependency ${name}`);return deps[name];},process,URL,Request,Response,Headers,File,Buffer,Uint8Array,AbortSignal,console,crypto:globalThis.crypto,...globals},{filename:file});return exports;
+  vm.runInNewContext(code,{exports,require:name=>{if(name==='@/lib/auth-callback')return load('lib/auth-callback.ts',{'server-only':{},'@supabase/ssr':{},'next/headers':{},'next/server':{NextResponse}});if(!(name in deps))throw Error(`Unexpected dependency ${name}`);return deps[name];},process,URL,Request,Response,Headers,File,Buffer,Uint8Array,AbortSignal,console,crypto:globalThis.crypto,...globals},{filename:file});return exports;
 }
 const redirects=load('lib/auth-redirect.ts');
 const avatars=load('lib/auth-avatar.ts');
@@ -66,8 +66,8 @@ test('public/admin refresh preserves every cookie chunk and never signs a public
 test('PKCE callback preserves session cookies and public destinations; cancellation is public',async()=>{
   const savedSite=process.env.SITE_URL;process.env.SITE_URL='https://am3dimpressoes.com.br';
   try {
-    const values=new Map([['sb-test-auth-token-code-verifier','verifier']]);const jar={getAll:()=>[...values].map(([name,value])=>({name,value})),set:(name,value)=>values.set(name,value)};
-    const api=load('app/auth/callback/route.ts',{'@/lib/auth-callback':load('lib/auth-callback.ts',{'server-only':{},'@supabase/ssr':{},'next/headers':{},'next/server':{NextResponse}}),'next/server':{NextResponse},'next/headers':{cookies:async()=>jar},'@/lib/auth-redirect':redirects,'@/lib/supabase-server':{isAdminUser:()=>false},'@supabase/ssr':{createServerClient:(_u,_k,options)=>({auth:{exchangeCodeForSession:async code=>{assert.equal(code,'valid-code');options.cookies.setAll([{name:'sb-session.0',value:'a',options:{path:'/'}},{name:'sb-session.1',value:'b',options:{path:'/'}}],{'Pragma':'no-cache'});return {error:null};},getUser:async()=>({data:{user},error:null})}})}});
+    const values=new Map();const jar={getAll:()=>[...values].map(([name,value])=>({name,value})),set:(name,value)=>values.set(name,value)};
+    const api=load('app/auth/callback/route.ts',{'next/server':{NextResponse},'next/headers':{cookies:async()=>jar},'@/lib/auth-redirect':redirects,'@/lib/supabase-server':{isAdminUser:()=>false},'@supabase/ssr':{createServerClient:(_u,_k,options)=>({auth:{exchangeCodeForSession:async code=>{assert.equal(code,'valid-code');options.cookies.setAll([{name:'sb-session.0',value:'a',options:{path:'/'}},{name:'sb-session.1',value:'b',options:{path:'/'}}],{'Pragma':'no-cache'});return {error:null};},getUser:async()=>({data:{user},error:null})}})}});
     const good=await api.GET(new Request('https://internal.invalid/auth/callback?code=valid-code&next=%2Fmodelos-3d%2Fpeca'));
     assert.equal(good.status,303);assert.equal(good.headers.get('location'),'https://am3dimpressoes.com.br/modelos-3d/peca');assert.equal(good.cookies.getAll().length,2);
     const admin=await api.GET(new Request('https://internal.invalid/auth/callback?code=valid-code&next=%2Fadmin'));assert.ok(admin.headers.get('location').includes('/conta?error=admin_forbidden'));assert.equal(admin.cookies.getAll().length,2);

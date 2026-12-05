@@ -33,7 +33,7 @@ jobs:
               raise SystemExit('Nenhum relatório: homologação não concluída')
           path=max(reports,key=os.path.getmtime)
           report=json.load(open(path))
-          print(json.dumps({k:report.get(k) for k in ['status','sourceCommit','phases','migrationState','publicPorts','productionAccess','cleanup']},indent=2))
+          print(json.dumps({k:report.get(k) for k in ['status','sourceCommit','phases','migrationState','publicPorts','productionAccess','cleanup','failurePhase','error','diagnostics']},indent=2))
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
               out.write('## Auth/SMTP reais, Chromium e Firefox\nStatus: '+str(report['status'])+'\n')
               for phase in report.get('phases',[]):

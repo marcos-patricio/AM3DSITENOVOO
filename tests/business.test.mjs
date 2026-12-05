@@ -11,6 +11,7 @@ function load(file, dependencies = {}) {
   }).outputText;
   vm.runInNewContext(source, {
     exports, require: name => {
+      if(name==='@/lib/auth-callback') return load('lib/auth-callback.ts',{'server-only':{},'@supabase/ssr':{},'next/headers':{},'next/server':{}});
       if (!(name in dependencies)) throw new Error(`Unexpected dependency ${name}`);
       return dependencies[name];
     }, process, URL, crypto, console, Buffer, Request, Response, Headers,

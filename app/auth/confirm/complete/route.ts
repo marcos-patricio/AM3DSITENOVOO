@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { authContext, authDiagnostic, authFailure, authNoStore, authOrigin } from '@/lib/auth-callback';
+import { authContext, logAuthOutcome, classifyCallbackError, authNoStore, authOrigin } from '@/lib/auth-callback';
 import { emailConfirmationInput } from '@/lib/auth-email';
 import { accountHref } from '@/lib/auth-redirect';
 import { isAdminUser } from '@/lib/supabase-server';
@@ -17,17 +17,17 @@ export async function POST(request: Request) {
     if (!request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')) return authNoStore(NextResponse.json({ error: 'Formato inválido.' }, { status: 415 }));
     const form = await readBoundedForm(request, 4096);
     input = emailConfirmationInput(form.get('token_hash'), form.get('type'), form.get('next'));
-    if (!input) { authDiagnostic('email', 'invalid_input'); return fail('/modelos-3d/biblioteca', 'auth_link_invalid'); }
+    if (!input) { logAuthOutcome('email', 'invalid_input'); return fail('/modelos-3d/biblioteca', 'auth_link_invalid'); }
     const context = await authContext(origin);
     const { error } = await context.client.auth.verifyOtp({ token_hash: input.token_hash, type: input.type });
-    if (error) { const reason = authFailure(error); authDiagnostic('email', reason); return context.redirect(`${accountHref(input.next)}&error=${reason}`); }
+    if (error) { const reason = classifyCallbackError(error); logAuthOutcome('email', reason); return context.redirect(`${accountHref(input.next)}&error=${reason}`); }
     const { data: { user }, error: identityError } = await context.client.auth.getUser();
-    if (identityError || !user?.email_confirmed_at) { authDiagnostic('email', 'identity_failed'); return context.redirect(`${accountHref(input.next)}&error=auth_failed`); }
-    authDiagnostic('email', input.type === 'recovery' ? 'recovery_success' : 'confirmation_success');
+    if (identityError || !user?.email_confirmed_at) { logAuthOutcome('email', 'identity_failed'); return context.redirect(`${accountHref(input.next)}&error=auth_failed`); }
+    logAuthOutcome('email', input.type === 'recovery' ? 'recovery_success' : 'confirmation_success');
     if ((input.next === '/admin' || input.next.startsWith('/admin/')) && !isAdminUser(user)) return context.redirect('/conta?error=admin_forbidden');
     return context.redirect(input.next);
   } catch (error) {
     if (error instanceof PayloadTooLargeError) return authNoStore(NextResponse.json({ error: 'Solicitação maior que o limite permitido.' }, { status: 413 }));
-    authDiagnostic('email', 'unexpected_failure'); return fail(input?.next || '/modelos-3d/biblioteca', 'auth_failed');
+    logAuthOutcome('email', 'unexpected_failure'); return fail(input?.next || '/modelos-3d/biblioteca', 'auth_failed');
   }
 }

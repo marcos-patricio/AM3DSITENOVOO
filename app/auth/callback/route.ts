@@ -1,4 +1,4 @@
-import { authDiagnostic, authFailure, authNoStore } from '@/lib/auth-callback';
+import { logAuthOutcome, classifyCallbackError, authNoStore } from '@/lib/auth-callback';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -25,10 +25,10 @@ export async function GET(request: Request) {
   };
   const failed = `${accountHref(next)}&error=auth_failed`;
   if (url.searchParams.has('error')) {
-    const reason = url.searchParams.get('error') === 'access_denied' ? 'oauth_cancelled' : authFailure({ code: url.searchParams.get('error_code') });
-    authDiagnostic('pkce', reason); return redirect(`${accountHref(next)}&error=${reason}`);
+    const reason = url.searchParams.get('error') === 'access_denied' ? 'oauth_cancelled' : classifyCallbackError({ code: url.searchParams.get('error_code') });
+    logAuthOutcome('pkce', reason); return redirect(`${accountHref(next)}&error=${reason}`);
   }
-  if (!url.searchParams.get('code')) { authDiagnostic('pkce', 'missing_code'); return redirect(`${accountHref(next)}&error=auth_link_invalid`); }
+  if (!url.searchParams.get('code')) { logAuthOutcome('pkce', 'missing_code'); return redirect(`${accountHref(next)}&error=auth_link_invalid`); }
   const store = await cookies();
   const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { cookies: {
     getAll: () => store.getAll(),
@@ -36,13 +36,12 @@ export async function GET(request: Request) {
   } });
   try {
     const hasVerifier = store.getAll().some(c => /-code-verifier(?:\.\d+)?$/.test(c.name) && c.value.length > 0);
-    if (!hasVerifier) { authDiagnostic('pkce', 'pkce_missing'); return redirect(`${accountHref(next)}&error=pkce_missing`); }
     const { error } = await client.auth.exchangeCodeForSession(url.searchParams.get('code')!);
-    if (error) { const reason = authFailure(error); authDiagnostic('pkce', reason, true); return redirect(`${accountHref(next)}&error=${reason}`); }
+    if (error) { const reason = classifyCallbackError(error); logAuthOutcome('pkce', reason, hasVerifier); return redirect(`${accountHref(next)}&error=${reason}`); }
     const { data: { user }, error: identityError } = await client.auth.getUser();
     if (identityError || !user) return redirect(failed);
-    authDiagnostic('pkce', 'success', true);
+    logAuthOutcome('pkce', 'success', true);
     if ((next === '/admin' || next.startsWith('/admin/')) && !isAdminUser(user)) return redirect('/conta?error=admin_forbidden');
     return redirect(next);
-  } catch { authDiagnostic('pkce', 'unexpected_failure'); return redirect(failed); }
+  } catch { logAuthOutcome('pkce', 'unexpected_failure'); return redirect(failed); }
 }

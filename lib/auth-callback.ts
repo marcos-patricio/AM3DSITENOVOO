@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 /** Callers pass fixed outcome identifiers, never URLs, errors, tokens or identities. */
-export function authDiagnostic(flow: 'pkce' | 'email', outcome: string, hasVerifier = false) {
+export function logAuthOutcome(flow: 'pkce' | 'email', outcome: string, hasVerifier = false) {
   console.info('[AM3DBR auth]', JSON.stringify({ flow, outcome, hasVerifier }));
 }
 export function authOrigin(request: Request): string {
@@ -16,10 +16,10 @@ export function authNoStore(response: NextResponse) {
   for (const [key,value] of Object.entries({ 'Cache-Control':'private, no-store, max-age=0', 'CDN-Cache-Control':'no-store', 'X-LiteSpeed-Cache-Control':'no-cache', Pragma:'no-cache', Expires:'0', 'Referrer-Policy':'no-referrer', 'X-Robots-Tag':'noindex, nofollow' })) response.headers.set(key,value);
   return response;
 }
-export function authFailure(error: unknown): 'auth_link_expired' | 'pkce_missing' | 'auth_failed' {
+export function classifyCallbackError(error: unknown): 'auth_link_expired' | 'pkce_missing' | 'auth_failed' {
   const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
   if (['otp_expired','flow_state_expired','flow_state_not_found'].includes(String(code))) return 'auth_link_expired';
-  if (['bad_code_verifier','bad_code_verifier_format','pkce_verifier_not_found'].includes(String(code))) return 'pkce_missing';
+  if (['bad_code_verifier','bad_code_verifier_format','pkce_verifier_not_found','pkce_code_verifier_not_found'].includes(String(code))) return 'pkce_missing';
   return 'auth_failed';
 }
 export async function authContext(origin: string) {

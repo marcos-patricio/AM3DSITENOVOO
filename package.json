@@ -7,11 +7,12 @@
     "build": "node scripts/check-installed-dependencies.mjs && next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node tests/security.test.mjs && node tests/business.test.mjs && node tests/categories.test.mjs && node tests/studio.test.mjs && node tests/auth-store-mode.test.mjs && node tests/auth-email.test.mjs && node tests/integration-sql.test.mjs && node tests/dependency-advisories.test.mjs && node tests/security-regression.test.mjs",
+    "test": "node tests/security.test.mjs && node tests/business.test.mjs && node tests/categories.test.mjs && node tests/studio.test.mjs && node tests/auth-store-mode.test.mjs && node tests/integration-sql.test.mjs && node tests/dependency-advisories.test.mjs && node tests/security-regression.test.mjs",
     "test:cad": "node tests/studio-cad.test.mjs",
     "test:projects": "node tests/studio-project.test.mjs && node tests/studio-v2.test.mjs && node tests/model-customization.test.mjs && node tests/designer.test.mjs",
     "typecheck": "tsc --noEmit",
     "test:http": "node tests/build-preview.mjs && node tests/studio-http.test.mjs",
+    "test:auth-email": "node tests/auth-email.test.mjs",
     "test:seo-security": "node tests/seo-security.test.mjs",
     "audit:github": "node scripts/audit-github-advisories.mjs"
   },
