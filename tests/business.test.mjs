@@ -139,7 +139,6 @@ try {
   process.env.NODE_ENV = 'production';
   process.env.SITE_URL = 'https://am3d.example';
   const { GET: callback } = load('app/auth/callback/route.ts', {
-    '@/lib/auth-callback': load('lib/auth-callback.ts', { 'server-only': {}, '@supabase/ssr': {}, 'next/headers': {}, 'next/server': {} }),
     '@supabase/ssr': { createServerClient() { throw new Error('No auth code should be exchanged'); } },
     'next/headers': { cookies() { throw new Error('No cookies should be read'); } },
     'next/server': { NextResponse: {

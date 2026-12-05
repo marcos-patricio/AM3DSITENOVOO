@@ -34,7 +34,7 @@ Referência: [Supabase SSR para Next.js](https://supabase.com/docs/guides/auth/s
 - Na lista de Redirect URLs, mantenha `https://am3dimpressoes.com.br/auth/callback`. Como os fluxos enviam `next`, permita também o padrão de query `https://am3dimpressoes.com.br/auth/callback?next=**`, com domínio e caminho fixos. Não utilize um curinga para qualquer domínio. Confira o retorno real ao modelo e a recuperação de senha no painel/provedor atual.
 - Google Cloud: mantenha como URI de redirecionamento OAuth a URL **do projeto Supabase**, `https://<seu-project-ref>.supabase.co/auth/v1/callback`, exibida no provedor Google. Essa é diferente do callback Next.js. A origem JavaScript de produção deve corresponder ao domínio canônico.
 - Preserve Google habilitado, cadastro por e-mail e confirmação de e-mail. Configure a senha mínima de **12 caracteres no próprio Supabase Auth**, além da validação da aplicação.
-- Preserve `{{ .ConfirmationURL }}` nos botões dos templates e a logo PNG atual. Não substitua os templates por um link fixo para a home.
+- Confirmação e recuperação: publicar primeiro o código e depois os HTMLs de `docs/auth-email/`, conforme `docs/AUTH_EMAIL_FIX.md`. Preserve o visual e a logo PNG. Links antigos com `{{ .ConfirmationURL }}` dependem do PKCE; nunca substituir por link fixo para a home.
 - Hostinger: mantenha `SITE_URL` no domínio canônico e sem mudança de projeto/chaves. O redirecionamento `www` já existe no Next.js; o middleware também evita iniciar novos fluxos em um domínio alternativo.
 - O vínculo entre identidades é responsabilidade do Supabase. O código não associa contas por um e-mail enviado pelo navegador.
 
