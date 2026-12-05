@@ -1,0 +1,435 @@
+{
+  "referenceDate": "2026-12-04 America/Sao_Paulo",
+  "baseCommit": "627e60e194ef8db6314138232bbcfccea718face",
+  "checkedAt": "2026-12-05T00:48:26.158Z",
+  "lockSha256": "2a659959dd8eb286d204879ad3f2726f166e69516b62cd5df64c701749f9376f",
+  "npm": {
+    "before": {
+      "full": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "production": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      }
+    },
+    "after": {
+      "full": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "production": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      }
+    }
+  },
+  "github": {
+    "sources": [
+      "GitHub global reviewed/unreviewed/malware",
+      "nodejs/undici maintainer advisories",
+      "WebReflection/flatted maintainer advisories"
+    ],
+    "packageVersions": 682,
+    "queries": 56,
+    "advisories": 85,
+    "before": [
+      {
+        "ghsa": "GHSA-qfv9-2fjm-5p4m",
+        "severity": "low",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-qfv9-2fjm-5p4m",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.0.0, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-fgj4-8x8v-fqhm",
+        "severity": "high",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-fgj4-8x8v-fqhm",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.0.0, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-hx5c-5pjj-2548",
+        "severity": "medium",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-hx5c-5pjj-2548",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.0.0, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-4232-7jh5-4qqf",
+        "severity": "high",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-4232-7jh5-4qqf",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.12.0, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-5p8q-mfqp-v63m",
+        "severity": "high",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-5p8q-mfqp-v63m",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.0.0, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-mf4q-95qj-5v8f",
+        "severity": "high",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-mf4q-95qj-5v8f",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.0.0, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-8gc2-q8ww-ghwg",
+        "severity": "high",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-8gc2-q8ww-ghwg",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.0.0, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-w33r-f3gw-3gch",
+        "severity": "high",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-w33r-f3gw-3gch",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.0.0, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-g489-q6j6-rh55",
+        "severity": "medium",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-g489-q6j6-rh55",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.0.0, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-v75p-g438-v7rr",
+        "severity": "high",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-v75p-g438-v7rr",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.12.2, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-pj2v-wx4q-45vc",
+        "severity": "medium",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-pj2v-wx4q-45vc",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.10.2, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-gc94-vjfp-fm7x",
+        "severity": "low",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-gc94-vjfp-fm7x",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.9.0, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-qpmw-hmf2-3j36",
+        "severity": "medium",
+        "url": "https://github.com/nodejs/undici/security/advisories/GHSA-qpmw-hmf2-3j36",
+        "package": "undici",
+        "version": "8.14.0",
+        "dev": true,
+        "paths": [
+          "node_modules/undici"
+        ],
+        "range": ">= 8.0.0, < 8.14.1",
+        "patched": "8.14.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-w3xw-5r53-33f3",
+        "severity": "medium",
+        "url": "https://github.com/WebReflection/flatted/security/advisories/GHSA-w3xw-5r53-33f3",
+        "package": "flatted",
+        "version": "3.4.4",
+        "dev": true,
+        "paths": [
+          "node_modules/flatted"
+        ],
+        "range": "<= 3.6.0",
+        "patched": "3.6.1",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-362p-2g6x-jgj9",
+        "severity": "high",
+        "url": "https://github.com/WebReflection/flatted/security/advisories/GHSA-362p-2g6x-jgj9",
+        "package": "flatted",
+        "version": "3.4.4",
+        "dev": true,
+        "paths": [
+          "node_modules/flatted"
+        ],
+        "range": "<= 3.4.4",
+        "patched": "3.5.0",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-rpvg-j7px-h4mj",
+        "severity": "high",
+        "url": "https://github.com/WebReflection/flatted/security/advisories/GHSA-rpvg-j7px-h4mj",
+        "package": "flatted",
+        "version": "3.4.4",
+        "dev": true,
+        "paths": [
+          "node_modules/flatted"
+        ],
+        "range": "<= 3.4.4",
+        "patched": "3.5.0",
+        "needsManualReview": false
+      },
+      {
+        "ghsa": "GHSA-2pmx-fqfh-7m9p",
+        "severity": "high",
+        "url": "https://github.com/WebReflection/flatted/security/advisories/GHSA-2pmx-fqfh-7m9p",
+        "package": "flatted",
+        "version": "3.4.4",
+        "dev": true,
+        "paths": [
+          "node_modules/flatted"
+        ],
+        "range": ">= 2.0.2",
+        "patched": "3.5.0",
+        "needsManualReview": false
+      }
+    ],
+    "after": []
+  },
+  "runtime": {
+    "productionVersion": "unknown; private startup log added",
+    "localNode": "22.23.5",
+    "localBundledUndici": "6.29.1",
+    "node24Source": {
+      "version": "24.23.0",
+      "bundledUndici": "7.30.2"
+    },
+    "warning": "npm overrides do not patch Node bundled Undici; provider update and verification required"
+  },
+  "bun": {
+    "testedVersion": "1.4.5",
+    "test": "frozen-lockfile ignore-scripts dry-run in isolated directory",
+    "undici": "8.14.1",
+    "flatted": "3.6.1"
+  },
+  "dependabot": {
+    "alertsEnabled": true,
+    "automaticSecurityFixesEnabled": true,
+    "autoMerge": false
+  },
+  "readOnlyProductionProbes": [
+    {
+      "route": "/modelos-3d",
+      "status": 200,
+      "location": null,
+      "nosniff": "nosniff",
+      "cache": "private, no-store"
+    },
+    {
+      "route": "/admin/studio",
+      "status": 307,
+      "location": "/admin/login",
+      "nosniff": "nosniff",
+      "cache": "private, no-store"
+    },
+    {
+      "route": "/api/admin/studio/overview",
+      "status": 401,
+      "location": null,
+      "nosniff": "nosniff",
+      "cache": "private, no-store"
+    },
+    {
+      "route": "/api/admin/studio/metrics",
+      "status": 401,
+      "location": null,
+      "nosniff": "nosniff",
+      "cache": "private, no-store"
+    },
+    {
+      "route": "/api/admin/studio/users",
+      "status": 401,
+      "location": null,
+      "nosniff": "nosniff",
+      "cache": "private, no-store"
+    },
+    {
+      "route": "/api/admin/settings",
+      "status": 401,
+      "location": null,
+      "nosniff": "nosniff",
+      "cache": "private, no-store"
+    },
+    {
+      "route": "/suportecelular?utm_source=instagram&utm_medium=direct",
+      "status": 307,
+      "location": "/modelos-3d/chaveiro-suporte-de-celular-personalizavel-com-abridor-de-latas-com-e-sem-nfc?utm_source=instagram&utm_medium=direct",
+      "nosniff": null,
+      "cache": null
+    },
+    {
+      "anonymousTable": "customers",
+      "status": 200,
+      "deniedOrEmpty": true,
+      "unexpectedRows": 0
+    },
+    {
+      "anonymousTable": "sales",
+      "status": 200,
+      "deniedOrEmpty": true,
+      "unexpectedRows": 0
+    },
+    {
+      "anonymousTable": "orders",
+      "status": 401,
+      "deniedOrEmpty": true,
+      "unexpectedRows": null
+    },
+    {
+      "anonymousTable": "quotes",
+      "status": 401,
+      "deniedOrEmpty": true,
+      "unexpectedRows": null
+    },
+    {
+      "anonymousTable": "product_costs",
+      "status": 401,
+      "deniedOrEmpty": true,
+      "unexpectedRows": null
+    },
+    {
+      "anonymousTable": "login_logs",
+      "status": 200,
+      "deniedOrEmpty": true,
+      "unexpectedRows": 0
+    },
+    {
+      "anonymousTable": "digital_downloads",
+      "status": 401,
+      "deniedOrEmpty": true,
+      "unexpectedRows": null
+    },
+    {
+      "anonymousTable": "digital_download_history",
+      "status": 401,
+      "deniedOrEmpty": true,
+      "unexpectedRows": null
+    },
+    {
+      "anonymousTable": "studio_user_assets",
+      "status": 401,
+      "deniedOrEmpty": true,
+      "unexpectedRows": null
+    },
+    {
+      "anonymousTable": "model_configurations",
+      "status": 401,
+      "deniedOrEmpty": true,
+      "unexpectedRows": null
+    },
+    {
+      "anonymousStatistics": "digital_models",
+      "status": 401
+    },
+    {
+      "anonymousStatistics": "model3d_models",
+      "status": 401
+    }
+  ]
+}

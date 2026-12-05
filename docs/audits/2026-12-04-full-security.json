@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex",
+  "scope": [
+    "Dependências e avisos oficiais, inclusive mantenedores não refletidos pelo npm",
+    "APIs, RLS/Storage, XSS/CSRF/SSRF, quotas e privacidade",
+    "Diagnóstico exclusivamente nos logs Node e monitoramento Dependabot"
+  ],
+  "evidence": [
+    "docs/SEGURANCA_2026-12-04.md",
+    "docs/security/2026-12-04-dependencies.json",
+    "TypeScript, lint, testes completos, CAD/Designer, build produção isolado e HTTP aprovados em Node 22.23.5",
+    "34 handlers administrativos negam acesso diretamente; limites novos testados antes de corpo e banco",
+    "Varredura não encontrou chaves privadas/service_role literais; HTTP exige diagnóstico ausente de chunks públicos",
+    "Bun 1.4.5 migra package-lock v3 e mantém os patches em verificação isolada"
+  ],
+  "findings": [
+    {
+      "id": "DEPENDENCY-UNDICI-20261204",
+      "status": "fixed",
+      "resolution": "Override mínimo 8.14.1; lockfile fixa 8.14.1; validação completa das dependências e GitHub sem achados."
+    },
+    {
+      "id": "DEPENDENCY-FLATTED-20261204",
+      "status": "fixed",
+      "resolution": "Override mínimo 3.6.1; lockfile fixa 3.6.1 e inclui os patches JavaScript e Go recentes. Sem audit fix force."
+    },
+    {
+      "id": "STUDIO-MUTATION-BUDGET",
+      "status": "fixed",
+      "resolution": "Favoritos e pedidos de liberação agora usam os limites existentes por conta/rede antes de leitura/escrita."
+    },
+    {
+      "id": "MONITORING-GAP",
+      "status": "fixed",
+      "resolution": "Dependabot habilitado, configuração diária em PR, CI bloqueia advisories de qualquer severidade e agenda diária complementar. Gate crítico cobre novas entradas de instrumentação/autenticação/Markdown."
+    }
+  ],
+  "remainingRisks": [
+    "Runtime Hostinger exato ainda desconhecido: override npm não altera Undici embutido. Verificar log privado e solicitar runtime corrigido ao provedor; Node 24 atual também embute versão anterior ao patch.",
+    "Limites gerais em RAM são por processo; downloads e quotas críticas usam orçamento persistente no PostgreSQL.",
+    "Configurações reais completas do Auth e todas as políticas/grants em produção requerem conferência administrativa somente leitura. Nenhuma alteração de banco foi executada."
+  ],
+  "files": {
+    ".github/dependabot.yml": "86d820a80d0927cb320e5d649e0c017b0ab09d95d9d3287fdf050faae1345035",
+    ".github/workflows/ci.yml": "b654942a9c92987b7f71967802fd95122b7ff7a0295544f3f49fe6a614d4b71f",
+    "app/api/studio/entitlements/request/route.ts": "6f722ae15bbdc04cfc9393247ba044288facf373848fd75bc3672525dafb702c",
+    "app/api/studio/favorites/route.ts": "75079d8e646c0bad4f5d06ed48081eca79697edc46db45b96b967eeb1cfae35b",
+    "package-lock.json": "2a659959dd8eb286d204879ad3f2726f166e69516b62cd5df64c701749f9376f",
+    "package.json": "6461fa2d1239ad9f1ecbeeaef0ba324e22737213178c92c3800026f4d223c46c",
+    "scripts/check-critical-audit.mjs": "d365f1ee64a413c0768baa6527d8f847825865a6711e03a3e2466fe8d535d50d",
+    "tests/studio-http.test.mjs": "19ce52486831413ebabbf1681d170a0b0c4efe0ff34266abef90e861614c6692",
+    ".github/workflows/dependencies.yml": "b06d0eddf7e2c72d3cbd7f6b20b6c3e32e0fb228deb98c9a6aee65571c2f638d",
+    "docs/SEGURANCA_2026-12-04.md": "7dac8d13cf01837c56a9309169024a1d6fb3e06a32a412901cfc068ee85fc9a4",
+    "docs/security/2026-12-04-dependencies.json": "65da83eb62e47de9c75ecb0aecfb5cb66aeef43f83873d52555c1eb918f870a5",
+    "instrumentation.ts": "9c36ddff258df7ceb19b56309afca85f590d0ff31c57901d79aa2c0392ef158b",
+    "lib/runtime-diagnostics.ts": "269afea27f24992b18ef055cc27d1b7c58c096a9f388bd6d869a8482f76cae78",
+    "scripts/audit-github-advisories.mjs": "126473645f93ab4f3b74790956b7df5a428833d131cf44ea6f3bd07551887e3e",
+    "supabase/diagnostics/security_readonly.sql": "19568ab11606f8709dd1056fe717eb8c3a5c420bd20a27f851e5e04b34bb66c1",
+    "tests/dependency-advisories.test.mjs": "3e4456d59e87431a45607ed1a741663c0ddbdc1902f4d080515f113c9dbc3df1",
+    "tests/security-regression.test.mjs": "d397ea45231e9a8c895cdb31b5ce6e89a58da0d666c4a6ee28d4b5a5cc905317"
+  }
+}
