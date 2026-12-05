@@ -13,7 +13,7 @@ import sharp from 'sharp';
 function load(file,deps={},globals={}) {
   const exports={};
   const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  vm.runInNewContext(code,{exports,require:name=>{if(!(name in deps))throw Error(`Unexpected dependency ${name}`);return deps[name];},process,URL,Request,Response,Headers,File,Buffer,Uint8Array,AbortSignal,console,crypto:globalThis.crypto,...globals},{filename:file});return exports;
+  vm.runInNewContext(code,{exports,require:name=>{if(name==='@/lib/auth-callback')return load('lib/auth-callback.ts',{'server-only':{},'@supabase/ssr':{},'next/headers':{},'next/server':{NextResponse}});if(!(name in deps))throw Error(`Unexpected dependency ${name}`);return deps[name];},process,URL,Request,Response,Headers,File,Buffer,Uint8Array,AbortSignal,console,crypto:globalThis.crypto,...globals},{filename:file});return exports;
 }
 const redirects=load('lib/auth-redirect.ts');
 const avatars=load('lib/auth-avatar.ts');

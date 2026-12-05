@@ -11,6 +11,7 @@ function load(file, dependencies = {}) {
   }).outputText;
   vm.runInNewContext(source, {
     exports, require: name => {
+      if(name==='@/lib/auth-callback') return load('lib/auth-callback.ts',{'server-only':{},'@supabase/ssr':{},'next/headers':{},'next/server':{}});
       if (!(name in dependencies)) throw new Error(`Unexpected dependency ${name}`);
       return dependencies[name];
     }, process, URL, crypto, console, Buffer, Request, Response, Headers,
@@ -141,7 +142,7 @@ try {
     '@supabase/ssr': { createServerClient() { throw new Error('No auth code should be exchanged'); } },
     'next/headers': { cookies() { throw new Error('No cookies should be read'); } },
     'next/server': { NextResponse: {
-      redirect: url => ({ url, cookies: {set(){}}, headers: new Headers() }), json: (body, options) => ({ status: options?.status || 200, body }),
+      redirect: url => ({ url, cookies: {set(){}}, headers: new Headers() }), json: (body, options) => ({ status: options?.status || 200, body, headers: new Headers() }),
     } },
     '@/lib/supabase-server': { createSupabaseAdminClient: () => null },
     '@/lib/auth-redirect': load('lib/auth-redirect.ts'),

@@ -3,7 +3,7 @@ export function safeAuthNext(value: string | null | undefined, fallback = '/mode
   if (!value || !value.startsWith('/') || value.startsWith('//') || /[\\\u0000-\u0020]/.test(value)) return fallback;
   try {
     const parsed = new URL(value, 'https://return.invalid');
-    if (parsed.origin !== 'https://return.invalid' || parsed.pathname.replace(/\/+$/, '') === '/auth/callback' || /%(?:2f|5c|0[0-9a-f]|1[0-9a-f])/i.test(parsed.pathname)) return fallback;
+    if (parsed.origin !== 'https://return.invalid' || /^\/auth(?:\/|$)/i.test(decodeURIComponent(parsed.pathname)) || /%(?:2f|5c|0[0-9a-f]|1[0-9a-f])/i.test(parsed.pathname)) return fallback;
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch { return fallback; }
 }

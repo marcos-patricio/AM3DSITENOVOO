@@ -12,6 +12,7 @@
     "test:projects": "node tests/studio-project.test.mjs && node tests/studio-v2.test.mjs && node tests/model-customization.test.mjs && node tests/designer.test.mjs",
     "typecheck": "tsc --noEmit",
     "test:http": "node tests/build-preview.mjs && node tests/studio-http.test.mjs",
+    "test:auth-email": "node tests/auth-email.test.mjs",
     "test:seo-security": "node tests/seo-security.test.mjs",
     "audit:github": "node scripts/audit-github-advisories.mjs"
   },

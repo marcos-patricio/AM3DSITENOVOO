@@ -39,7 +39,7 @@ export async function middleware(request: NextRequest) {
     } },
   );
   let user: import('@supabase/supabase-js').User | null = null;
-  if (admin || adminApi || request.cookies.getAll().some(c => /^sb-.*-auth-token(?:\.\d+)?$/.test(c.name))) {
+  if (admin || adminApi || (!pathname.startsWith('/auth/') && request.cookies.getAll().some(c => /^sb-.*-auth-token(?:\.\d+)?$/.test(c.name)))) {
     try { const result = await client.auth.getUser(); user = result.error ? null : result.data.user; }
     catch { return carry(NextResponse.json({ error: 'Autenticação temporariamente indisponível.' }, { status: 503 })); }
   }

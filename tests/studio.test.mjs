@@ -90,3 +90,5 @@ assert.equal(await validateUpload(new File([new Uint8Array([137,80,78,71,13,10,2
 
 for (const name of ['SITE_URL', 'DOWNLOAD_IP_HEADER', 'DOWNLOAD_HASH_SECRET']) { if (env[name] === undefined) delete process.env[name]; else process.env[name] = env[name]; }
 console.log('Studio tests passed: anonymous downloads, private legacy objects, origins, rotating hashes, drafts, entitlement, rate failures, ZIP, previews, upload signatures and limits.');
+
+execFileSync(process.execPath, ['tests/auth-email.test.mjs'], { stdio: 'inherit' });

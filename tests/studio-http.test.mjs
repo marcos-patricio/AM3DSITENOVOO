@@ -45,6 +45,18 @@ try {
     assert.deepEqual([...destination.searchParams], [...new URLSearchParams(tracking)]);
   }
   assert.deepEqual(fixture.requestCounts, requestsBeforeShortLink, 'O link curto não deve consultar o Supabase nem registrar downloads');
+  const otpBefore=fixture.requestCounts['/auth/v1/verify']||0;
+  for(const ua of ['Desktop email scanner','Mozilla/5.0 (iPhone) Instagram']){
+    const r=await fetch(base+'/auth/confirm?token_hash='+'a'.repeat(64)+'&type=email',{headers:{'User-Agent':ua}});
+    assert.equal(r.status,200);assert.match(r.headers.get('cache-control'),/no-store/);assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+    const d=new JSDOM(await r.text()).window.document;assert.equal(d.querySelector('form').method,'post');assert.ok(d.querySelector('input[name="token_hash"]'));
+  }
+  assert.equal(fixture.requestCounts['/auth/v1/verify']||0,otpBefore,'GET/scanner cannot consume an OTP');
+  const missingVerifier=await fetch(base+'/auth/callback?code=synthetic-secret',{redirect:'manual'});
+  assert.match(missingVerifier.headers.get('location'),/error=pkce_missing/);
+  assert.ok(!output.includes('synthetic-secret'),'Diagnostic must not contain the authorization code');
+  const crossEmail=await fetch(base+'/auth/confirm/complete',{method:'POST',headers:{Origin:'https://evil.invalid','Content-Type':'application/x-www-form-urlencoded'},body:'type=email&token_hash='+'a'.repeat(64)});
+  assert.equal(crossEmail.status,403);
   const catalog = await fetch(`${base}/modelos-3d`);
   assert.equal(catalog.status, 200);
   const html = await catalog.text(); assert.match(html, /homologação local/); assert.doesNotMatch(html, /Rascunho protegido/);
