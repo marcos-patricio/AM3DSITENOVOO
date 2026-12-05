@@ -122,6 +122,7 @@ def main():
                               'Google OAuth provider, production SMTP/DNS, browser/mobile and Bambu Studio are not tested here.'], 'phases': []}
     compose = ['docker', 'compose', '-p', project, '-f', str(root / 'compose.json')]
     phase = 'prepare'
+    last_phase = [None]
     secrets_to_hide = []
     def redact(value):
         for secret in secrets_to_hide:
@@ -131,6 +132,9 @@ def main():
         value = re.sub(r'(?i)((?:token|code|password|key)=)[^&\s"\']+', r'\1[redacted]', value)
         return value
     def run(args, stdin=None):
+        if last_phase[0] != phase:
+            print('Etapa: ' + phase, flush=True)
+            last_phase[0] = phase
         with (root / 'private.log').open('a') as log:
             command(args, input=stdin, text=True, stdout=log, stderr=log)
     def sql(value):
@@ -159,14 +163,16 @@ def main():
         report['images'] = {k: output(['docker', 'image', 'inspect', v, '--format', '{{.Id}}']) for k, v in IMAGES.items()}
         # Internet only for installation. No production secrets and no host/socket mounts.
         phase = 'npm-ci'
-        builder = ['docker', 'run', '--rm', '--label', 'am3d.test=' + project, '--memory=1536m', '--memory-swap=1536m',
+        builder = ['docker', 'run', '--rm', '--label', 'am3d.test=' + project, '--memory=1792m', '--memory-swap=1792m',
                    '--cpus=.65', '--pids-limit=256', '--security-opt=no-new-privileges:true', '--cap-drop=ALL',
                    '--user', str(os.getuid()) + ':' + str(os.getgid()), '-e', 'HOME=/tmp', '-e', 'NPM_CONFIG_CACHE=/tmp/npm-cache',
-                   '--env-file', str(root / 'node.env'), '-e', 'NODE_OPTIONS=--max-old-space-size=1024',
+                   '--env-file', str(root / 'node.env'), '-e', 'NODE_OPTIONS=--max-old-space-size=768',
                    '-e', 'UV_THREADPOOL_SIZE=1', '-e', 'MALLOC_ARENA_MAX=2', '-v', str(root / 'src') + ':/src', '-w', '/src']
         run(builder + [IMAGES['node'], 'npm', 'ci', '--include=dev', '--no-audit', '--no-fund'])
         phase = 'next-build-offline'
-        run(builder + ['--network=none', IMAGES['node'], 'npm', 'run', 'build'])
+        run(builder + ['--network=none', '-v', str(SUPPORT) + ':/support:ro', '-e', 'RAYON_NUM_THREADS=1',
+                       '-e', 'NODE_OPTIONS=--max-old-space-size=768 --require=/support/single-cpu.cjs',
+                       IMAGES['node'], 'npm', 'run', 'build'])
         resources()  # refuse to start services if other workloads have consumed the headroom
         phase = 'database'
         run(compose + ['up', '-d', 'db'])
@@ -196,6 +202,10 @@ def main():
         phase = 'after'
         run(compose + ['run', '--rm', '--no-deps', 'runner', 'node', '/support/services.mjs', 'after'])
         report['phases'].append(json.loads((root / 'results' / 'after.json').read_text()))
+        probe = "SELECT json_build_object('applied',after_state IS NOT NULL,'rolled_back',rolled_back_at IS NOT NULL,'unchanged_since_apply',after_state=am3d_security_private.advisor_state()) FROM am3d_security_private.advisor_rollback WHERE version='202612040005';"
+        report['migrationState'] = json.loads(output(compose + ['exec', '-T', 'db', 'psql', '-X', '-U', 'supabase_admin', '-d', 'postgres', '-Atc', probe]))
+        if report['migrationState'] != {'applied': True, 'rolled_back': False, 'unchanged_since_apply': True}:
+            raise RuntimeError('Unexpected migration snapshot state')
         phase = 'isolation'
         ids = output(compose + ['ps', '-q']).splitlines()
         inspect = json.loads(output(['docker', 'inspect'] + ids))
