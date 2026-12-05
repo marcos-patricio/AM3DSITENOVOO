@@ -39,8 +39,10 @@ def resources():
     for binary in ('docker', 'git'):
         if not shutil.which(binary):
             raise RuntimeError('Pré-requisito ausente: ' + binary)
-    endpoint = os.environ.get('DOCKER_HOST') or output(['docker', 'context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'])
-    if not endpoint.startswith('unix://'):
+    endpoints = [output(['docker', 'context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'])]
+    if os.environ.get('DOCKER_HOST'):
+        endpoints.append(os.environ['DOCKER_HOST'])
+    if any(not endpoint.startswith('unix://') for endpoint in endpoints):
         raise RuntimeError('Docker remoto recusado: usar somente o socket Unix local do VPS.')
     command(['docker', 'compose', 'version'], stdout=subprocess.DEVNULL)
     command(['docker', 'info'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
