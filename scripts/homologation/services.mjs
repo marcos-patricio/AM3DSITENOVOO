@@ -94,6 +94,7 @@ async function test(name,fn){
 const admin=client(),a=client(),b=client();let aUser,bUser,adminUser,aToken,adminToken;
 try{
  await ready('http://app:3000/');
+ if(state==='before')assert.equal(checked(await service.auth.admin.listUsers()).users.length,0,'Fresh Auth database must not contain restored real users');
  await test('Real signup requires email confirmation; PKCE email link reaches application callback',async()=>{
   aUser=await signup(`${state}.a@example.com`,a);
   assert.ok((await anon.auth.signInWithPassword({email:`${state}.a@example.com`,password})).error,'Unconfirmed login must fail');
@@ -193,8 +194,22 @@ try{
  });
  await test('Public catalog, Designer routes and short link preserve their HTTP behavior',async()=>{
   for(const route of ['/','/modelos-3d','/modelos-3d/synthetic-model','/modelos-3d/personalizar'])assert.equal((await app(route)).status,200,route);
+  const catalog=await app('/api/studio/models');assert.equal(catalog.status,200);
+  assert.ok((await catalog.json()).models.some(item=>item.id===model&&item.title==='Synthetic test model'),'Catalog must contain actual seeded data, not a generic fallback');
+  assert.ok((await(await app('/modelos-3d/synthetic-model')).text()).includes('Synthetic test model'));
   const redirect=await app('/suportecelular?utm_source=instagram&utm_medium=direct');assert.equal(redirect.status,307);
   assert.equal(new URL(redirect.headers.get('location'),'http://localhost:3000').searchParams.get('utm_source'),'instagram');
+ });
+ await test('Published model photographs use real private Storage and public signed-image redirect',async()=>{
+  const jpeg=await sharp(png).jpeg().toBuffer();
+  const photos=checked(await service.from('digital_model_images').select('id,storage_bucket,storage_path').eq('model_id',model));
+  assert.ok(photos.length>0);
+  for(const photo of photos){
+   checked(await service.storage.from(photo.storage_bucket).upload(photo.storage_path,jpeg,{upsert:true,contentType:'image/jpeg'}));
+   const redirect=await app('/api/studio/images/'+photo.id);assert.equal(redirect.status,307);
+   const image=await request(new URL(redirect.headers.get('location'),url));assert.equal(image.status,200);
+   assert.deepEqual(Buffer.from(await image.arrayBuffer()),jpeg);
+  }
  });
  await test('Two real Auth users cannot see each other projects; backend-only tables remain inaccessible',async()=>{
   bUser=checked(await service.auth.admin.createUser({email:`${state}.b@example.com`,password,email_confirm:true})).user;
@@ -202,7 +217,7 @@ try{
   const project=checked(await service.rpc('studio_save_generator_project',{p_user_id:aUser.id,p_model_id:null,p_generator:'chaveiro-nfc',p_title:'Synthetic project',p_params:{}}));
   const own=checked(await a.sdk.from('model_configurations').select('id').eq('id',project.id));assert.equal(own.length,1);
   const other=checked(await b.sdk.from('model_configurations').select('id').eq('id',project.id));assert.equal(other.length,0);
-  for(const table of ['digital_templates','digital_template_versions','studio_project_assets','studio_storage_cleanup','studio_usage_events']){
+  for(const table of ['customer_addresses','digital_templates','digital_template_versions','model3d_download_limits','studio_project_assets','studio_storage_cleanup','studio_usage_events']){
    const value=await a.sdk.from(table).select('*');assert.ok(value.error||value.data.length===0,table);
   }
  });
@@ -217,6 +232,10 @@ try{
  await fs.writeFile('/results/'+state+'.json',JSON.stringify({state,status:'failed',cases,error:message},null,2));
  console.error('Failure in '+state+': '+message);process.exitCode=1;
 }finally{
- if(!process.exitCode)await fs.writeFile('/results/'+state+'.json',JSON.stringify({state,status:'passed',cases},null,2));
+ if(!process.exitCode){
+  const users=checked(await service.auth.admin.listUsers()).users;
+  assert.ok(users.every(user=>user.email?.endsWith('@example.com')),'Only fictitious users permitted');
+  await fs.writeFile('/results/'+state+'.json',JSON.stringify({state,status:'passed',cases,fictitiousUsers:users.length,buckets:checked(await service.storage.listBuckets()).length},null,2));
+ }
  await Promise.allSettled([admin.sdk.auth.stopAutoRefresh(),a.sdk.auth.stopAutoRefresh(),b.sdk.auth.stopAutoRefresh()]);
 }
