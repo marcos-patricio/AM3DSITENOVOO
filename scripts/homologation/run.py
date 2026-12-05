@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import shutil
@@ -125,6 +126,9 @@ def main():
     def redact(value):
         for secret in secrets_to_hide:
             value = value.replace(secret, '[test-secret]')
+        value = re.sub(r'eyJ[A-Za-z0-9_.-]+', '[test-token]', value)
+        value = re.sub(r'(?i)(Bearer\s+)[^\s"\']+', r'\1[test-token]', value)
+        value = re.sub(r'(?i)((?:token|code|password|key)=)[^&\s"\']+', r'\1[redacted]', value)
         return value
     def run(args, stdin=None):
         with (root / 'private.log').open('a') as log:
@@ -157,6 +161,7 @@ def main():
         phase = 'npm-ci'
         builder = ['docker', 'run', '--rm', '--label', 'am3d.test=' + project, '--memory=1536m', '--memory-swap=1536m',
                    '--cpus=.65', '--pids-limit=256', '--security-opt=no-new-privileges:true', '--cap-drop=ALL',
+                   '--user', str(os.getuid()) + ':' + str(os.getgid()), '-e', 'HOME=/tmp', '-e', 'NPM_CONFIG_CACHE=/tmp/npm-cache',
                    '--env-file', str(root / 'node.env'), '-e', 'NODE_OPTIONS=--max-old-space-size=1024',
                    '-e', 'UV_THREADPOOL_SIZE=1', '-e', 'MALLOC_ARENA_MAX=2', '-v', str(root / 'src') + ':/src', '-w', '/src']
         run(builder + [IMAGES['node'], 'npm', 'ci', '--include=dev', '--no-audit', '--no-fund'])
@@ -200,7 +205,7 @@ def main():
         if len(networks) != 1 or not json.loads(output(['docker', 'network', 'inspect', next(iter(networks))]))[0]['Internal']:
             raise RuntimeError('Unexpected network isolation')
         report['status'] = 'passed_local_scope'
-    except Exception as error:
+    except (Exception, KeyboardInterrupt) as error:
         report['status'] = 'failed'
         report['failurePhase'] = phase
         report['error'] = redact(str(error))
@@ -213,12 +218,31 @@ def main():
         if (root / 'compose.json').exists():
             with (root / 'private-services.log').open('w') as logs:
                 subprocess.run(compose + ['logs', '--no-color', '--tail=100'], stdout=logs, stderr=logs)
+            if report['status'] != 'passed_local_scope':
+                diagnostics = []
+                for filename in ('private.log', 'private-services.log'):
+                    if (root / filename).exists():
+                        lines = (root / filename).read_text(errors='replace').splitlines()
+                        diagnostics.extend(line[:600] for line in lines[-120:] if re.search(r'error|fatal|denied|fail|npm ERR|exception|ENOENT|EACCES', line, re.I))
+                report['diagnostics'] = [redact(line) for line in diagnostics[-24:]]
             try:
                 run(compose + ['down', '--volumes', '--remove-orphans'])
                 report['cleanup'] = 'only-this-unique-compose-project'
             except Exception:
                 report['cleanup'] = 'failed-check-private-log'
                 report['status'] = 'failed'
+        # A cancelled docker-run preparation may outlive its CLI. Only remove
+        # containers carrying the freshly generated, exact test label.
+        try:
+            leftovers = output(['docker', 'ps', '-aq', '--filter', 'label=am3d.test=' + project]).splitlines()
+            for container in leftovers:
+                label = output(['docker', 'inspect', container, '--format', '{{index .Config.Labels "am3d.test"}}'])
+                if label != project:
+                    raise RuntimeError('Cleanup label mismatch')
+                run(['docker', 'rm', '-f', container])
+        except Exception:
+            report['cleanup'] = 'failed-check-private-log'
+            report['status'] = 'failed'
         report['finishedAt'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
         (root / 'report.json').write_text(redact(json.dumps(report, indent=2, ensure_ascii=False)) + '\n')
         lines = ['# AM3DBR Auth/Storage — relatório automático', '', 'Status: ' + report['status'], 'Código: ' + SOURCE_COMMIT, '']

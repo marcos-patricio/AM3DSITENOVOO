@@ -39,11 +39,8 @@ if(state==='wait'){
  console.log('Real GoTrue/Storage ready; fictitious buckets created through Storage API.');
  process.exit(0);
 }
-function client(){
- const jar=new Map();
- const sdk=createServerClient(url,key,{auth:{autoRefreshToken:false},cookies:{getAll:()=>[...jar].map(([name,value])=>({name,value})),setAll:values=>values.forEach(c=>jar.set(c.name,c.value))}});
- return {sdk,jar};
-}
+function sessionSdk(jar){return createServerClient(url,key,{auth:{autoRefreshToken:false},cookies:{getAll:()=>[...jar].map(([name,value])=>({name,value})),setAll:values=>values.forEach(c=>jar.set(c.name,c.value))}});}
+function client(){const jar=new Map();return {sdk:sessionSdk(jar),jar};}
 async function app(path,session,options={}){
  const headers=new Headers(options.headers);
  headers.set('Host','localhost:3000');
@@ -80,6 +77,8 @@ async function finishLink(email,session){
  const response=await app(callback.pathname+callback.search,session);
  assert.equal(response.status,303,'Application PKCE callback must exchange actual GoTrue code');
  assert.ok(!response.headers.get('location').includes('error='),'Callback must not hide auth failure');
+ await session.sdk.auth.stopAutoRefresh();
+ session.sdk=sessionSdk(session.jar); // New request: read cookies actually set by Next, not a prior SSR request cache.
  return response;
 }
 async function signup(email,session,next='/conta'){
