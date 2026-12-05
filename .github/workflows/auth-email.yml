@@ -1,0 +1,43 @@
+name: Auth real e SMTP isolados
+on:
+  pull_request:
+    paths:
+      - 'app/auth/**'
+      - 'app/conta/**'
+      - 'lib/auth-*.ts'
+      - 'middleware.ts'
+      - 'docs/auth-email/**'
+      - 'scripts/auth-homologation/**'
+      - '.github/workflows/auth-email.yml'
+permissions:
+  contents: read
+jobs:
+  real-auth:
+    name: GoTrue SMTP Chromium Firefox
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Serviços descartáveis, antes e depois do SQL do PR23
+        run: python3 scripts/auth-homologation/run.py --run
+      - name: Relatório sem credenciais
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob,json,os
+          reports=glob.glob('/var/tmp/am3dpr23-*/report.json')
+          if not reports:
+              raise SystemExit('Nenhum relatório: homologação não concluída')
+          path=max(reports,key=os.path.getmtime)
+          report=json.load(open(path))
+          print(json.dumps({k:report.get(k) for k in ['status','sourceCommit','phases','migrationState','publicPorts','productionAccess','cleanup']},indent=2))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              out.write('## Auth/SMTP reais, Chromium e Firefox\nStatus: '+str(report['status'])+'\n')
+              for phase in report.get('phases',[]):
+                  out.write('\n### '+phase['state']+'\n')
+                  for case in phase['cases']: out.write('- '+case['status']+': '+case['name']+'\n')
+              out.write('\nGoogle externo, Resend real e aparelhos físicos exigem homologação manual.\n')
+          PY

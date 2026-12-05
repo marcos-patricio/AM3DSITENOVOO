@@ -10,6 +10,7 @@ import { loginWithPassword, registerAccount, sendPasswordRecovery, changePasswor
 import { safeAuthNext } from '@/lib/auth-redirect';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { authErrorMessage } from '@/lib/auth-errors';
 
 function Account() {
   const query = useSearchParams();
@@ -49,7 +50,7 @@ function Account() {
   const shortcuts=[['Minha biblioteca','/modelos-3d/biblioteca',Library],['Favoritos','/modelos-3d/favoritos',Heart],['Meus projetos','/modelos-3d/biblioteca?aba=projetos',FolderOpen]] as const;
   return <StoreLayout><div className="mx-auto max-w-5xl space-y-6 py-7 md:px-6 md:py-12">
     <header><p className="mb-2 text-sm font-semibold text-orange-600 max-md:text-orange-300">Sua área AM3DBR</p><h1 className="text-3xl font-semibold tracking-tight">{user ? 'Minha conta' : 'Bom ter você por aqui'}</h1><p className="mt-3 max-w-xl text-base opacity-65">{user ? 'Seu perfil, modelos e projetos em um só lugar.' : 'Uma conta para guardar suas criações e continuar de onde parou.'}</p></header>
-    {query.get('error') && <p role="status" className="rounded-lg border border-current/15 p-4 text-sm">{query.get('error') === 'admin_forbidden' ? 'Esta conta não tem acesso administrativo. Sua sessão pública continua ativa.' : query.get('error') === 'oauth_cancelled' ? 'O acesso pelo Google foi cancelado. Você pode tentar novamente.' : 'Não foi possível concluir o acesso. Abra novamente o link ou tente entrar.'}</p>}
+    {query.get('error') && <p role="status" className="rounded-lg border border-current/15 p-4 text-sm">{authErrorMessage(query.get('error'))}</p>}
     {status === 'loading' ? <p role="status" className="py-10">Carregando sua sessão…</p> : status === 'error' ? <div className={box}><p>Não foi possível confirmar sua sessão agora.</p><Button className="mt-4" onClick={refresh}>Tentar novamente</Button></div> : user && mode !== 'password' ? <>
       <div className="grid gap-6 md:grid-cols-[280px_1fr]"><aside className={box}><div className="mb-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gray-100">
         {profile?.avatarUrl && !failedAvatar ?  <Image unoptimized width={80} height={80} src={profile.avatarUrl} alt="Sua foto de perfil" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={()=>setFailedAvatar(true)}/> : <UserRound className="h-9 w-9 text-gray-500"/>}

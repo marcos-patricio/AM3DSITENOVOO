@@ -1,0 +1,59 @@
+{
+  "status": "reviewed",
+  "scope": "Email SSR confirmation/recovery and isolated Auth tests; PR23 unchanged",
+  "findings": [
+    {
+      "id": "AUTH-EMAIL-PKCE",
+      "status": "fixed",
+      "detail": "Email OTP no longer requires the initiating browser verifier; Google retains PKCE."
+    },
+    {
+      "id": "AUTH-PREFETCH",
+      "status": "fixed",
+      "detail": "GET/HEAD never consumes TokenHash. Same-origin explicit POST required."
+    },
+    {
+      "id": "AUTH-CSRF-REDIRECT",
+      "status": "fixed",
+      "detail": "Origin enforced, bounded form, strict token/type and local destinations; recovery fixed destination."
+    },
+    {
+      "id": "AUTH-SECRETS-CACHE",
+      "status": "fixed",
+      "detail": "Fixed diagnostic outcomes only; private no-store, CDN no-store, no-referrer."
+    },
+    {
+      "id": "AUTH-PRODUCTION-CAUSE",
+      "status": "accepted",
+      "detail": "No historical provider error is available; no claim that PKCE exclusively caused the reported incident."
+    },
+    {
+      "id": "AUTH-EXTERNAL-VALIDATION",
+      "status": "accepted",
+      "detail": "Google external provider, real Resend delivery and physical devices require manual homologation."
+    }
+  ],
+  "files": {
+    "app/auth/callback/route.ts": "53811426209ca8eaacb22873b81b28422b44cb00c4b6b49d541c4c7d781dcfab",
+    "app/conta/page.tsx": "7da1c160ad6361399675e867b0d4f3cb1df5dcdb7ef203c72866a8ad7492bcf0",
+    "lib/auth-redirect.ts": "9de5749df02eb41ce2eb9337a3f7cb5337f2aed4c2e63f6463eba4843a44b3e6",
+    "middleware.ts": "f7b41fa53ed7e5df1505a4c646d32fe5ca944e69c961434506eecac337d5ccbb",
+    "next.config.ts": "4f61dea4ec022c85bf246e61c5b343bc2e2475def06ea018fe8de74166bf5a28",
+    "package.json": "a314fc12170a434afa3f1a823cb9baf1ae29c511bfd5d850b365c788964c0bdd",
+    "tests/auth-store-mode.test.mjs": "8c7d72d01058bd73a7790e69292abb468fb6a90d6a4129658b2868d6a66c6a2e",
+    "tests/business.test.mjs": "be65a068c741aa32a6fe33b47a38756f67bdbf66427afce85a6c09fc51f1f38a",
+    "tests/studio-http.test.mjs": "4d5c44de17a3f954402273b4f1480cf849a91a60d5835298a06a0e0032cf03ef",
+    ".github/workflows/auth-email.yml": "db8008c5989478bbb1b5f093aa1a9fa3a2f883cb22350f7cdf756d82bbd39861",
+    "app/auth/confirm/complete/route.ts": "69ff5a3c9fc12c85cfc7053ba109d1c7e651ea72d6c0ba34c1f19d0ba1ff336f",
+    "app/auth/confirm/page.tsx": "b3f942ce268e6dafe1615c15ccff33b765ba2ac26c1fb448f9cdfbc078eb9e0a",
+    "docs/AUTH_EMAIL_FIX.md": "7161d372c800942b12f39b9fc4936f44f36499cfd03380ae58e9a138445d3186",
+    "docs/auth-email/confirm-signup.html": "7b0557c1a842351546bdf65ade6a83c9969f130a1f37a576f95d37026ac51337",
+    "docs/auth-email/reset-password.html": "b953b68230f9d9ac146a9fb969870811efd3883496f5f4c03c0992f342040dbc",
+    "lib/auth-callback.ts": "6eff30f1f5f3fa8729543fd24d7ed83d5122d54d9459603828a8406b05aaf9ba",
+    "lib/auth-email.ts": "088799b2b67b7fc002bc43096a845daaed3fa1755c5fca3aaeea031dd854a3f7",
+    "lib/auth-errors.ts": "da04e805e3f4ba6b156bb035e05fa8fbc3c705e39b3ad1f7be95508def507f15",
+    "scripts/auth-homologation/run.py": "b30dc4e43ae3512a51befe92925ae0c8f14397dee583cd7ed4ed96e5f4b255a9",
+    "scripts/auth-homologation/services.mjs": "6c106717fe35d872c419209953815fedb758c6cde574ba84da695bb10bad9ba2",
+    "tests/auth-email.test.mjs": "a2ab556d1c0a292f700c6c92b69e64b04e2a3a70fbc8d80c7aab45b470aa48a2"
+  }
+}
