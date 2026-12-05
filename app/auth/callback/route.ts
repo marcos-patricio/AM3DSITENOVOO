@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { safeAuthNext, accountHref } from '@/lib/auth-redirect';
 import { isAdminUser } from '@/lib/supabase-server';
+import { recordVerifiedAdminLogin } from '@/lib/auth-audit';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -35,6 +36,7 @@ export async function GET(request: Request) {
     const { data: { user }, error: identityError } = await client.auth.getUser();
     if (identityError || !user) return redirect(failed);
     if ((next === '/admin' || next.startsWith('/admin/')) && !isAdminUser(user)) return redirect('/conta?error=admin_forbidden');
+    if (isAdminUser(user)) await recordVerifiedAdminLogin(user, 'pkce_callback');
     return redirect(next);
   } catch { return redirect(failed); }
 }

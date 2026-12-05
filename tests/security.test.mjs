@@ -93,6 +93,7 @@ await runTest('Codebase contains no PARSER_MEDIA_TYPE or application/xhtml+xml c
         entry.name === 'node_modules' ||
         entry.name === '.next' ||
         entry.name === '.git' ||
+        entry.name === '.local-tests' || // Ignored diagnostics/dependency caches, never application source.
         entry.name === 'tests'
       ) {
         continue;
@@ -132,6 +133,7 @@ await runTest('All dangerouslySetInnerHTML usages are strictly audited', () => {
         entry.name === 'node_modules' ||
         entry.name === '.next' ||
         entry.name === '.git' ||
+        entry.name === '.local-tests' || // Keep vendored diagnostic caches outside the source scan.
         entry.name === 'tests'
       ) {
         continue;

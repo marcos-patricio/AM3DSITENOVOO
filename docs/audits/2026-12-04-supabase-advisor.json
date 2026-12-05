@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex",
+  "scope": [
+    "Supabase production metadata supplied by owner: 25 Security Advisor findings",
+    "Minimal function/table/column privileges, RLS and images storage",
+    "Verified server auth logs and preserved PKCE callback"
+  ],
+  "evidence": [
+    "Isolated PostgreSQL role matrix: anon, users A/B, admin, service_role; triggers, path poisoning, idempotency and exact rollback",
+    "TypeScript, lint, existing tests, CAD, projects, SEO/security and production build",
+    "npm full/production: zero; GitHub 682 package versions, 56 queries, zero affected"
+  ],
+  "findings": [
+    {
+      "id": "SUPABASE-ADVISOR-HARDENING",
+      "status": "fixed",
+      "resolution": "Transactional manual migration with fail-closed preconditions and owner-only rollback snapshot; not applied in production."
+    },
+    {
+      "id": "IMAGES-PUBLIC-WRITES",
+      "status": "fixed",
+      "resolution": "Remove four public bucket policies and enforce admin guard without changing public image URLs."
+    },
+    {
+      "id": "FORGED-AUTH-LOGS",
+      "status": "fixed",
+      "resolution": "Require verified admin identity, ignore payload, redact IP and record verified PKCE identity server-side without blocking auth on logging failures."
+    }
+  ],
+  "remainingRisks": [
+    "Production migration and postflight remain owner-controlled; no merge authorized.",
+    "Authenticated store settings SECURITY DEFINER is intentionally necessary and guarded.",
+    "Seven internal no-policy tables stay closed; leaked-password protection native feature requires Pro+.",
+    "Provider-bundled Undici 6.29.1 remains external pending runtime patch; Node22 unchanged.",
+    "Real Auth/Storage and account browser checks require owner homologation; isolated tests are not production proof."
+  ],
+  "files": {
+    "app/api/admin/log-login/route.ts": "db90b76e07fd1b3121838ea6f056a2ee71b0de8d61b999ec96f8bcff65fd653d",
+    "app/auth/callback/route.ts": "d7d0becd0f69d3f67f0e39f0e248bcc9fc0b509656c740c8809de8c88c34a5e9",
+    "middleware.ts": "26fa011dc4f57c3899546aeaa4b32b2ed25a0bbc827028bc2761d87aa1eb0333",
+    "package.json": "8fb8c86de82a8a39554169927ce5a95167095f2769b45a5f1643b0d1ebf29eaa",
+    "tests/auth-store-mode.test.mjs": "d0fa3d1d204a846b0d9da235ed2b4bdc2999d210c0736c3f4c9447cbd112333f",
+    "tests/business.test.mjs": "d96154b4ee64e316c4556d657c950a2b96d4fc677f5460d850d94c6039c9b02d",
+    "tests/integration-sql.test.mjs": "673ff4fc4eae8f432a706f49feeaa31eeaea4b55ef566a9784ef3a8ca0ae9ec6",
+    "tests/security-regression.test.mjs": "afd85a5023e7e1e0b6906022461f22f2fda14d0cb4e9ad9e492af09e72b54924",
+    "tests/security.test.mjs": "04267f9551733a4ecbee7feeb88dbc0b5dc3cbe6872ef3f53ffc437aa440cd0b",
+    "tests/studio-http.test.mjs": "834ed43528e9e962ceb3d5fee2a049eff8731b79c6de7b9c35af58ed01774450",
+    "lib/auth-audit.ts": "c56b7499a6531e9d4ef91968f1e8597e0ad866984a18e5d21c4365d6aea84f48",
+    "supabase/diagnostics/security_advisor_after_readonly.sql": "573e03b9f799d1cca2c6685a78ddaa786fdf7e192cfd2155663733ed4b2f03b9",
+    "supabase/diagnostics/security_advisor_preflight_readonly.sql": "70f5402620163dc4623d8b1a380255dd60b53bbb207dc59d2f11444164cd5ae0",
+    "supabase/migrations/202612040005_security_advisor_hardening.sql": "e51ec3c8cbb742699a6823e95735d46d891d02e6901fba6e852034bcca2457db",
+    "supabase/rollback/202612040005_security_advisor_hardening.sql": "8cbb4b1a67814212e881936875f17a891362b9ff85c859d4d057cb4e6fc5d8cd",
+    "tests/fixtures/legacy-sql.mjs": "ab2849189f5c5ecfeab15fb8511483c248de4b76b3a7412512899c6a137163e8",
+    "tests/supabase-advisor.test.mjs": "5240a3d189bebd9b0e8b012095b4a20e4fc23841760297f2892bdc51730855fc"
+  }
+}

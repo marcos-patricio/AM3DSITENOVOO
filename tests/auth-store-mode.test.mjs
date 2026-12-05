@@ -67,7 +67,7 @@ test('PKCE callback preserves session cookies and public destinations; cancellat
   const savedSite=process.env.SITE_URL;process.env.SITE_URL='https://am3dimpressoes.com.br';
   try {
     const values=new Map();const jar={getAll:()=>[...values].map(([name,value])=>({name,value})),set:(name,value)=>values.set(name,value)};
-    const api=load('app/auth/callback/route.ts',{'next/server':{NextResponse},'next/headers':{cookies:async()=>jar},'@/lib/auth-redirect':redirects,'@/lib/supabase-server':{isAdminUser:()=>false},'@supabase/ssr':{createServerClient:(_u,_k,options)=>({auth:{exchangeCodeForSession:async code=>{assert.equal(code,'valid-code');options.cookies.setAll([{name:'sb-session.0',value:'a',options:{path:'/'}},{name:'sb-session.1',value:'b',options:{path:'/'}}],{'Pragma':'no-cache'});return {error:null};},getUser:async()=>({data:{user},error:null})}})}});
+    const api=load('app/auth/callback/route.ts',{'next/server':{NextResponse},'next/headers':{cookies:async()=>jar},'@/lib/auth-redirect':redirects,'@/lib/supabase-server':{isAdminUser:()=>false},'@/lib/auth-audit':{recordVerifiedAdminLogin:async()=>true},'@supabase/ssr':{createServerClient:(_u,_k,options)=>({auth:{exchangeCodeForSession:async code=>{assert.equal(code,'valid-code');options.cookies.setAll([{name:'sb-session.0',value:'a',options:{path:'/'}},{name:'sb-session.1',value:'b',options:{path:'/'}}],{'Pragma':'no-cache'});return {error:null};},getUser:async()=>({data:{user},error:null})}})}});
     const good=await api.GET(new Request('https://internal.invalid/auth/callback?code=valid-code&next=%2Fmodelos-3d%2Fpeca'));
     assert.equal(good.status,303);assert.equal(good.headers.get('location'),'https://am3dimpressoes.com.br/modelos-3d/peca');assert.equal(good.cookies.getAll().length,2);
     const admin=await api.GET(new Request('https://internal.invalid/auth/callback?code=valid-code&next=%2Fadmin'));assert.ok(admin.headers.get('location').includes('/conta?error=admin_forbidden'));assert.equal(admin.cookies.getAll().length,2);
@@ -126,4 +126,27 @@ test('shared auth provider ignores a late getUser response after logout and clea
     await React.act(async()=>{listener('SIGNED_OUT',null);resolveUser({data:{user},error:null});await late;});
     assert.match(dom.window.document.body.textContent,/anonymous:none:none/);
   }finally{await React.act(async()=>root?.unmount());client.clear();dom.window.close();Object.assign(globalThis,previous);}
+});
+
+
+test('verified administrative audit rejects fabricated identities and cannot break PKCE on logging failure',async()=>{
+ const administrator={...user,email:'marcos.patricio1998@gmail.com'};
+ const isAdminUser=actor=>!!actor?.email_confirmed_at&&actor.email===administrator.email;
+ const records=[];let fail=false,clients=0;
+ const audit=load('lib/auth-audit.ts',{'server-only':{},'@/lib/supabase-server':{isAdminUser,createSupabaseAdminClient:()=>{clients++;if(fail)throw Error('private failure');return {from:table=>{assert.equal(table,'login_logs');return {insert:body=>({abortSignal:async signal=>{assert.equal(signal.aborted,false);records.push(body);return {error:null};}})};}};}}});
+ assert.equal(await audit.recordVerifiedAdminLogin(user,'pkce_callback'),false);assert.equal(clients,0);
+ assert.equal(await audit.recordVerifiedAdminLogin({...administrator,email_confirmed_at:null},'pkce_callback'),false);assert.equal(clients,0);
+ assert.equal(await audit.recordVerifiedAdminLogin(administrator,'pkce_callback'),true);
+ assert.equal(records[0].email,administrator.email);assert.equal(records[0].success,true);assert.equal(records[0].ip_address,'redacted');
+ fail=true;assert.equal(await audit.recordVerifiedAdminLogin(administrator,'pkce_callback'),false);
+ let allowed=true,called=0;
+ const endpoint=load('app/api/admin/log-login/route.ts',{'next/server':{NextResponse},'@/lib/supabase-server':{requireAdminUser:async()=>({authorized:true,user:administrator})},'@/lib/security':{checkRateLimit:()=>({allowed})},'@/lib/auth-audit':{recordVerifiedAdminLogin:async(actor,source)=>{called++;assert.equal(actor,administrator);assert.equal(source,'authenticated_admin_request');return true;}}});
+ assert.equal((await endpoint.POST(new Request('https://local.test/api/admin/log-login',{method:'POST',body:JSON.stringify({email:'forged@example.test',success:false})}))).status,200);assert.equal(called,1);
+ allowed=false;assert.equal((await endpoint.POST()).status,429);assert.equal(called,1);
+ const saved=process.env.SITE_URL;process.env.SITE_URL='https://am3dimpressoes.com.br';
+ try{
+  const callback=load('app/auth/callback/route.ts',{'next/server':{NextResponse},'next/headers':{cookies:async()=>({getAll:()=>[],set(){}})},'@/lib/auth-redirect':redirects,'@/lib/supabase-server':{isAdminUser},'@/lib/auth-audit':{recordVerifiedAdminLogin:audit.recordVerifiedAdminLogin},'@supabase/ssr':{createServerClient:()=>({auth:{exchangeCodeForSession:async()=>({error:null}),getUser:async()=>({data:{user:administrator},error:null})}})}});
+  const response=await callback.GET(new Request('https://internal.invalid/auth/callback?code=valid&next=%2Fadmin'));
+  assert.equal(response.status,303);assert.equal(response.headers.get('location'),'https://am3dimpressoes.com.br/admin');
+ }finally{if(saved===undefined)delete process.env.SITE_URL;else process.env.SITE_URL=saved;}
 });
