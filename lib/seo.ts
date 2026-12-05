@@ -37,6 +37,8 @@ export const PUBLIC_PAGES = [
   { path: '/contato', title: 'Contato e atendimento AM3DBR', description: 'Consulte os canais oficiais de atendimento da AM3DBR para dúvidas sobre peças, encomendas, modelos digitais e suporte aos seus pedidos.' },
   { path: '/modelos-3d', title: 'Modelos 3D para download e AM3D Studio', description: 'Descubra arquivos STL, 3MF e ZIP para impressão 3D no AM3D Studio. Baixe modelos gratuitos sem cadastro e personalize peças com nossos geradores.' },
   { path: '/modelos-3d/personalizar', title: 'Crie uma peça 3D personalizada', description: 'Use os geradores paramétricos do AM3D Studio para criar chaveiros, conferir a prévia 3D e exportar arquivos STL ou 3MF para impressão.' },
+  { path: '/politica-de-privacidade', title: 'Política de Privacidade', description: 'Entenda como a AM3DBR trata dados de conta, login com Google, downloads, projetos personalizados, cookies e solicitações de privacidade.' },
+  { path: '/termos-de-uso', title: 'Termos de Uso', description: 'Conheça as condições de acesso à AM3DBR, licenças dos modelos 3D, projetos personalizados, contas, downloads e atendimento.' },
 ] as const;
 
 export const PRINTING_FAQS = [

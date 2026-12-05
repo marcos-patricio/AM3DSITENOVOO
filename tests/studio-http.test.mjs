@@ -78,7 +78,7 @@ try {
   assert.ok(sitemap.includes('/modelos-3d/homologacao-local'));
   assert.ok(!sitemap.includes('/rascunho-local'));
   const titles = new Set(), descriptions = new Set();
-  for (const path of ['/', '/produtos', '/produtos/b0000000-0000-4000-8000-000000000099', '/categorias', '/contato', '/orcamento', '/como-funciona', '/projetos', '/modelos-3d', '/modelos-3d/homologacao-local', '/modelos-3d/personalizar/chaveiro-nfc']) {
+  for (const path of ['/', '/produtos', '/produtos/b0000000-0000-4000-8000-000000000099', '/categorias', '/contato', '/orcamento', '/como-funciona', '/projetos', '/modelos-3d', '/modelos-3d/homologacao-local', '/modelos-3d/personalizar/chaveiro-nfc', '/politica-de-privacidade', '/termos-de-uso']) {
     const response = await fetch(base + path);
     const document = new JSDOM(await response.text()).window.document;
     assert.equal(document.querySelectorAll('h1').length, 1, `H1 único no HTML SSR: ${path}`);
@@ -91,6 +91,15 @@ try {
     for (const image of document.querySelectorAll('img')) assert.ok(image.hasAttribute('alt'), `ALT: ${path}`);
     if (path === '/contato') assert.ok(document.body.textContent.includes('5500000000000'), 'Contato real presente sem executar JavaScript');
     if (['/', '/produtos'].includes(path)) assert.ok(document.querySelector('main').textContent.includes('Peça de homologação SSR'), `Produto no conteúdo HTML sem executar JavaScript: ${path}`);
+    if (['/politica-de-privacidade','/termos-de-uso'].includes(path)) {
+      assert.equal(response.status,200,'Legal documents are public without any session');
+      assert.equal(response.headers.get('location'),null);
+      assert.ok(!/noindex/i.test(response.headers.get('x-robots-tag')||''));
+      assert.ok(document.querySelector('article').textContent.includes('AM3DBR'));
+      assert.ok(document.querySelector('main a[href^="https://wa.me/"]'),'Use the configured public contact, not a fictitious business email');
+      for(const anchor of document.querySelectorAll('nav[aria-label="Nesta página"] a'))assert.ok(document.querySelector(anchor.getAttribute('href')),'Working section anchors');
+    }
+    for(const legalPath of ['/politica-de-privacidade','/termos-de-uso'])assert.ok(document.querySelector(`footer a[href="${legalPath}"]`),'Public footer links in server HTML');
   }
   const customizableIndex=await fetch(base+'/modelos-3d/personalizar',{redirect:'manual'});assert.ok([200,307].includes(customizableIndex.status));if(customizableIndex.status===307)assert.ok(customizableIndex.headers.get('location').endsWith('/modelos-3d?personalizaveis=1'));else assert.ok((await customizableIndex.text()).includes('/modelos-3d?personalizaveis=1'),'Streamed Next redirect retains the catalog filter');
   const denied = await fetch(base + '/api/quotes', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
@@ -229,6 +238,14 @@ try {
   for(const [path,method]of [['/api/cart','GET'],['/api/cart','PUT'],['/api/orders','POST'],['/api/coupons/validate','POST'],['/api/quotes','POST']])assert.equal((await fetch(base+path,{method,headers:{origin:base}})).status,423);
   assert.equal((await fetch(base+'/api/studio/models')).status,200);assert.equal((await admin('/api/studio/library')).status,200);
   const closedSitemap=await(await fetch(base+'/sitemap.xml')).text();assert.ok(!closedSitemap.includes('/produtos'));assert.ok(closedSitemap.includes('/modelos-3d/homologacao-local'));assert.ok(closedSitemap.includes('/orcamento'));
+  for(const path of ['/politica-de-privacidade','/termos-de-uso']){
+    assert.ok(closedSitemap.includes(path),'Legal URLs remain discoverable with the store disabled');
+    const r=await fetch(base+path,{redirect:'manual',headers:{'User-Agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Instagram'}});
+    assert.equal(r.status,200,'Mobile/embedded browser can read legal pages without login');
+    const doc=new JSDOM(await r.text()).window.document;
+    assert.ok(doc.querySelector('footer a[href="/politica-de-privacidade"]'));
+    assert.ok(doc.querySelector('footer a[href="/termos-de-uso"]'));
+  }
   assert.equal((await mode(true)).status,200);assert.equal((await fetch(base+'/produtos')).status,200);assert.equal(fixture.tables.products[0].active,true);
   const reopenedHome=new JSDOM(await(await fetch(base)).text()).window.document;
   assert.ok(reopenedHome.querySelector('nav[aria-label="Atalhos rápidos"] a[href="/produtos"]'));
@@ -237,6 +254,10 @@ try {
   fixture.controls.settingsUnavailable=true;
   assert.equal((await fetch(base+'/api/orders',{method:'POST',headers:{origin:base}})).status,503);
   assert.equal((await fetch(base+'/api/studio/models')).status,200);
+  for(const path of ['/politica-de-privacidade','/termos-de-uso']){
+    const r=await fetch(base+path);assert.equal(r.status,200,'Legal document survives unavailable settings');
+    const doc=new JSDOM(await r.text()).window.document;assert.equal(doc.querySelectorAll('h1').length,1);assert.ok(doc.querySelector('article a[href="/contato"]'));
+  }
   fixture.controls.settingsUnavailable=false;
   // A public visitor with misleading metadata still has no administrator access.
   fixture.user.email='visitor@example.com';fixture.user.user_metadata={role:'admin',is_admin:true};

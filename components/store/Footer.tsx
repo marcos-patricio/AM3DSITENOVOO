@@ -55,6 +55,8 @@ export default function Footer({ settings }: { settings?: Partial<StoreSettings>
             <ul className="space-y-2.5 text-sm">
               {commercial && <li><Link href="/como-funciona" className="hover:text-primary transition-colors">Como Funciona</Link></li>}
               <li><Link href="/contato" className="hover:text-primary transition-colors">Atendimento</Link></li>
+              <li><Link href="/politica-de-privacidade" className="inline-flex min-h-11 items-center rounded-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary transition-colors">Política de Privacidade</Link></li>
+              <li><Link href="/termos-de-uso" className="inline-flex min-h-11 items-center rounded-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary transition-colors">Termos de Uso</Link></li>
               {commercial && <li><span className="text-gray-400">Frete e entrega</span></li>}
               <li><Link href="/admin" className="text-gray-500 hover:text-primary transition-colors text-xs">Área Administrativa</Link></li>
             </ul>

@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-05",
+  "status": "reviewed",
+  "reviewer": "Codex",
+  "scope": [
+    "Public server-rendered legal information and public footer links only; separate from PR23"
+  ],
+  "evidence": [
+    "Production routes returned 404 before changes; existing public contact verified without authentication",
+    "Privacy text mapped to actual account/Google/Storage/projects/download hashes/cookies/deletion code and infrastructure confirmed by owner",
+    "TypeScript, lint, SEO/security, production build and HTTP passed; anonymous/mobile/store-disabled/settings-unavailable cases covered",
+    "No scripts, database writes, auth changes, credentials or new dependencies; React escapes content; contact uses existing public settings"
+  ],
+  "findings": [
+    {
+      "id": "PUBLIC-LEGAL-PAGES",
+      "status": "fixed",
+      "resolution": "New server-rendered public routes, unique metadata/canonical/sitemap entries and unconditional footer links for desktop/mobile."
+    },
+    {
+      "id": "UNVERIFIED-LEGAL-CLAIMS",
+      "status": "fixed",
+      "resolution": "Uses brand/public configured contacts only; no invented legal entity, CNPJ, retention schedule, hosting region, DPO, blanket consent or guarantee of irreversible anonymization. Rights/license exceptions retained."
+    }
+  ],
+  "remainingRisks": [
+    "Operator must review identity and any business practices/third-party settings not documented in the source before publication.",
+    "Google approval and production HTTP availability require authorized deployment and external console review; no merge performed.",
+    "Responsiveness verified through layout code and mobile HTTP markup; no browser screenshots or real-device visual inspection."
+  ],
+  "files": {
+    "app/politica-de-privacidade/page.tsx": "2b05ec6c92cdc8a833523e6a0dfe8de093de736e8b040a1875d0b0245c3d54e8",
+    "app/termos-de-uso/page.tsx": "75bd53ab46abc945c8ded8d1a5cd48320789ea0813f4878c2b910ddd88b23f7a",
+    "components/legal/LegalDocument.tsx": "548d75f490f3d5112a651de5493096b8ceb63b2685a683e32da6d94d9eea4653",
+    "components/legal/LegalContact.tsx": "25e3d67ac856160245b55191c7f452efcc2d688f936da53396104421aec16fdd",
+    "components/store/Footer.tsx": "1b5423efaf73d4c58c9f5842883f7a275491c30746099f50f4cf41fc41e7cad1",
+    "lib/seo.ts": "e62665db93f339e8dd7e8712ded838ce330cdba09708bb3891710d92e93d5169",
+    "tests/studio-http.test.mjs": "45ad9ec59afd5f0e445523fc9e60e7d693a04e990c1ed683eef033cedbe5e11f"
+  }
+}
