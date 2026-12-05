@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createServerClient } from '@supabase/ssr';
@@ -17,6 +19,10 @@ try {
   let ready = false;
   for (let i = 0; i < 50; i++) { try { const r = await fetch(base); if (r.status === 200) { ready = true; break; } } catch {} await sleep(300); }
   assert.ok(ready, `Next did not start: ${output}`);
+  assert.match(output, /\[AM3DBR runtime\] \{"node":"v[^"]+","undici":(?:"[^"]+"|null)\}/, 'Versões somente no log de inicialização do servidor');
+  for (const file of fs.readdirSync('.next/static', { recursive: true }).filter(name => name.endsWith('.js'))) {
+    assert.ok(!fs.readFileSync(path.join('.next/static', file), 'utf8').includes('[AM3DBR runtime]'), 'Diagnóstico privado não pode entrar no JavaScript público');
+  }
   if (process.argv.includes('--serve')) { console.log('Isolated preview ready: http://localhost:3011 (fixture data only, no production writes).'); await new Promise(() => {}); }
   const requestsBeforeShortLink = { ...fixture.requestCounts };
   const shortLinkDestination = '/modelos-3d/chaveiro-suporte-de-celular-personalizavel-com-abridor-de-latas-com-e-sem-nfc';

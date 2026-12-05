@@ -7,12 +7,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node tests/security.test.mjs && node tests/business.test.mjs && node tests/categories.test.mjs && node tests/studio.test.mjs && node tests/auth-store-mode.test.mjs && node tests/integration-sql.test.mjs",
+    "test": "node tests/security.test.mjs && node tests/business.test.mjs && node tests/categories.test.mjs && node tests/studio.test.mjs && node tests/auth-store-mode.test.mjs && node tests/integration-sql.test.mjs && node tests/dependency-advisories.test.mjs && node tests/security-regression.test.mjs",
     "test:cad": "node tests/studio-cad.test.mjs",
     "test:projects": "node tests/studio-project.test.mjs && node tests/studio-v2.test.mjs && node tests/model-customization.test.mjs && node tests/designer.test.mjs",
     "typecheck": "tsc --noEmit",
     "test:http": "node tests/build-preview.mjs && node tests/studio-http.test.mjs",
-    "test:seo-security": "node tests/seo-security.test.mjs"
+    "test:seo-security": "node tests/seo-security.test.mjs",
+    "audit:github": "node scripts/audit-github-advisories.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
@@ -61,10 +62,13 @@
     "eslint-config-next": "^15.5.29",
     "jsdom": "^31.0.1",
     "postcss": "^8.5.32",
+    "semver": "^7.8.6",
     "tailwindcss": "^4.0.0-alpha.30",
     "typescript": "^5"
   },
   "overrides": {
+    "undici": "^8.14.1",
+    "flatted": "^3.6.1",
     "dompurify": "^3.4.18",
     "brace-expansion": ">=1.1.21",
     "source-map-js": "^1.2.2",

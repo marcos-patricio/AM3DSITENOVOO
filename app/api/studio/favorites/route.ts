@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient, createSupabaseServerClient } from '@/lib/supabase-server';
 import { isMissingTableError, isUuid } from '@/lib/studio/server';
 import {publicModelRelation} from '@/lib/studio/public-model';
+import { userRequestAllowed } from '@/lib/studio/user';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Faça login para salvar favoritos.' }, { status: 401 });
   }
 
+  if (!userRequestAllowed(req, user.id, 'favorite', 30)) return NextResponse.json({ error: 'Aguarde antes de alterar os favoritos novamente.' }, { status: 429 });
   const body = await readBoundedJson(req, 8192).catch(() => null);
   if (!body) return NextResponse.json({ error: 'Solicitação inválida ou maior que o limite permitido.' }, { status: 400 });
   const modelId = typeof body.modelId === 'string' ? body.modelId.trim() : '';
