@@ -5,6 +5,21 @@ SET LOCAL lock_timeout='10s';
 SET LOCAL statement_timeout='120s';
 SELECT pg_advisory_xact_lock(hashtextextended('am3d-security-advisor',9005));
 
+-- Conferir ANTES de recriar helpers ou tocar ACL. Uma reaplicação nunca adota
+-- alterações posteriores como se fossem parte da revisão original.
+DO $$ DECLARE saved record; actual jsonb; BEGIN
+ IF to_regclass('am3d_security_private.advisor_rollback') IS NOT NULL THEN
+  EXECUTE 'SELECT true AS present,after_state,rolled_back_at FROM am3d_security_private.advisor_rollback WHERE version=$1'
+   INTO saved USING '202612040005';
+  IF saved.present THEN
+   IF saved.rolled_back_at IS NOT NULL THEN RAISE EXCEPTION 'Esta revisão já sofreu rollback: preparar nova revisão antes de reaplicar.'; END IF;
+   IF saved.after_state IS NULL THEN RAISE EXCEPTION 'Snapshot existente incompleto: revisão manual necessária.'; END IF;
+   EXECUTE 'SELECT am3d_security_private.advisor_state()' INTO actual;
+   IF actual IS DISTINCT FROM saved.after_state THEN RAISE EXCEPTION 'Reaplicação recusada: objetos alvo mudaram depois da migration; snapshot preservado.'; END IF;
+  END IF;
+ END IF;
+END $$;
+
 DO $$ DECLARE item record; body text; role_name text; BEGIN
  FOR item IN SELECT * FROM (VALUES
   ('public.is_admin()','boolean'),('public.generate_category_slugs()','trigger'),
@@ -17,7 +32,10 @@ DO $$ DECLARE item record; body text; role_name text; BEGIN
   END IF;
  END LOOP;
  SELECT lower(regexp_replace(prosrc,'[[:space:]()]','','g')) INTO body FROM pg_catalog.pg_proc WHERE oid='public.is_admin()'::regprocedure;
- IF body<>lower(regexp_replace($expected$BEGIN RETURN (auth.jwt() ->> 'email' = 'marcos.patricio1998@gmail.com'); END;$expected$,'[[:space:]()]','','g')) THEN
+ IF body NOT IN (
+  lower(regexp_replace($expected$BEGIN RETURN (auth.jwt() ->> 'email' = 'marcos.patricio1998@gmail.com'); END;$expected$,'[[:space:]()]','','g')),
+  lower(regexp_replace($hardened$BEGIN RETURN EXISTS(SELECT 1 FROM auth.users u WHERE u.id=auth.uid() AND u.email_confirmed_at IS NOT NULL AND pg_catalog.lower(u.email)='marcos.patricio1998@gmail.com'); END;$hardened$,'[[:space:]()]','','g'))
+ ) THEN
   RAISE EXCEPTION 'is_admin customizada: não substituir sem nova revisão.';
  END IF;
  SELECT lower(regexp_replace(prosrc,'[[:space:]]','','g')) INTO body FROM pg_catalog.pg_proc WHERE oid='public.generate_category_slugs()'::regprocedure;
@@ -92,9 +110,15 @@ END $$;
 INSERT INTO am3d_security_private.advisor_rollback(version,before_state)
  VALUES('202612040005',am3d_security_private.advisor_state()) ON CONFLICT(version) DO NOTHING;
 
--- Predicado de identidade sem leitura privilegiada: mesmos corpo/OID/semântica do banco real.
-ALTER FUNCTION public.is_admin() SECURITY INVOKER;
-ALTER FUNCTION public.is_admin() SET search_path='';
+-- Confirmação vem da fonte protegida, nunca de user_metadata/email_verified.
+-- DEFINER é necessário somente para essa consulta; nenhum dado pessoal é retornado.
+CREATE OR REPLACE FUNCTION public.is_admin() RETURNS boolean
+ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ RETURN EXISTS(SELECT 1 FROM auth.users u WHERE u.id=auth.uid()
+  AND u.email_confirmed_at IS NOT NULL AND pg_catalog.lower(u.email)='marcos.patricio1998@gmail.com');
+END;
+$$;
 REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO anon,authenticated,service_role;
 
@@ -201,7 +225,16 @@ DO $$ DECLARE role_name text; name text; col record; BEGIN
  END LOOP;
 END $$;
 
+-- Também recusar um arquivo revisado sob a mesma versão já aplicada:
+-- ele não pode produzir outro resultado e manter um after_state antigo inválido.
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM am3d_security_private.advisor_rollback
+  WHERE version='202612040005' AND after_state IS NOT NULL
+  AND after_state IS DISTINCT FROM am3d_security_private.advisor_state()) THEN
+  RAISE EXCEPTION 'Revisão incompatível com snapshot já aplicado: preparar nova migration, sem sobrescrever o snapshot.';
+ END IF;
+END $$;
 UPDATE am3d_security_private.advisor_rollback SET after_state=am3d_security_private.advisor_state()
- WHERE version='202612040005';
+ WHERE version='202612040005' AND after_state IS NULL;
 NOTIFY pgrst,'reload schema';
 COMMIT;

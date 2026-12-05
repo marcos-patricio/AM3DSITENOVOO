@@ -138,6 +138,9 @@ test('verified administrative audit rejects fabricated identities and cannot bre
  assert.equal(await audit.recordVerifiedAdminLogin({...administrator,email_confirmed_at:null},'pkce_callback'),false);assert.equal(clients,0);
  assert.equal(await audit.recordVerifiedAdminLogin(administrator,'pkce_callback'),true);
  assert.equal(records[0].email,administrator.email);assert.equal(records[0].success,true);assert.equal(records[0].ip_address,'redacted');
+ assert.equal(records[0].attempt_type,'auth_callback');
+ assert.equal(await audit.recordVerifiedAdminLogin(administrator,'authenticated_admin_request'),true);
+ assert.equal(records[1].attempt_type,'session_check');
  fail=true;assert.equal(await audit.recordVerifiedAdminLogin(administrator,'pkce_callback'),false);
  let allowed=true,called=0;
  const endpoint=load('app/api/admin/log-login/route.ts',{'next/server':{NextResponse},'@/lib/supabase-server':{requireAdminUser:async()=>({authorized:true,user:administrator})},'@/lib/security':{checkRateLimit:()=>({allowed})},'@/lib/auth-audit':{recordVerifiedAdminLogin:async(actor,source)=>{called++;assert.equal(actor,administrator);assert.equal(source,'authenticated_admin_request');return true;}}});

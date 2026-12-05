@@ -15,7 +15,7 @@ const internal=['generate_category_slugs','rls_auto_enable','studio_configuratio
 
 async function fixture() {
  const db=new PGlite();await legacyFixture(db);await db.exec(prior[0]);
- await db.exec(`CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,raw_user_meta_data jsonb DEFAULT '{}'::jsonb);
+ await db.exec(`CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz DEFAULT now(),raw_user_meta_data jsonb DEFAULT '{}'::jsonb);
  CREATE TABLE public.login_logs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),email text NOT NULL,success boolean NOT NULL,ip_address text,user_agent text,created_at timestamptz DEFAULT now(),attempt_type text DEFAULT 'login');
  CREATE TABLE public.customer_addresses(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),customer_id uuid,street text);
  CREATE TABLE public.model3d_download_limits(visitor_hash text PRIMARY KEY,attempts integer);
@@ -110,6 +110,25 @@ test('real Security Advisor: minimal privileges, preserved triggers, RLS isolati
    await db.exec('RESET ROLE');
   });
 
+  await t.test('admin identity requires current confirmed Auth user, not email or editable JWT metadata',async()=>{
+   await role(db,'authenticated',userB);
+   await db.query("SELECT set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:userB,email:'marcos.patricio1998@gmail.com',user_metadata:{email_verified:true,is_admin:true}})]);
+   assert.equal((await db.query('SELECT public.is_admin() ok')).rows[0].ok,false);
+   await db.exec('RESET ROLE');
+   await db.query('UPDATE auth.users SET email_confirmed_at=null WHERE id=$1',[admin]);
+   await role(db,'authenticated',admin);
+   assert.equal((await db.query('SELECT public.is_admin() ok')).rows[0].ok,false);
+   await db.exec('RESET ROLE');
+   await db.query("UPDATE auth.users SET email_confirmed_at=now(),email='changed@example.test' WHERE id=$1",[admin]);
+   await role(db,'authenticated',admin);
+   assert.equal((await db.query('SELECT public.is_admin() ok')).rows[0].ok,false,'stale JWT email is insufficient');
+   await db.exec('RESET ROLE');
+   await db.query("UPDATE auth.users SET email='marcos.patricio1998@gmail.com' WHERE id=$1",[admin]);
+   await role(db,'authenticated',admin);
+   assert.equal((await db.query('SELECT public.is_admin() ok')).rows[0].ok,true);
+   await db.exec('RESET ROLE');
+  });
+
   await t.test('slug and automatic RLS triggers still execute without RPC grants',async()=>{
    await db.exec("CREATE SCHEMA attacker; GRANT USAGE ON SCHEMA attacker TO service_role; CREATE FUNCTION attacker.lower(text) RETURNS text LANGUAGE sql AS $$ SELECT 'hijacked'::text $$;");
    await role(db,'service_role');
@@ -156,6 +175,10 @@ test('real Security Advisor: minimal privileges, preserved triggers, RLS isolati
    const saved=(await db.query("SELECT before_state FROM am3d_security_private.advisor_rollback WHERE version='202612040005'")).rows[0].before_state;
    const logCount=Number((await db.query('SELECT count(*) n FROM public.login_logs')).rows[0].n);
    await db.exec('GRANT EXECUTE ON FUNCTION public.rls_auto_enable() TO anon');
+   const pinned=(await db.query("SELECT before_state,after_state FROM am3d_security_private.advisor_rollback WHERE version='202612040005'")).rows[0];
+   await rejectsTransaction(db,migration,/Reaplicação recusada/);
+   assert.deepEqual((await db.query("SELECT before_state,after_state FROM am3d_security_private.advisor_rollback WHERE version='202612040005'")).rows[0],pinned);
+   assert.equal((await db.query("SELECT has_function_privilege('anon','public.rls_auto_enable()','EXECUTE') ok")).rows[0].ok,true,'failed reapply does not overwrite later changes');
    await rejectsTransaction(db,rollback,/mudaram depois/);
    await db.exec('REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM anon');
    await db.exec(rollback);await db.exec(rollback);
@@ -176,5 +199,17 @@ test('preconditions fail atomically for inherited EXECUTE and unseen table polic
   await db.exec('CREATE POLICY unexpected ON public.customer_addresses FOR SELECT USING(true)');
   await rejectsTransaction(db,migration,/ganhou políticas/);
   assert.equal((await db.query("SELECT to_regclass('am3d_security_private.advisor_rollback') exists")).rows[0].exists,null);
+ }finally{await db.close();}
+});
+
+test('revised SQL cannot silently adopt an already applied older revision of the same version',async()=>{
+ const db=await fixture();try{
+  await db.exec(migration);
+  await db.exec(`CREATE OR REPLACE FUNCTION public.is_admin() RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$ BEGIN RETURN (auth.jwt() ->> 'email' = 'marcos.patricio1998@gmail.com'); END; $$;
+   UPDATE am3d_security_private.advisor_rollback SET after_state=am3d_security_private.advisor_state() WHERE version='202612040005';`);
+  const pinned=(await db.query("SELECT before_state,after_state FROM am3d_security_private.advisor_rollback WHERE version='202612040005'")).rows[0];
+  await rejectsTransaction(db,migration,/Revisão incompatível/);
+  assert.deepEqual((await db.query("SELECT before_state,after_state FROM am3d_security_private.advisor_rollback WHERE version='202612040005'")).rows[0],pinned);
+  assert.equal((await db.query("SELECT prosecdef FROM pg_proc WHERE oid='public.is_admin()'::regprocedure")).rows[0].prosecdef,false);
  }finally{await db.close();}
 });

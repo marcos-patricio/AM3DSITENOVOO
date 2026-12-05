@@ -11,6 +11,7 @@ export async function recordVerifiedAdminLogin(user: User | null, source: 'pkce_
     const { error } = await db.from('login_logs').insert({
       email: user.email,
       success: true,
+      attempt_type: source === 'pkce_callback' ? 'auth_callback' : 'session_check',
       ip_address: 'redacted',
       user_agent: source === 'pkce_callback' ? 'Verified Supabase PKCE callback' : 'Verified administrative session',
     }).abortSignal(AbortSignal.timeout(2500));

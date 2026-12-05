@@ -43,6 +43,10 @@ OR (pol.schemaname='storage' AND pol.tablename IN('objects','buckets')) ORDER BY
 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
 JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
 WHERE n.nspname='public' AND c.relname IN('customer_addresses','login_logs','categories') ORDER BY 1,2,a.attnum) result),
+  'auth_confirmation_columns',(SELECT coalesce(jsonb_agg(jsonb_build_object('column',attname,'type',format_type(atttypid,atttypmod))),'[]'::jsonb)
+FROM pg_catalog.pg_attribute WHERE attrelid='auth.users'::regclass AND attname IN('id','email','email_confirmed_at') AND NOT attisdropped),
+  'login_log_constraints',(SELECT coalesce(jsonb_agg(jsonb_build_object('name',conname,'definition',pg_get_constraintdef(oid))),'[]'::jsonb)
+FROM pg_catalog.pg_constraint WHERE conrelid='public.login_logs'::regclass),
   'storage_helpers',(SELECT coalesce(jsonb_agg(to_jsonb(result)),'[]'::jsonb) FROM (-- Confere a disponibilidade das helpers Storage sem supor a versão instalada.
 SELECT p.oid::regprocedure AS signature,pg_get_functiondef(p.oid) AS definition
 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
