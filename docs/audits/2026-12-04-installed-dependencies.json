@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-04",
+  "status": "reviewed",
+  "reviewer": "Codex",
+  "scope": [
+    "Verificação de instalação antes do build, somente leitura e logs privados"
+  ],
+  "evidence": [
+    "Testes direcionados aprovados: versões corrigidas, cópias antigas aninhadas e store Bun, metadados inválidos, ausência e exit codes reais",
+    "O verificador não importa nem executa código dos pacotes inspecionados, não acessa rede/banco, não lê ambiente e não imprime caminhos ou credenciais",
+    "Site, código do runtime e contrato Node 22.x intactos; lockfile e versões de dependências não alterados"
+  ],
+  "findings": [
+    {
+      "id": "BUN-INSTALL-EVIDENCE",
+      "status": "fixed",
+      "resolution": "Build executa comparação de metadados reais com o lock auditado e interrompe divergências; resultado é emitido apenas no log privado da compilação."
+    }
+  ],
+  "remainingRisks": [
+    "Confirmação real do instalador da Hostinger exige a nova linha de log após implantação deste PR.",
+    "Pendência do Undici embutido confirmada pelo proprietário continua dependente da atualização do runtime pelo provedor."
+  ],
+  "files": {
+    "package.json": "ebc432ed080a142e89d9a888dde0a4b992b54c9a9df4314592a7ba29939a10b9",
+    "scripts/check-installed-dependencies.mjs": "f54365fcd9a38747240880f3a4fba22e7fd0a97153016abfd3b6b556bdfafbb9",
+    "tests/dependency-advisories.test.mjs": "0bad87d5eccb3ee9a6073ab5455d5359a2a1fdd9af705de1a109746734ba690f"
+  }
+}

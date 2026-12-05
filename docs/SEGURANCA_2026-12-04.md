@@ -63,6 +63,8 @@ Produção, somente leitura: `/modelos-3d` HTTP 200; `/admin/studio` redireciona
 
 O runtime local de validação foi **Node 22.23.5**, cujo Undici embutido é **6.29.1**. A produção foi informada como Node 22.x/Next.js com instalador Bun; a versão exata não está disponível no painel. O override npm **não troca o Undici interno do Node**.
 
+Atualização após o PR #21: o proprietário confirmou a versão real nos logs privados da Hostinger e informou implantação sem erros. A pendência de atualização do Undici embutido permanece com o provedor. Os valores exatos de produção não são republicados aqui. Log sem erros não comprova ausência de vulnerabilidades. A ausência do nome de um pacote no log resumido do Bun também não comprova a versão instalada; ver [verificação da instalação](BUN_INSTALLED_DEPENDENCIES.md).
+
 O patch oficial [Undici 6.29.2](https://github.com/nodejs/undici/releases/tag/v6.29.2) corrige quatro avisos novos na linha 6.x. Um deles, [GHSA-h5rf-4xrf-76mc](https://github.com/nodejs/undici/security/advisories/GHSA-h5rf-4xrf-76mc), afeta `fetch()` e pode encerrar o processo ao receber uma resposta maliciosa com backpressure. O aplicativo usa destinos externos restritos, o que reduz a superfície, mas não equivale a corrigir o runtime. Um registro antigo de Socks5ProxyAgent tem intervalo amplo no metadata; sua descrição situa a introdução na linha 7.23, e esse agente não é usado pelo projeto.
 
 Foi acrescentado `instrumentation.ts` com importação exclusiva Node de módulo server-only. Na inicialização de cada processo, o log privado contém somente:
